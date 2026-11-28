@@ -16,3 +16,4 @@ html body .content .card.sd-acc:not(.sd-open)>:not([data-sd-head]){display:none!
 html body .content .card.sd-acc.sd-open>:not([data-sd-head]){margin-left:12px!important;margin-right:12px!important}
 html body .content .card.sd-acc.sd-open>:last-child{margin-bottom:12px!important}
 html body .content .grid:has(>.sd-acc){align-items:start;gap:6px}
+html body .content .card.sd-acc:not(.sd-open)>[data-sd-head] :is(.tiny,.faint,.muted){display:none!important}
