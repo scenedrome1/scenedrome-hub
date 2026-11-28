@@ -45,7 +45,7 @@
   function titles(){
     var top=document.querySelector('.top h2');if(!top)return;
     var name=top.textContent.trim().toLowerCase();
-    document.querySelectorAll('.content .hello h1,.content .phead h1').forEach(function(h){
+    document.querySelectorAll('.content .hello h1').forEach(function(h){
       var own='';for(var n=h.firstChild;n;n=n.nextSibling)if(n.nodeType===3)own+=n.nodeValue;
       if(own.trim().toLowerCase()!==name)return;
       if(!h.classList.contains('sd-title-dup'))h.classList.add('sd-title-dup');

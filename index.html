@@ -1222,7 +1222,7 @@ return`<div class="row" style="margin-bottom:6px"><div class="muted">${act.lengt
 VIEWS.project=()=>{const p=P(V.p);const u=me();if(!p||!visibleProjects().includes(p))return'<div class="card empty">This project isn’t shared with you.</div>';
 const ep=TYPES[p.type].episodic&&p.episodes;const tabs=crewOnly(p,u)?crewTabs(p,u):u.role==='client'?['overview',...(ep&&p.reportShared?['report']:[]),'thread','files']:u.role==='partner'?[...(ep?['briefs']:[]),'overview','tasks','thread','files']:['overview','breakdown',...(ep?['report','briefs']:[]),'tasks','thread','files','drives'];if(canMoney(p))tabs.splice(tabs.indexOf('tasks')+1,0,'money');if(!tabs.includes(V.tab))V.tab=tabs[0];
 const names={overview:'Overview',breakdown:TYPES[p.type].episodic?EPL(p)+' & '+TYPES[p.type].unit.toLowerCase()+'s':'Flow',tasks:u.role==='partner'?'Handoffs':'Tasks',thread:u.role==='partner'?'Collab chat':'Thread',files:'Files & links',drives:'Drives',money:'Deal',report:EPL(p)+' Report',briefs:u.role==='partner'?'Your briefs':'VFX & sound briefs'};const cl=U(p.client),pr=U(p.producer);
-return`<div class="card phead">${p.poster?`<img class="pposter" src="${p.poster}" alt="">`:''}<span class="chip pstag ${p.status==='done'?'ok':p.status==='pitching'?'lilac':p.status==='cancelled'?'bad':'gold'}">${esc({active:'In production',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'}[p.status||'active']||'In production')}</span>${ring(projProg(p),66)}<div class="grow"><div class="eyebrow">${[TYPES[p.type].label,p.genre,p.format].filter((x,i,a)=>x&&a.indexOf(x)===i).map(esc).join(' · ')}</div><h1 style="margin:4px 0">${esc(p.name)}</h1><div class="faint tiny">${esc(prodName(p))} · ${esc(pr?pr.name:'—')} · ${p.status==='done'?'Delivered':pDue(p)[0].replace('Due','Final due')}</div></div><!--PHR--></div>
+return`<div class="card phead">${p.poster?`<img class="pposter" src="${p.poster}" alt="">`:''}<span class="chip pstag ${p.status==='done'?'ok':p.status==='pitching'?'lilac':p.status==='cancelled'?'bad':'gold'}">${esc({active:'In production',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'}[p.status||'active']||'In production')}</span>${ring(projProg(p),66)}<div class="grow"><div class="eyebrow">${[TYPES[p.type].label,p.genre,p.format].filter((x,i,a)=>x&&a.indexOf(x)===i).map(esc).join(' · ')}</div><h1 style="margin:4px 0">${esc(p.name)}</h1><div class="faint tiny">${[prodName(p),p.status==='done'?'Delivered':((String(pDue(p)[0]).match(/\d{1,2} [A-Za-z]{3,9}/)||[])[0]||pDue(p)[0])].filter(x=>x&&x!=='—').map(esc).join(' · ')}</div></div><!--PHR--></div>
 <div class="tabs">${tabs.map(t=>`<a class="${V.tab===t?'on':''}" data-act="tab" data-arg="${t}">${names[t]}</a>`).join('')}</div>${TABS[V.tab](p)}`};
 const TABS={};
 TABS.overview=p=>{const u=me();const ppl=[[p.producer,'Producer'],...p.team.map(i=>[i,(PROJ_ROLES[pRole(p,i)]?PROJ_ROLES[pRole(p,i)]+' · ':'')+((U(i)||{}).title||'')])].filter(x=>U(x[0]));const rem=p.quote-p.paid;const showMoney=(u.role==='client'&&p.client===u.id)||finRowsFor().some(r=>r.link===p.id);const row=S.fin.rows.find(r=>r.link===p.id);
@@ -5155,8 +5155,7 @@ function flowFix(p,flow){const eps=p.episodes||[];const k=[...flow.children];
  }
 ACT.flowGo=a=>{const[pid,n]=a.split('|');const p=P(pid);if(!p)return;const on=pSvc(p);const t=SVC_ORDER.find(k=>on.includes(k))||'edit';V.v='project';V.p=pid;V.tab=t;V.open[pid+'-'+n]=true;render();setTimeout(()=>{const el=document.querySelector('.ep.open,.ep-row');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},120)};
 function hdFix(p,x){if(!x.classList.contains('phead'))return x;let h=x.innerHTML;const eps=p.episodes||[];const T=TYPES[p.type]||{};
- h=h.replace(/(<div class="eyebrow">[^<]*?)\s*·\s*\d+ episodes × \d+ min/,'$1');
- if(T.episodic&&eps.length&&!T.copies){const add=' · '+esc(p.format||eps.length+' episodes');h=h.replace(/(<div class="faint tiny">[\s\S]*?)(<\/div><\/div><div class="phright">)/,'$1'+add+'$2')}
+ if(T.episodic&&eps.length&&!T.copies){h=h.replace(/(<div class="eyebrow">)([^<]*)(<\/div>)/,(m,o,t,c)=>o+t.split(' · ').filter(s=>!/\d+\s*(episodes?|eps)\b/i.test(s)).concat(eps.length+' episodes').join(' · ')+c)}
  const d=document.createElement('div');d.className=x.className;d.innerHTML=h;return d}
 function sharedProjectSummary(p){const days=pDays(p),cs=days.map(d=>dayCalc(p,d)),eps=p.episodes||[],units=eps.flatMap(e=>e.scenes||[]),items=p.deliv||[],tasks=S.tasks.filter(t=>t.project===p.id),done=p.status==='done'?STG(p).length:Math.min(STG(p).length,p.stage||0),u=TYPES[p.type]?.unit||'Item';const cell=(v,l)=>`<div class="bc"><b>${v}</b><span>${l}</span></div>`;
  const ep=Array.isArray(p.episodes);const cpy=!!TYPES[p.type]?.copies;const first=ep?cell(eps.length,EPL(p))+(cpy?cell(eps.reduce((a,e)=>a+(e.cutdowns||[]).length,0),'Cutdowns'):cell(units.length,u+'s'))+cell(mmss(eps.reduce((a,e)=>a+(cpy?(e.target||0):epRun(e)),0)),cpy?'Total length':'Runtime')+cell(eps.filter(epDone).length,'Delivered'):cell(STG(p).length,'Stages')+cell(done,'Completed')+cell(items.length,'Deliverables')+cell(tasks.length,'Tasks');
@@ -7796,7 +7795,7 @@ html body .content div:has(>.row>[data-act="kitSet"][data-arg^="chipR|"]){displa
   function titles(){
     var top=document.querySelector('.top h2');if(!top)return;
     var name=top.textContent.trim().toLowerCase();
-    document.querySelectorAll('.content .hello h1,.content .phead h1').forEach(function(h){
+    document.querySelectorAll('.content .hello h1').forEach(function(h){
       var own='';for(var n=h.firstChild;n;n=n.nextSibling)if(n.nodeType===3)own+=n.nodeValue;
       if(own.trim().toLowerCase()!==name)return;
       if(!h.classList.contains('sd-title-dup'))h.classList.add('sd-title-dup');
@@ -7813,19 +7812,33 @@ html body .content div:has(>.row>[data-act="kitSet"][data-arg^="chipR|"]){displa
 </script>
 <style id="sd-project">
 /* SCENEDROME Hub · project page: header, section drop-down, flow */
-/* ---- header: details beside the image, same height ---- */
-html body .content .phead{align-items:center}
-html body .content .phead>:is(img.pposter,.sd-cover-new){width:72px!important;height:72px!important;flex:0 0 72px;border-radius:12px}
-html body .content .phead>.grow{min-height:72px;display:flex;flex-direction:column;justify-content:center;gap:6px;flex-basis:0!important}
+/* ---- header: title and details fitted beside a 96px image ---- */
+html body .content .phead{display:grid!important;grid-template-columns:96px minmax(0,1fr) auto!important;gap:10px 14px!important;align-items:center!important;padding:12px!important}
+html body .content .phead>:is(img.pposter,.sd-cover-new){grid-column:1;grid-row:1;width:96px!important;height:96px!important;border-radius:12px}
+html body .content .phead>.grow{grid-column:2;grid-row:1;height:96px;min-width:0!important;padding:0!important;display:flex!important;flex-direction:column;justify-content:center;gap:5px;overflow:hidden}
 html body .content .phead>.grow>*{margin:0!important}
+html body .content .phead>.grow>:is(.eyebrow,.tiny){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+html body .content .phead>.grow>h1{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:24px!important;line-height:1.2!important;flex:0 0 auto}
+html body .content .phead>.grow>.tiny{font-size:12.5px}
+html body .content .phead>svg{grid-column:3;grid-row:1}
 html body .content .phead .sd-cover{cursor:pointer}
 html body .content .phead img.sd-cover:hover{filter:brightness(1.12);border-color:var(--gold)}
-.sd-cover-new{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line2);background:var(--panel2);color:var(--gold2);font:500 26px/1 var(--body)}
+.sd-cover-new{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line2);background:var(--panel2);color:var(--gold2);font:500 28px/1 var(--body)}
+
+/* ---- Thread · Deal · Add · menu on one line ---- */
+html body .content .phead>.phright{grid-column:1/-1!important;grid-row:2;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;width:100%;margin:0!important;padding:10px 0 0!important;border-top:1px solid var(--line)}
+html body .content .phead>.phright>.chip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+html body .content .phead>.phright>.phbtns{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;margin:0!important;order:1}
+html body .content .phead>.phright>.phbtns .btn{height:36px;min-height:36px!important;white-space:nowrap;justify-content:center;margin:0}
+html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!important;height:36px!important;margin:0!important;align-self:center!important}
+
 @media (max-width:860px){
-  html body .content .phead{display:grid!important;grid-template-columns:72px minmax(0,1fr)!important}
-  html body .content .phead>.grow{height:72px;padding-right:0!important;overflow:hidden;justify-content:center}
-  html body .content .phead .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html body .content .phead>.phright{grid-column:1/-1}
+  html body .content .phead{grid-template-columns:96px minmax(0,1fr)!important}
+  html body .content .phead>svg{display:none!important}
+  html body .content .phead>.grow>h1{font-size:20px!important}
+  html body .content .phead>.phright>.phbtns{flex:1 1 auto;min-width:0;width:auto!important}
+  html body .content .phead>.phright>.phbtns>*{flex:1 1 0;min-width:0}
+  html body .content .phead>.phright>.phbtns .btn{width:100%;padding:0 4px!important}
 
   /* ---- sections as a drop-down ---- */
   html[data-ui-subnav] body .content .ptabs2,html body .content .seg.ptabs2{display:flex!important;flex-direction:column!important;gap:0!important;padding:4px!important;width:100%!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important;overflow:visible!important}

@@ -63,7 +63,7 @@ Field titles sit inside the box and move up when filled; tighter form and modal 
 Descriptions hidden app-wide (list in `tools/compact.js`, taken from the source); warnings about deleting, privacy, passwords, access and money-approval status stay. Repeated page titles, the second status chip, desktop menu page links, the Settings handbook section and the Branding button/badge shape rows are hidden. Everything is hidden, not deleted.
 
 ## Project page (28 Nov)
-Phones: section tabs are a drop-down; flow shows 10 episodes per line. All sizes: project details sit beside a 72 px header image; tap or click the image to change it (people who can manage the project). Source: `tools/project-page.js`, `tools/project-page.css`.
+Phones: section tabs are a drop-down; flow shows 10 episodes per line. All sizes: header shows type · genre · episode count, title, company · day and month (no producer name) beside a 96 px image, with Thread, Deal, Add and the menu on one line; tap or click the image to change it (people who can manage the project). Source: `tools/project-page.js`, `tools/project-page.css`.
 
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
