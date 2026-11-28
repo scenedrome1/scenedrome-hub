@@ -37,6 +37,11 @@ Sources: `tools/enhance.css`, `tools/enhance.js`, `tools/apply_enhancements.py`.
 ## Background (28 Nov)
 Option B "Arena green" chosen: Arena green #00120E across the app with a soft glow top right, flat sidebar with a gold hairline, cards on Forest #0A231D. Dark theme and sign-in only; the light theme is untouched. Source: `tools/bg-arena.css` (inlined as `<style id="sd-bg-arena">`).
 
+## Phase 1 tidy-up (28 Nov)
+One size for buttons (34 px, small 28 px), chips (22 px) and card headers (40 px), tighter card and section spacing. Visual only: no wording changed, no sections hidden. Project page 1,295 px → 1,253 px. Source: `tools/phase1-tidy.css`.
+
+Still to decide before phase 2: which descriptions to remove, whether empty sections collapse, and whether the Settings design page is read-only.
+
 ## Not done yet (recommended next)
 1. **Fix the saved brand setting at the source.** In Settings → Branding, re-save the UI font so it's stored as a name. The patch covers it either way.
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.

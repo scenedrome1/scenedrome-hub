@@ -7441,5 +7441,24 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .login-art{background:radial-gradient(110% 80% at 85% 0%,rgba(16,70,54,.9) 0%,rgba(7,40,31,.6) 40%,rgba(0,18,14,0) 75%),#00120E!important}
 .login-side{background:rgba(10,35,29,.55);border-left:1px solid rgba(222,157,26,.14)}
 </style>
+<style id="sd-phase1">
+/* SCENEDROME Hub · phase 1 tidy-up (28 Nov 2026)
+   One size for controls, chips and card headers, and tighter rhythm.
+   Visual only: no wording, no hidden sections, no layout moves. */
+:root{
+  --sd-btn-h:34px; --sd-btn-h-sm:28px; --sd-chip-h:22px;
+  --sd-btn-px:14px; --sd-btn-px-sm:10px;
+  --sd-card-head-h:40px;
+}
+.btn{min-height:var(--sd-btn-h);padding:0 var(--sd-btn-px);font-size:13px;line-height:1;border-radius:var(--sd-radius-control)}
+.btn.sm{min-height:var(--sd-btn-h-sm);padding:0 var(--sd-btn-px-sm);font-size:12px}
+.chip{min-height:var(--sd-chip-h);padding:0 9px;display:inline-flex;align-items:center;font-size:11.5px;line-height:1;border-radius:var(--sd-radius-pill)}
+.dbh{min-height:var(--sd-card-head-h);padding:0 14px;font-size:12.5px}
+.dbc>.dbrow,.dbc>.dbe{margin:0 10px}
+.card{padding:14px}
+.content{padding-top:16px;padding-bottom:16px}
+.sec>.sh{min-height:40px;padding:8px 12px}
+.sec{margin-top:8px}
+</style>
 </body>
 </html>
