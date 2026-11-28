@@ -7379,6 +7379,35 @@ html body .login-card .btn.pri[type]:hover{filter:brightness(1.06)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pass);else pass();
 })();
 
+
+/* ===== client portal v2: owner-style project cards, Preview button, feedback as pop-ups, My projects with "+ New project" ===== */
+function cliPv(p){return(p.previews||[]).filter(v=>v.show!==false&&(((v.to||[]).includes(meId))||(v.gid&&typeof listedOn==='function'&&listedOn(p,v))))[0]||null}
+function cliCard(p){let h=pcardHTML(p).replace(/<span class="ukdots cf"[^>]*>[^<]*<\/span>/,'');const done=p.status==='done';
+ if(done)h=h.replace(/(<span class="chip [^"]*pst">)[^<]*(<\/span>)/,'$1Done together$2');
+ const pv=!done?cliPv(p):null;const pr=Math.round(projProg(p)||0);
+ const extra=(!done?`<span class="tiny faint" style="margin-right:8px">${pr}%</span>`:'')+(pv?`<span class="btn sm pri" role="button" data-act="rvOpen" data-arg="${p.id}|${pv.id}">${ic('film',14)}Preview</span>`:'');
+ return extra?h.replace(/(<div class="pf">[\s\S]*?<\/b>)([\s\S]*?)(<\/div><\/a>\s*$)/,`$1<span class="row" style="gap:0;align-items:center">${extra}</span>$3`):h}
+const _hcOld=homeClient;
+homeClient=function(){const u=me();if(!u||u.role!=='client')return _hcOld();
+ const ps=visibleProjects();const cur=ps.filter(p=>p.status==='active').sort((a,b)=>a.due-b.due);const past=ps.filter(p=>p.status==='done').sort((a,b)=>b.due-a.due);const off=rewardOffers(u);let n=0;const sec=t=>`<div class="sec-title"><span class="num">${++n}</span><h2>${t}</h2></div>`;
+ const asks=(u.asks||[]).filter(a=>!a.answer);
+ const top=asks.map(a=>`<div class="card" style="border-color:var(--gold);margin-bottom:12px"><div class="eyebrow" style="color:var(--gold2)">From your studio</div><h3 style="margin:6px 0">${esc(a.q)}</h3><form data-form="askReply" data-arg="${a.id}" class="formgrid mini"><label class="full">Your answer<textarea name="answer" rows="2" required placeholder="A new season, a campaign, an idea…"></textarea></label><label>Roughly when<select name="when"><option>Not sure yet</option><option>This month</option><option>Next 3 months</option><option>Later this year</option></select></label><div class="row" style="align-items:flex-end"><button class="btn pri right" type="submit">Send</button></div></form></div>`).join('');
+ return top+helloCard(cur.length?`Here’s where things stand with ${cur.length} project${cur.length>1?'s':''} in production.`:'Ready when you are for the next one.')+
+ (cur.length?sec('Now in production')+`<div class="pgrid">${cur.map(cliCard).join('')}</div>`:'')+
+ (past.length?sec('Done together')+`<div class="pgrid">${past.map(cliCard).join('')}</div>`:'')+
+ (off?sec('Just for you')+off:'')+
+ `<div class="sec-title"><h2>Your voice shapes the studio</h2></div><div class="row wrap" style="gap:10px"><a class="btn pri" data-act="voiceOpen">${ic('send',14)}Tell us anything</a><a class="btn" data-act="rateOpen">★ Rate your experience</a></div>`};
+Object.assign(ACT,{
+ voiceOpen:()=>{const u=me();modal('Tell us anything',`<form data-form="voice" class="col" style="gap:10px"><label>What is it?<select name="kind"><option value="suggestion">A suggestion</option><option value="comment">A comment</option><option value="wish">A service I’d love to see</option></select></label><label>Message<textarea name="text" rows="4" required></textarea></label><button class="btn pri" type="submit">${ic('send',14)}Send to the studio</button></form>${(u.voice||[]).length?`<div class="eyebrow" style="margin:14px 0 6px">What you told us</div><div class="list">${u.voice.slice(0,5).map(v=>`<div class="item"><div class="grow tiny">${v.stars?'★'.repeat(v.stars)+' · ':''}${esc(v.text||'')}</div><span class="chip ${v.status==='done'?'ok':v.status==='on'?'gold':''}" style="font-size:10.5px">${v.status==='done'?'Done ✓':v.status==='on'?'We’re on it':'Received'}</span></div>`).join('')}</div>`:''}`)},
+ rateOpen:()=>{const u=me();const todo=visibleProjects().filter(p=>p.status==='done'&&!(u.voice||[]).some(v=>v.kind==='rating'&&v.project===p.id)).slice(0,3);
+  modal('Rate your experience',todo.length?todo.map(p=>`<form data-form="rateProj" data-arg="${p.id}" class="col" style="gap:8px;margin-bottom:14px"><b style="font-weight:500">${esc(p.name)}</b><div class="stars">${[5,4,3,2,1].map(k=>`<input type="radio" name="stars" value="${k}" id="st${p.id}${k}" required><label for="st${p.id}${k}">★</label>`).join('')}</div><input name="text" placeholder="What did we do well? What should we improve?"><button class="btn sm pri" type="submit">Send rating</button></form>`).join(''):'<div class="tiny faint">Nothing to rate right now — thank you for every rating so far.</div>')}});
+['voice','rateProj'].forEach(k=>{const o=FORM[k];if(o)FORM[k]=function(){const r=o.apply(this,arguments);closeModal();return r}});
+const _vpOld=VIEWS.projects;
+VIEWS.projects=function(){const u=me();if(!u||u.role!=='client')return _vpOld();
+ const ps=visibleProjects();const act=ps.filter(p=>p.status==='active').sort((a,b)=>(a.due||9e15)-(b.due||9e15));const done=ps.filter(p=>p.status==='done').sort((a,b)=>(b.due||0)-(a.due||0));
+ return`<div class="row wrap" style="gap:10px;margin-bottom:6px"><div class="muted grow">${act.length} in production · ${done.length} done together</div><a class="btn pri" data-act="again" data-arg="new">${ic('plus',16)}New project</a></div>
+ <div class="sec-title"><h2>In production</h2></div>${act.length?`<div class="pgrid">${act.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing in production right now</div>'}
+ <div class="sec-title"><h2>Done together</h2></div>${done.length?`<div class="pgrid">${done.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing finished yet</div>'}`};
 </script>
 <style id="sd-bg-arena">
 /* SCENEDROME Hub · background option B "Arena green" (28 Nov 2026)
