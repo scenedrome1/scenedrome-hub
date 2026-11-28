@@ -3183,9 +3183,11 @@ async function hubResync(){if(!LIVE||!booted||!me()||RESYNC||document.hidden)ret
  try{if(typeof finLoad==='function')await finLoad()}catch(e){}
  try{if(rtCh&&rtCh.state!=='joined')liveRealtime()}catch(e){}
  lastSync=Date.now();if(changed)softRender()}catch(e){console.warn('[hub] resync',e)}finally{RESYNC=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>8000)hubResync()});
-window.addEventListener('focus',()=>{if(Date.now()-lastSync>8000)hubResync()});window.addEventListener('online',()=>hubResync());
-setInterval(()=>{if(!document.hidden&&Date.now()-lastSync>55000)hubResync()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?60000:8000))hubResync()});
+window.addEventListener('focus',()=>{if(Date.now()-lastSync>(sdRtOk()?60000:8000))hubResync()});window.addEventListener('online',()=>hubResync());
+/* realtime streams every synced list (see supabase/update-2026-11-28-rooms-grant-realtime.sql); full re-read is the safety net */
+const sdRtOk=()=>{try{return !!(rtCh&&rtCh.state==='joined')}catch(e){return false}};
+setInterval(()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?300000:55000))hubResync()},15000);
 
 /* ================= review fixes: drives draft · cashflow mask · overdue only for live work · episode target inherits · ratings · dialogs ================= */
 /* 1) a new project drive is a draft until “Log drive” */
