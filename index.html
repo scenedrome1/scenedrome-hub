@@ -7176,7 +7176,8 @@ Object.assign(ACT,{
    const rows=await fetchAll('notifications');S.notifs=rows.map(r=>fromRow('notifications',r));SYNCED.notifications=new Map(S.notifs.map(x=>[x.id,JSON.stringify({id:x.id,to_user:x.to,data:x})]));
    render();toast(`Caught up — ${data||0} missed alert${data===1?'':'s'} delivered`,'ok')}
   catch(e){console.warn('[hub] catch-up',e);toast('Couldn’t refresh: '+(e.message||e)+' — run supabase/update-2026-11-notify-catchup.sql once','bad')}}});
-const _rCU=render;render=function(){_rCU.apply(this,arguments);try{if(!me()||!isOwner())return;const bp=document.getElementById('bellpanel');if(bp&&!bp.querySelector('[data-act="cuRun"]')){const d=document.createElement('div');d.className='row wrap';d.style.cssText='padding:8px 14px 0;gap:8px';d.innerHTML='<a class="btn sm pri" data-act="cuRun">Catch everyone up</a><a class="btn sm ghost" data-act="bellMenu">Settings</a>';bp.insertBefore(d,bp.children[1]||null)}}catch(e){console.warn('[hub] catch-up btn',e)}};
+const cuInject=()=>{try{if(typeof me!=='function'||!me()||!isOwner())return;const bp=document.getElementById('bellpanel');if(bp&&!bp.querySelector('[data-act="cuRun"]')){const d=document.createElement('div');d.className='row wrap';d.style.cssText='padding:8px 14px 0;gap:8px';d.innerHTML='<a class="btn sm pri" data-act="cuRun">Catch everyone up</a><a class="btn sm ghost" data-act="bellMenu">Settings</a>';bp.insertBefore(d,bp.children[1]||null)}}catch(e){console.warn('[hub] catch-up btn',e)}};
+let cuQ=0;new MutationObserver(()=>{if(!cuQ)cuQ=requestAnimationFrame(()=>{cuQ=0;cuInject()})}).observe(document.body,{childList:true,subtree:true});cuInject();
 const _bm=ACT.bellMenu;ACT.bellMenu=function(){_bm.apply(this,arguments);try{if(!isOwner())return;const m=document.querySelector('#modal .row.wrap');if(m&&!m.querySelector('[data-act="cuRun"]'))m.insertAdjacentHTML('beforeend','<a class="btn sm pri" data-act="cuRun">Catch everyone up</a>')}catch(e){}};
 })();
 </script>
