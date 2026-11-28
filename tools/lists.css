@@ -1,0 +1,18 @@
+/* SCENEDROME Hub · "type your own" box and collapsed handbook cards */
+#sd-ask{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
+#sd-ask form{width:min(360px,100%);display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--panel,#0A231D);border:1px solid var(--line2,#225548);border-radius:14px}
+#sd-ask input{width:100%;height:44px;padding:0 12px;font-size:15px}
+#sd-ask div{display:flex;justify-content:flex-end;gap:8px}
+#sd-ask button{height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line2,#225548);background:none;color:var(--text);font:600 13px/1 var(--body);cursor:pointer}
+#sd-ask button.sd-ok{background:var(--gold,#DE9D1A);border-color:var(--gold,#DE9D1A);color:#1A1204}
+
+html body .content .card.sd-acc{padding:0!important;margin-bottom:6px;min-height:0!important;align-self:start}
+html body .content .card.sd-acc>[data-sd-head]{display:flex;align-items:center;gap:8px;min-height:44px;margin:0!important;padding:8px 12px!important;cursor:pointer}
+html body .content .card.sd-acc>[data-sd-head]::before{content:"▸";flex:0 0 auto;color:var(--gold2,#F0C46A);font-size:12px}
+html body .content .card.sd-acc.sd-open>[data-sd-head]::before{content:"▾"}
+html body .content .card.sd-acc>[data-sd-head] h3,html body .content .card.sd-acc>h3[data-sd-head]{margin:0!important;font-size:14px}
+html body .content .card.sd-acc>[data-sd-head]>:is(h3,h2,b){margin-right:auto!important}
+html body .content .card.sd-acc:not(.sd-open)>:not([data-sd-head]){display:none!important}
+html body .content .card.sd-acc.sd-open>:not([data-sd-head]){margin-left:12px!important;margin-right:12px!important}
+html body .content .card.sd-acc.sd-open>:last-child{margin-bottom:12px!important}
+html body .content .grid:has(>.sd-acc){align-items:start;gap:6px}

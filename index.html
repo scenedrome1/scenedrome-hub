@@ -717,6 +717,7 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 (function(){
 'use strict';
 const KEY='sd-portal-draft-v3';
+const sdList=(l,c)=>c&&!l.includes(c)?[...l,c]:l;
 const H=3600e3,D=24*H;
 const nf=new Intl.NumberFormat('en-US');
 const moneyRaw=n=>'EGP '+nf.format(Math.round(n||0));let FIN_SHOW=false;const money=n=>FIN_SHOW?moneyRaw(n):'EGP •••••••';
@@ -1480,7 +1481,7 @@ ${mg?`<div class="formgrid" style="margin-top:14px"><label>Status<select data-ch
 ${mg?`<form data-form="devLog" data-arg="${d.id}" class="row" style="margin-top:10px"><input name="text" placeholder="Add to the log — e.g. handed to courier, returned, checksum OK" required><button class="btn sm" type="submit">Add</button></form><div class="row" style="margin-top:14px"><a class="btn sm ghost" data-act="devEdit" data-arg="${d.id}">${ic('edit',14)}Edit details</a></div>`:''}`,true)}
 function devForm(d,pre){d=d||{};pre=pre||{};const v=(k,def)=>esc(d[k]!=null?d[k]:pre[k]!=null?pre[k]:def||'');const projs=S.projects;
 modal(d.id?'Edit '+esc(d.code):'Log a drive or device',`<form data-form="dev" data-arg="${d.id||''}" class="formgrid">${pre.scanned?`<div class="full card" style="background:rgba(214,160,61,.08);border-color:#5a4520"><b style="font-weight:500">Detected from the scan</b><div class="tiny muted">${esc(pre.scanned)}</div></div>`:''}
-<label>Code<input name="code" value="${v('code','SD-'+String(S.devices.length+1).padStart(4,'0'))}" required></label><label>Kind<select name="kind">${DEV_KINDS.map(k=>`<option ${(d.kind||pre.kind)===k?'selected':''}>${k}</option>`).join('')}</select></label>
+<label>Code<input name="code" value="${v('code','SD-'+String(S.devices.length+1).padStart(4,'0'))}" required></label><label>Kind<select name="kind">${sdList(DEV_KINDS,d.kind||pre.kind).map(k=>`<option ${(d.kind||pre.kind)===k?'selected':''}>${k}</option>`).join('')}</select></label>
 <label>Brand<input name="brand" value="${v('brand')}"></label><label>Model<input name="model" value="${v('model')}"></label><label>Serial number<input name="sn" value="${v('sn')}" placeholder="From the label"></label><label>Belongs to<select name="owner"><option value="client" ${(d.owner||pre.owner||'client')==='client'?'selected':''}>Client</option><option value="studio" ${(d.owner||pre.owner)==='studio'?'selected':''}>Studio asset</option></select></label>
 <label>Client<select name="client"><option value="">—</option>${S.users.filter(u=>u.role==='client').map(c=>`<option value="${c.id}" ${(d.client||pre.client)===c.id?'selected':''}>${esc(c.company)}</option>`).join('')}</select></label><label>Project<select name="project"><option value="">— internal —</option>${projs.map(p=>`<option value="${p.id}" ${(d.project||pre.project)===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
 <label>Capacity (GB)<input type="number" name="capGB" value="${v('capGB',0)}"></label><label>Used (GB)<input type="number" step="0.1" name="usedGB" value="${v('usedGB',0)}"></label><label>Location<input name="location" value="${v('location','DIT desk')}"></label><label>Due back<input type="date" name="dueBack" value="${d.dueBack?new Date(d.dueBack).toISOString().slice(0,10):''}"></label>
@@ -1499,7 +1500,7 @@ VIEWS.marketing=()=>{if(!can('mkt.view'))return deny();const mg=can('mkt.manage'
 return kpis([['Open',S.mkt.filter(m=>m.status!=='published').length,'ideas → scheduled','hero'],['Needs client approval',S.mkt.filter(m=>!m.clientOK&&m.project).length,'never show work without it'],['Scheduled',S.mkt.filter(m=>m.status==='scheduled').length],['Published this month',S.mkt.filter(m=>m.status==='published'&&new Date(m.due).getMonth()===new Date().getMonth()).length]])+
 `<div class="row" style="margin:16px 0 12px"><div class="tiny faint">When a project is delivered the portal adds a case study, a BTS post, a testimonial request and a showreel task here automatically.</div>${mg?`<a class="btn pri right" data-act="mktNew">${ic('plus',16)}New marketing task</a>`:''}</div>
 <div class="kanban k5">${MKT_ST.map(([k,l])=>{const c=S.mkt.filter(m=>m.status===k).sort((a,b)=>a.due-b.due);return`<div class="kcol"><h4>${l.toUpperCase()}<span>${c.length}</span></h4>${c.map(m=>{const o=U(m.owner),p=P(m.project);return`<div class="kcard" data-act="mktOpen" data-arg="${m.id}"><div class="t">${esc(m.title)}</div><div class="row wrap" style="gap:6px"><span class="chip info" style="font-size:10.5px">${esc(m.channel)}</span>${p?`<span class="chip" style="font-size:10.5px">${esc(p.name)}</span>`:''}${m.project&&!m.clientOK?'<span class="chip warn" style="font-size:10.5px">Client OK needed</span>':''}</div><div class="row" style="margin-top:10px">${o?av(o,22):''}<span class="tiny faint">${dstr(m.due)}</span>${mg?`<div class="right row" style="gap:4px">${k!=='idea'?`<a class="btn sm ghost" data-act="mktMove" data-arg="${m.id}|-1">◀</a>`:''}${k!=='published'?`<a class="btn sm" data-act="mktMove" data-arg="${m.id}|1">▶</a>`:''}</div>`:''}</div></div>`}).join('')||'<div class="tiny faint" style="padding:8px">—</div>'}</div>`}).join('')}</div>`};
-function mktForm(m){m=m||{};modal(m.id?'Marketing task':'New marketing task',`<form data-form="mkt" data-arg="${m.id||''}" class="formgrid"><label class="full">Title<input name="title" value="${esc(m.title||'')}" required></label><label>Channel<select name="channel">${MKT_CH.map(c=>`<option ${m.channel===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Project<select name="project"><option value="">— studio —</option>${S.projects.map(p=>`<option value="${p.id}" ${m.project===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Owner<select name="owner">${S.users.filter(u=>isStaff(u)&&!u.suspended).map(u=>`<option value="${u.id}" ${m.owner===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><label>Date<input type="date" name="due" value="${new Date(m.due||Date.now()+5*D).toISOString().slice(0,10)}"></label><label class="full row" style="gap:10px;letter-spacing:normal;text-transform:none;color:var(--text)"><input type="checkbox" name="clientOK" ${m.clientOK?'checked':''} style="width:auto">Client approved showing this work</label><label class="full">Notes<textarea name="note" rows="2">${esc(m.note||'')}</textarea></label><div class="full row">${m.id&&can('mkt.manage')?`<a class="btn sm ghost" data-act="mktDel" data-arg="${m.id}">${ic('trash',14)}Delete</a>`:''}${can('mkt.manage')?`<button class="btn pri right" type="submit">Save</button>`:''}</div></form>`)}
+function mktForm(m){m=m||{};modal(m.id?'Marketing task':'New marketing task',`<form data-form="mkt" data-arg="${m.id||''}" class="formgrid"><label class="full">Title<input name="title" value="${esc(m.title||'')}" required></label><label>Channel<select name="channel">${sdList(MKT_CH,m.channel).map(c=>`<option ${m.channel===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Project<select name="project"><option value="">— studio —</option>${S.projects.map(p=>`<option value="${p.id}" ${m.project===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Owner<select name="owner">${S.users.filter(u=>isStaff(u)&&!u.suspended).map(u=>`<option value="${u.id}" ${m.owner===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><label>Date<input type="date" name="due" value="${new Date(m.due||Date.now()+5*D).toISOString().slice(0,10)}"></label><label class="full row" style="gap:10px;letter-spacing:normal;text-transform:none;color:var(--text)"><input type="checkbox" name="clientOK" ${m.clientOK?'checked':''} style="width:auto">Client approved showing this work</label><label class="full">Notes<textarea name="note" rows="2">${esc(m.note||'')}</textarea></label><div class="full row">${m.id&&can('mkt.manage')?`<a class="btn sm ghost" data-act="mktDel" data-arg="${m.id}">${ic('trash',14)}Delete</a>`:''}${can('mkt.manage')?`<button class="btn pri right" type="submit">Save</button>`:''}</div></form>`)}
 
 /* ================= handbook ================= */
 VIEWS.handbook=()=>{const t=['jobs','types','scenarios'].includes(V.tab)?V.tab:'jobs';
@@ -1689,7 +1690,7 @@ editUser:id=>{const x=U(id);if(!x||id===meId||(isOwner(x)&&!isOwner())||!can('ad
 modal('Edit · '+esc(x.name),`<form data-form="userEdit" data-arg="${id}" class="formgrid">
 <div class="full eyebrow">Details</div>
 <label>Full name<input name="name" value="${esc(x.name||'')}" required></label><label>Email (used to sign in)<input type="email" name="email" value="${esc(x.email||'')}" required></label><label>Phone / WhatsApp<input name="phone" value="${esc(x.phone||'')}" placeholder="+20 …"></label>
-${ext?`<label>Title<input name="title" value="${esc(x.title||'')}"></label><label class="full">Company<input name="company" value="${esc(x.company||'')}"></label>`:`<label>Department<select name="dept">${DEPTS.map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Joined<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label>`}
+${ext?`<label>Title<input name="title" value="${esc(x.title||'')}"></label><label class="full">Company<input name="company" value="${esc(x.company||'')}"></label>`:`<label>Department<select name="dept">${sdList(DEPTS,x.dept).map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Joined<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label>`}
 ${!ext&&!own?`<div class="full eyebrow" style="margin-top:8px">Jobs</div>
 <label class="full">Main job<select name="job">${staffJobs.map(([k,jj])=>`<option value="${k}" ${x.job===k?'selected':''}>${esc(jj.t)} — ${esc(jj.dept)}</option>`).join('')}</select></label>
 ${js.filter(k=>k!==x.job).map(k=>`<input type="hidden" name="jobs" value="${k}">`).join('')}<input type="hidden" name="title" value=""><input type="hidden" name="accmode" value="merge">
@@ -1699,7 +1700,7 @@ ${js.filter(k=>k!==x.job).map(k=>`<input type="hidden" name="jobs" value="${k}">
 <label class="full">Duties <span class="faint" style="text-transform:none;letter-spacing:normal">— one per line</span><textarea name="dduties" rows="4">${esc((x.jobDesc?j.duties:js.flatMap(k=>JOBS[k].duties||[])).join('\n'))}</textarea></label></details>`:''}
 <div class="full tiny faint">Changing the email changes what ${esc(first(x))} types to sign in — their password stays the same.${!ext&&!own?' Fine-tune single switches any time under “Access”.':''}</div>
 <div class="full row">${!ext&&!own?`<a class="btn ghost" data-act="access" data-arg="${id}">${ic('key',14)}Access</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)},
-editStudio:id=>{const x=U(id);if(can('admin.users')&&!isOwner(x)){ACT.editUser(id);return}modal('Studio info · '+esc(x.name),`<form data-form="studio" data-arg="${id}" class="formgrid"><label>Job title<input name="title" value="${esc(x.title||'')}"></label><label>Department<select name="dept">${DEPTS.map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Joined<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
+editStudio:id=>{const x=U(id);if(can('admin.users')&&!isOwner(x)){ACT.editUser(id);return}modal('Studio info · '+esc(x.name),`<form data-form="studio" data-arg="${id}" class="formgrid"><label>Job title<input name="title" value="${esc(x.title||'')}"></label><label>Department<select name="dept">${sdList(DEPTS,x.dept).map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Joined<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
 cover:i=>{me().cover=+i;save();render()},
 kudos:(id,el,e)=>{const x=U(id);if(!x||id===meId)return;x.kudos=(x.kudos||0)+1;notify([id],`${me().name} sent you kudos 👏`,{v:'profile',p:id});save();confetti(e.clientX||innerWidth/2,e.clientY||innerHeight/2);toast(`Kudos sent to ${first(x)} 👏`,'ok')},
 crewRemove:a=>{const[pid,id]=a.split('|');const p=P(pid);p.team=p.team.filter(x=>x!==id);p.partners=(p.partners||[]).filter(x=>x!==id);notify([id],`${me().name} removed you from ${p.name}`,{v:'home'});save();render();toast(`${U(id).name} removed from ${p.name}`)},
@@ -1969,7 +1970,7 @@ editUser:id=>{const x=U(id);if(!canEditUser(x))return;const v=me();const ext=isE
  modal('Edit · '+esc(x.name),`<form data-form="userEdit" data-arg="${id}" class="formgrid">
 <div class="full eyebrow">Details</div>
 <label>Full name<input name="name" value="${esc(x.name||'')}" required></label><label>Email (used to sign in)<input type="email" name="email" value="${esc(x.email||'')}" required></label><label>Phone / WhatsApp<input name="phone" value="${esc(x.phone||'')}" placeholder="+20 …"></label>
-${ext?`<label>Title<input name="title" value="${esc(x.title||'')}"></label><label class="full">Company<input name="company" value="${esc(x.company||'')}"></label>`:`<label>Department<select name="dept">${DEPTS.map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Starting date<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label>
+${ext?`<label>Title<input name="title" value="${esc(x.title||'')}"></label><label class="full">Company<input name="company" value="${esc(x.company||'')}"></label>`:`<label>Department<select name="dept">${sdList(DEPTS,x.dept).map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Starting date<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label>
 <div class="full row cbxrow"><label class="cbx"><input type="checkbox" name="inhouse" ${x.inhouse!==false&&x.job!=='freelancer'?'checked':''}> In-house</label>${isOwner()&&!isOwner(x)?`<label class="cbx"><input type="hidden" name="mgmtShown" value="1"><input type="checkbox" name="mgmt" ${x.mgmt||x.role==='manager'?'checked':''}> Management</label>`:''}${!isMgmt(x)?`<label class="cbx"><input type="hidden" name="gcShown" value="1"><input type="checkbox" name="groupChat" ${x.groupChat?'checked':''}> Studio-wide group chat</label>`:''}</div>`}
 ${!ext&&full?`<div class="full eyebrow" style="margin-top:8px">Jobs</div>
 ${own?`<div class="full tiny" style="color:var(--muted)">Main role: <b>${esc(JOBS[x.job].t)}</b>${isMainOwner(x)?' — the studio account':''}. Add extra job titles below to be picked for projects by them.</div>`:`<label class="full">Main job<select name="job">${staffJobList().map(([k,jj])=>`<option value="${k}" ${x.job===k?'selected':''}>${k==='none'?'None — decide later':esc(jj.t)+' — '+esc(jj.dept)}</option>`).join('')}</select></label>`}
@@ -2073,11 +2074,11 @@ function asgBox(p,sel){sel=sel||[];const ids=[...new Set([p.producer,...p.team])
 Object.assign(ACT,{
 dlvOpen:pid=>{const p=P(pid);const mg=canManage(p)&&isStaff();const et=isStaff()&&editTeam(p);const dl=p.dlv||{};const sp=p.spec||{};
  modal('Delivery guidelines · '+esc(p.name),`<div class="tiny faint" style="margin-bottom:12px">Revision data for the team — the spec to export against and the checkpoints to follow on the way to delivery.</div>
- <form data-form="dlvSpec" data-arg="${pid}" class="formgrid mini"><label>Codec / format${mg?`<input name="codec" value="${esc(sp.codec||'')}">`:`<div>${esc(sp.codec||'—')}</div>`}</label><label>Resolution${mg?`<input name="res" value="${esc(sp.res||'')}">`:`<div>${esc(sp.res||'—')}</div>`}</label><label>Frame rate${mg?`<input name="fps" value="${esc(sp.fps||'')}">`:`<div>${esc(sp.fps||'—')}</div>`}</label><label>Audio${mg?`<input name="audio" value="${esc(sp.audio||'')}">`:`<div>${esc(sp.audio||'—')}</div>`}</label><label>Delivered via${mg?`<select name="delivery">${['Frame.io','OneDrive','WhatsApp','NAS','Drive hand-over'].map(d=>`<option ${sp.delivery===d?'selected':''}>${d}</option>`).join('')}</select>`:`<div>${esc(sp.delivery||'—')}</div>`}</label><label>Loudness / notes${mg?`<input name="notes" value="${esc(sp.notes||'')}" placeholder="e.g. -23 LUFS, stems">`:`<div>${esc(sp.notes||'—')}</div>`}</label><label class="full">Deliverables${mg?`<textarea name="deliver" rows="2">${esc(sp.deliver||TYPES[p.type].deliver)}</textarea>`:`<div>${esc(sp.deliver||TYPES[p.type].deliver)}</div>`}</label>${mg?'<div class="full"><button class="btn sm" type="submit">Save spec</button></div>':''}</form>
+ <form data-form="dlvSpec" data-arg="${pid}" class="formgrid mini"><label>Codec / format${mg?`<input name="codec" value="${esc(sp.codec||'')}">`:`<div>${esc(sp.codec||'—')}</div>`}</label><label>Resolution${mg?`<input name="res" value="${esc(sp.res||'')}">`:`<div>${esc(sp.res||'—')}</div>`}</label><label>Frame rate${mg?`<input name="fps" value="${esc(sp.fps||'')}">`:`<div>${esc(sp.fps||'—')}</div>`}</label><label>Audio${mg?`<input name="audio" value="${esc(sp.audio||'')}">`:`<div>${esc(sp.audio||'—')}</div>`}</label><label>Delivered via${mg?`<select name="delivery">${sdList(['Frame.io','OneDrive','WhatsApp','NAS','Drive hand-over'],sp.delivery).map(d=>`<option ${sp.delivery===d?'selected':''}>${d}</option>`).join('')}</select>`:`<div>${esc(sp.delivery||'—')}</div>`}</label><label>Loudness / notes${mg?`<input name="notes" value="${esc(sp.notes||'')}" placeholder="e.g. -23 LUFS, stems">`:`<div>${esc(sp.notes||'—')}</div>`}</label><label class="full">Deliverables${mg?`<textarea name="deliver" rows="2">${esc(sp.deliver||TYPES[p.type].deliver)}</textarea>`:`<div>${esc(sp.deliver||TYPES[p.type].deliver)}</div>`}</label>${mg?'<div class="full"><button class="btn sm" type="submit">Save spec</button></div>':''}</form>
  <div class="eyebrow" style="margin:16px 0 8px">Checkpoints</div><div class="list">${DLV.map(([k,l])=>{const c=dl[k]||{};return`<div class="item" style="gap:10px"><a class="chk ${c.done?'on':''}" ${mg||et?`data-act="dlvCheck" data-arg="${pid}|${k}"`:''}>${c.done?ic('check',13):''}</a><div class="grow"><b style="font-weight:500">${l}</b>${c.done&&c.by?`<div class="tiny faint">✓ ${esc((U(c.by)||{}).name||'')} · ${ago(c.ts)}</div>`:''}</div></div>`}).join('')}</div>`,true)},
 dlvCheck:a=>{const[pid,k]=a.split('|');const p=P(pid);if(!(canManage(p)||editTeam(p)))return;p.dlv=p.dlv||{};const c=p.dlv[k]||(p.dlv[k]={});c.done=!c.done;c.by=meId;c.ts=Date.now();const l=DLV.find(x=>x[0]===k)[1];if(c.done)notify([p.producer,...p.team].filter(i=>i!==meId),`${p.name} · ${l} ✓`,{v:'project',p:pid});save();ACT.dlvOpen(pid);render()},
 pvShow:a=>{const[pid,vid]=a.split('|');const p=P(pid);const v=(p.previews||[]).find(x=>x.id===vid);if(!v)return;v.show=v.show===false;if(v.show&&(v.to||[]).length)notify(v.to,`Preview ready: ${v.label} — ${p.name}`,{v:'project',p:pid});save();render();toast(v.show?'Link visible':'Link hidden','ok')},
-pvEdit:a=>{const[pid,vid]=a.split('|');const p=P(pid);const v=(p.previews||[]).find(x=>x.id===vid);modal('Edit preview',`<form data-form="pvSave" data-arg="${a}" class="formgrid"><label class="full">Label<input name="label" value="${esc(v.label)}" required></label><label>Where<select name="via">${['Frame.io','OneDrive','WhatsApp','NAS'].map(d=>`<option ${v.via===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Link<input type="url" name="url" value="${esc(v.url)}" required></label><label class="full">Watermark<input name="wm" value="${esc(v.wm||'')}"></label><div class="full"><div class="tiny" style="margin-bottom:6px;color:var(--muted)">Sent to</div>${pvPeople(p,v.to||[])}</div><label class="full jp" style="cursor:pointer"><input type="checkbox" name="show" ${v.show!==false?'checked':''}><span><b>Link visible to them</b></span></label><div class="full row"><a class="btn ghost" data-act="pvDel" data-arg="${a}">Remove</a><button class="btn pri right" type="submit">Save</button></div></form>`)},
+pvEdit:a=>{const[pid,vid]=a.split('|');const p=P(pid);const v=(p.previews||[]).find(x=>x.id===vid);modal('Edit preview',`<form data-form="pvSave" data-arg="${a}" class="formgrid"><label class="full">Label<input name="label" value="${esc(v.label)}" required></label><label>Where<select name="via">${sdList(['Frame.io','OneDrive','WhatsApp','NAS'],v.via).map(d=>`<option ${v.via===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Link<input type="url" name="url" value="${esc(v.url)}" required></label><label class="full">Watermark<input name="wm" value="${esc(v.wm||'')}"></label><div class="full"><div class="tiny" style="margin-bottom:6px;color:var(--muted)">Sent to</div>${pvPeople(p,v.to||[])}</div><label class="full jp" style="cursor:pointer"><input type="checkbox" name="show" ${v.show!==false?'checked':''}><span><b>Link visible to them</b></span></label><div class="full row"><a class="btn ghost" data-act="pvDel" data-arg="${a}">Remove</a><button class="btn pri right" type="submit">Save</button></div></form>`)},
 pvDel:a=>{const[pid,vid]=a.split('|');const p=P(pid);p.previews=(p.previews||[]).filter(x=>x.id!==vid);save();closeModal();render()},
 fview:async k=>{const f=FREG.get(k);if(!f)return;const p=f.project&&P(f.project);const mgmt=isMgmt()||(p&&isStaff()&&canManage(p));const canDl=f.dl!==false||mgmt;
  modal(esc(f.name),'<div class="empty">Opening…</div>',true);let url=f.url||f.data||'';try{if(f.path&&LIVE)url=await storeUrl(f.path)}catch(e){toast('Couldn’t open: '+e.message,'bad');return}
@@ -2153,7 +2154,7 @@ TABS.drives=p=>{const ed=drvEdit(p);const ds=S.devices.filter(d=>d.project===p.i
 function drvRow(p,d,ed){const k='dv'+d.id;const open=V.open[k];const st=drvSt(d);const pc=d.capGB?Math.min(100,Math.round((d.usedGB||0)/d.capGB*100)):0;
  return`<div class="drv ${open?'open':''}"><div class="drvr" data-act="tog" data-arg="${k}|0"><b style="font-family:var(--display);letter-spacing:.03em">${esc(drvCode(d,p))}</b><span class="tiny">${esc(drvBelongs(d))}</span><span class="row" style="gap:8px">${bar(pc,pc>90?'':'green')}<span class="tiny faint" style="white-space:nowrap">${sizeTxt(d.usedGB)} / ${sizeTxt(d.capGB)}</span></span><span><span class="chip ${(DRV_ST.find(x=>x[0]===st)||[0,''])[1]}">${esc(st)}</span></span><span class="faint">${open?'▾':'▸'}</span></div>${open?`<div class="drvb">${drvDetail(p,d,ed)}</div>`:''}</div>`}
 function drvDetail(p,d,ed){const full=drvFull(p);const a=`${d.id}`;const others=S.devices.filter(x=>x.id!==d.id&&(x.project===p.id||x.owner==='studio'));
- const det=`<div class="formgrid mini">${ed?`<label>Drive role<select data-change="drv" data-arg="${a}|role">${DRV_ROLES.map(r=>`<option ${d.role===r?'selected':''}>${r}</option>`).join('')}</select></label>${d.role==='Taxi'?`<label>Taxi number<input type="number" min="1" value="${d.taxiN||1}" data-change="drv" data-arg="${a}|taxiN"></label>`:'<span></span>'}
+ const det=`<div class="formgrid mini">${ed?`<label>Drive role<select data-change="drv" data-arg="${a}|role">${sdList(DRV_ROLES,d.role).map(r=>`<option ${d.role===r?'selected':''}>${r}</option>`).join('')}</select></label>${d.role==='Taxi'?`<label>Taxi number<input type="number" min="1" value="${d.taxiN||1}" data-change="drv" data-arg="${a}|taxiN"></label>`:'<span></span>'}
  <label>Size (GB)<input type="number" value="${d.capGB||0}" data-change="drv" data-arg="${a}|capGB"></label><label>Used (GB)<input type="number" value="${d.usedGB||0}" data-change="drv" data-arg="${a}|usedGB"></label>
  <label>Belongs to<input value="${esc(d.belongs||'')}" placeholder="${esc(drvBelongs(Object.assign({},d,{belongs:''})))}" data-change="drv" data-arg="${a}|belongs"></label><label>Status<select data-change="drv" data-arg="${a}|status">${DRV_ST.map(([s])=>`<option ${drvSt(d)===s?'selected':''}>${s}</option>`).join('')}</select></label>
  <label>Brand / model<input value="${esc([d.brand,d.model].filter(Boolean).join(' '))}" data-change="drv" data-arg="${a}|bm"></label><label>Serial number<input value="${esc(d.sn||'')}" data-change="drv" data-arg="${a}|sn"></label>
@@ -3559,7 +3560,7 @@ ACT.bioEdit=()=>{const u=me();modal('Your bio',`<form data-form="bioEdit" class=
 document.addEventListener('input',e=>{if(e.target.name==='bio'&&e.target.closest('form[data-form=bioEdit]')){const n=document.getElementById('bioN');if(n)n.textContent=e.target.value.length+' / '+BIO_MAX}},true);CHG.bioCount=()=>{};
 FORM.bioEdit=fd=>{const u=me();u.bio=String(fd.get('bio')||'').slice(0,BIO_MAX).trim();closeModal();save();render();toast('Bio saved','ok')};
 ACT.profData=id=>{const x=U(id);if(!x||!canProfData()||(isOwner(x)&&!isOwner()))return;if(x.id!==meId&&can('admin.users')){ACT.personEdit?ACT.personEdit(id):ACT.editUser(id);return}
- modal('Profile data · '+esc(x.name),`<form data-form="profData" data-arg="${id}" class="formgrid"><label>Name<input name="name" value="${esc(x.name||'')}" required></label><label>Email<input value="${esc(x.email||'')}" disabled></label><label>Phone<input name="phone" value="${esc(x.phone||'')}" placeholder="+20 …"></label><label>Department<select name="dept">${DEPTS.map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Starting date<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Cancel</a><button class="btn pri right" type="submit">Save</button></div></form>`)};
+ modal('Profile data · '+esc(x.name),`<form data-form="profData" data-arg="${id}" class="formgrid"><label>Name<input name="name" value="${esc(x.name||'')}" required></label><label>Email<input value="${esc(x.email||'')}" disabled></label><label>Phone<input name="phone" value="${esc(x.phone||'')}" placeholder="+20 …"></label><label>Department<select name="dept">${sdList(DEPTS,x.dept).map(d=>`<option ${x.dept===d?'selected':''}>${d}</option>`).join('')}</select></label><label>Starting date<input type="date" name="joined" value="${esc(x.joined||'')}"></label><label>Leave balance (days)<input type="number" name="leave" value="${x.leave||0}"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Cancel</a><button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.profData=(fd,id)=>{const x=U(id);if(!x||!canProfData())return;const g=k=>String(fd.get(k)||'').trim();x.name=g('name')||x.name;x.phone=g('phone');x.dept=g('dept')||x.dept;x.joined=g('joined')||x.joined;x.leave=+fd.get('leave')||0;closeModal();save();render();toast('Saved','ok')};
 const _vp44=VIEWS.profile;VIEWS.profile=()=>{let h=_vp44();const v=me();const u=U(V.p)||v;if(!u)return h;const self=u.id===v.id;
  /* bio, with its own button */
@@ -3795,7 +3796,7 @@ function svcView(p,k){const q=NP(p);const canE=canEditFlow(q)||canManage(q);cons
 ACT.dlvAdd=pid=>{const p=P(pid);if(!p||!(canEditFlow(p)||canManage(p)))return;p.deliv=p.deliv||[];p.deliv.push({id:uid('dv'),name:'Deliverable '+(p.deliv.length+1),sv:{}});save();render()};
 CHG.dlvName=(id,el)=>{const p=bkPrep();const x=p&&(p.deliv||[]).find(y=>y.id===id);if(!x)return;x.name=el.value.trim()||x.name;save()};
 function creativeView(p,canE){const items=p.creative||[];const ep=TYPES[p.type].episodic&&p.episodes;
- const row=x=>`<tr><td>${canE?`<select data-change="crF" data-arg="${x.id}|kind">${CREATIVE_K.map(c=>`<option ${x.kind===c?'selected':''}>${c}</option>`).join('')}</select>`:esc(x.kind)}</td><td>${canE?`<input value="${esc(x.name||'')}" data-change="crF" data-arg="${x.id}|name" placeholder="What it is">`:esc(x.name||'')}</td>${ep?`<td>${canE?`<select data-change="crF" data-arg="${x.id}|ep"><option value="">Whole project</option>${p.episodes.map(e=>`<option value="${e.n}" ${String(x.ep)===String(e.n)?'selected':''}>${epL(e.n)}</option>`).join('')}</select>`:(x.ep?epL(x.ep):'Whole project')}</td>`:''}${svcCells(p,'creative',`c|${x.id}|creative`,x,canE)}${canE?`<td><a class="iconbtn sm" data-act="crDel" data-arg="${x.id}" title="Remove" aria-label="Remove">${ic('trash',14)}</a></td>`:''}</tr>`;
+ const row=x=>`<tr><td>${canE?`<select data-change="crF" data-arg="${x.id}|kind">${sdList(CREATIVE_K,x.kind).map(c=>`<option ${x.kind===c?'selected':''}>${c}</option>`).join('')}</select>`:esc(x.kind)}</td><td>${canE?`<input value="${esc(x.name||'')}" data-change="crF" data-arg="${x.id}|name" placeholder="What it is">`:esc(x.name||'')}</td>${ep?`<td>${canE?`<select data-change="crF" data-arg="${x.id}|ep"><option value="">Whole project</option>${p.episodes.map(e=>`<option value="${e.n}" ${String(x.ep)===String(e.n)?'selected':''}>${epL(e.n)}</option>`).join('')}</select>`:(x.ep?epL(x.ep):'Whole project')}</td>`:''}${svcCells(p,'creative',`c|${x.id}|creative`,x,canE)}${canE?`<td><a class="iconbtn sm" data-act="crDel" data-arg="${x.id}" title="Remove" aria-label="Remove">${ic('trash',14)}</a></td>`:''}</tr>`;
  return`<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Creative Services <span class="cnt">${items.length}</span></h3>${canE?`<label class="right svcadd pri">${ic('plus',14)}<select data-change="crAdd" data-arg="${p.id}" aria-label="Add creative work"><option value="">Add creative work</option>${CREATIVE_K.map(c=>`<option>${c}</option>`).join('')}</select></label>`:''}</div>
  ${items.length?`<div class="tablewrap"><table class="svtab"><thead><tr><th style="width:170px">Type</th><th>Name</th>${ep?'<th style="width:130px">Episode</th>':''}<th style="width:140px">Status</th><th style="width:170px">Assigned</th><th>Notes</th>${canE?'<th style="width:40px"></th>':''}</tr></thead><tbody>${items.map(row).join('')}</tbody></table></div>`:'<div class="empty tiny">No creative work yet — add posters, titles & credits, trailers, teasers, typography & logo design or branding.</div>'}</div>`}
 CHG.crAdd=(pid,el)=>{const p=P(pid);if(!el.value||!p||!(canEditFlow(p)||canManage(p)))return;p.creative=p.creative||[];p.creative.push({id:uid('cr'),kind:el.value,name:'',ep:'',sv:{}});save();render()};
@@ -4513,7 +4514,7 @@ function rmForm(b,pre){pre=pre||{};const mgr=rmMgr();const rooms=RM().filter(r=>
  modal(b?'Edit booking':mgr?'Book a room':'Request a room',`<form data-form="rmReq" data-arg="${b?b.id:''}" class="formgrid">
  <label class="full">Project<select name="project">${mgr?'<option value="">— Studio / internal —</option>':'<option value="">Pick the project…</option>'}${ps.map(p=>`<option value="${p.id}" ${(b?b.project:pre.project)===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  <label>Room<select name="room"><option value="any:edit" ${sel==='any:edit'?'selected':''}>Any edit suite</option><option value="any:grading" ${sel==='any:grading'?'selected':''}>Any grading room</option>${rooms.map(r=>`<option value="${r.id}" ${sel===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
- <label>Purpose<select name="purpose">${RM_PURP.map(x=>`<option ${b&&b.purpose===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Purpose<select name="purpose">${sdList(RM_PURP,b&&b.purpose).map(x=>`<option ${b&&b.purpose===x?'selected':''}>${x}</option>`).join('')}</select></label>
  <label>Date<input type="date" name="date" required value="${dISO(st)}"></label>
  <label>${b?'':'Days in a row'}<input type="${b?'hidden':'number'}" name="days" min="1" max="14" value="1"></label>
  <label>From<input type="time" name="start" step="900" required value="${tHM(st)}" min="0${RM_OPEN}:00"></label>
@@ -4775,7 +4776,7 @@ Object.assign(ACT,{
  stContent:id=>{const p=P_();if(!stEdit(p))return;const i=ST(p).items.find(x=>x.id===id);modal('Add data · '+esc(i?i.name:''),`<form data-form="stContent" data-arg="${p.id}|${id}" class="formgrid"><label class="full">Shooting day or folder${sel('day',dayOpts(p,false)+'<option value="__f">Custom folder (type its name below)</option>')}</label><label class="full">Custom folder name <span class="faint">(only when “Custom folder” is chosen)</span><input name="folder" placeholder="e.g. Drone · BTS · Audio rolls"></label><label class="full">What is it <span class="faint">(optional)</span><input name="label" placeholder="e.g. A-cam cards 01–04 · sound rolls"></label>${sizeField('Size','size')}<label class="cbx full"><input type="checkbox" name="more"> Add more data to this drive after saving</label><div class="full row"><button class="btn pri right" type="submit">Add data</button></div></form>`)},
  daySz:id=>{const p=P_();if(!dsEdit(p))return;const d=pDays(p).find(x=>x.id===id);if(!d)return;modal('Day size · '+esc(dayName(p,id)),`<form data-form="daySz" data-arg="${p.id}|${id}" class="formgrid"><label class="full">Total data of this day<input name="v" inputmode="decimal" placeholder="e.g. 850 GB or 1.2 TB" value="${hasSet(d)?esc(fg(+d.gbSet)):''}"></label><div class="full tiny faint">On storages now: ${dayGB(p,id)?fg(dayGB(p,id)):'nothing logged'}. Leave empty to use the storage total.</div><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
  stInfo:id=>{const p=P_();if(!stInfo(p))return;const i=ST(p).items.find(x=>x.id===id);if(!i)return;const tb=i.capGB>=1000&&i.capGB%1000===0;
-  modal('Storage info',`<form data-form="stInfo" data-arg="${p.id}|${id}" class="formgrid"><label class="full">Name *<input name="name" required value="${esc(i.name)}"></label><label>Type *<select name="kind" required>${KINDS.map(k=>`<option ${k===i.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Capacity *<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="cap" type="number" min="0" step="any" required style="min-width:0" value="${tb?i.capGB/1000:i.capGB}"><select name="capUnit" style="width:84px;flex:none"><option ${tb?'':'selected'}>GB</option><option ${tb?'selected':''}>TB</option></select></span></label><label class="full">Note <span class="faint">(optional)</span><input name="note" value="${esc(i.note||'')}"></label><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
+  modal('Storage info',`<form data-form="stInfo" data-arg="${p.id}|${id}" class="formgrid"><label class="full">Name *<input name="name" required value="${esc(i.name)}"></label><label>Type *<select name="kind" required>${sdList(KINDS,i.kind).map(k=>`<option ${k===i.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Capacity *<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="cap" type="number" min="0" step="any" required style="min-width:0" value="${tb?i.capGB/1000:i.capGB}"><select name="capUnit" style="width:84px;flex:none"><option ${tb?'':'selected'}>GB</option><option ${tb?'selected':''}>TB</option></select></span></label><label class="full">Note <span class="faint">(optional)</span><input name="note" value="${esc(i.note||'')}"></label><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
  stCopy:id=>{const p=P_();if(!stEdit(p))return;const others=ST(p).items.filter(i=>i.id!==id);if(!others.length){toast('Add another storage first — then you can copy to it','bad');return}
   const ds=[...new Set(ST(p).files.filter(f=>f.store===id&&f.kind!=='proxy').map(fk))];
   modal(`Copy to · from ${esc(storeName(p,id))}`,`<form data-form="stCopy" data-arg="${p.id}|${id}" class="formgrid"><label class="full">Copy to${sel('to',others.map(i=>`<option value="${i.id}">${esc(i.name)} — ${fg(Math.max(0,i.capGB-used(p,i.id)))} free</option>`).join(''))}</label><div class="full"><div class="eyebrow" style="margin-bottom:6px">Which days / folders</div><div class="col" style="gap:4px"><label class="cbx"><input type="checkbox" name="all" checked> Everything on this storage</label>${ds.map(d=>`<label class="cbx"><input type="checkbox" name="d" value="${d}"> ${esc(dayName(p,d))} · ${fg(ST(p).files.filter(f=>f.store===id&&fk(f)===d&&f.kind!=='proxy').reduce((a,f)=>a+f.gb,0))}</label>`).join('')}</div></div><div class="full row"><button class="btn pri right" type="submit">Copy</button></div></form>`)},
@@ -7979,6 +7980,150 @@ html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!
   new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(function(){queued=false;ensure();});}})
     .observe(root,{childList:true,subtree:true});
   ensure();
+})();
+</script>
+<style id="sd-lists">
+/* SCENEDROME Hub · "type your own" box and collapsed handbook cards */
+#sd-ask{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
+#sd-ask form{width:min(360px,100%);display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--panel,#0A231D);border:1px solid var(--line2,#225548);border-radius:14px}
+#sd-ask input{width:100%;height:44px;padding:0 12px;font-size:15px}
+#sd-ask div{display:flex;justify-content:flex-end;gap:8px}
+#sd-ask button{height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line2,#225548);background:none;color:var(--text);font:600 13px/1 var(--body);cursor:pointer}
+#sd-ask button.sd-ok{background:var(--gold,#DE9D1A);border-color:var(--gold,#DE9D1A);color:#1A1204}
+
+html body .content .card.sd-acc{padding:0!important;margin-bottom:6px;min-height:0!important;align-self:start}
+html body .content .card.sd-acc>[data-sd-head]{display:flex;align-items:center;gap:8px;min-height:44px;margin:0!important;padding:8px 12px!important;cursor:pointer}
+html body .content .card.sd-acc>[data-sd-head]::before{content:"▸";flex:0 0 auto;color:var(--gold2,#F0C46A);font-size:12px}
+html body .content .card.sd-acc.sd-open>[data-sd-head]::before{content:"▾"}
+html body .content .card.sd-acc>[data-sd-head] h3,html body .content .card.sd-acc>h3[data-sd-head]{margin:0!important;font-size:14px}
+html body .content .card.sd-acc>[data-sd-head]>:is(h3,h2,b){margin-right:auto!important}
+html body .content .card.sd-acc:not(.sd-open)>:not([data-sd-head]){display:none!important}
+html body .content .card.sd-acc.sd-open>:not([data-sd-head]){margin-left:12px!important;margin-right:12px!important}
+html body .content .card.sd-acc.sd-open>:last-child{margin-bottom:12px!important}
+html body .content .grid:has(>.sd-acc){align-items:start;gap:6px}
+</style>
+<script id="sd-lists-js">
+/* SCENEDROME Hub · drop-downs and handbook (28 Nov 2026)
+   1. Lists of names are sorted A to Z. Ordered lists (status, priority, time,
+      episode, size) are left alone. "Choose…" style entries stay on top and
+      "Other" stays last.
+   2. Fixed lists that save plain text get "Type your own…" as the first entry.
+      Lists that come from the database do not.
+   3. Handbook cards show their title only and open on tap. */
+(function(){
+  'use strict';
+  var SORT={assign:1,crewAdd:1,checkWho:1,finLink:1,finShare:1,devHolder:1,kind:1,client:1,project:1,producer:1,assignee:1,channel:1,jobAdd:1,brandSet:1,job:1,dept:1,who:1,svcAdd:1,crAdd:1,crF:1,partner:1,cproj:1,cpAddProj:1,rmRoomSel:1,rmProj:1,op:1,finAdd:1,finProj:1,offFill:1,drf:1,owner:1,npType:1,peType:1,to:1,rvTkA:1,switchUser:1,prodHouse:1,line:1,role:1,roleAdd:1,projRole:1,method:1,delivery:1,via:1,purpose:1,type:1,drv:1,text:1,icon:1,sxIcon:1,room:1,rvTkP:0};
+  var FREE={method:1,delivery:1,via:1,purpose:1,kind:1,channel:1,dept:1,role:1,type:1,drv:1,crF:1,crAdd:1,when:1};
+  var TOP=/^\s*(—|-|\+|＋|\(|choose|select|pick|add\b|assign|unassigned|none|not\b|later|all\b|whole|library|same as|default|any\b|internal)/i;
+  var LAST=/^\s*other\b/i;
+  var CUSTOM='__sd_custom';
+  function keyOf(s){return s.getAttribute('name')||s.getAttribute('data-change')||(/^rvTk/.test(s.id)?s.id:'');}
+  function isTop(o){return o.value===''||o.value==='__add'||TOP.test(o.textContent);}
+  function freeText(s,k){
+    if(!FREE[k])return false;
+    var n=0,i,o;
+    for(i=0;i<s.options.length;i++){
+      o=s.options[i];if(o.value===CUSTOM||o.value==='')continue;
+      if(o.value==='__add')return false;
+      if(o.hasAttribute('value')&&o.value!==o.textContent.trim())return false;
+      n++;
+    }
+    if(!n)return false;
+    var text=s.textContent;
+    /* "role", "type" and "drv" are shared names: only the plain-text lists */
+    if(k==='role')return /Freelancer|Taxi/.test(text)&&/Rental|Taxi/.test(text);
+    if(k==='type')return /Annual leave/.test(text);
+    if(k==='drv')return /Taxi/.test(text);
+    return true;
+  }
+  function sortInto(parent){
+    var opts=Array.prototype.filter.call(parent.children,function(c){return c.tagName==='OPTION'&&c.value!==CUSTOM;});
+    if(opts.length<3)return;
+    var top=[],mid=[],last=[];
+    opts.forEach(function(o){(isTop(o)?top:LAST.test(o.textContent)?last:mid).push(o);});
+    mid.sort(function(a,b){return a.textContent.trim().localeCompare(b.textContent.trim(),undefined,{numeric:true,sensitivity:'base'});});
+    var want=top.concat(mid,last);
+    if(want.every(function(o,i){return o===opts[i];}))return;
+    want.forEach(function(o){parent.appendChild(o);});
+  }
+  function tidy(s){
+    if(s===document.activeElement&&s.dataset.sdBusy)return;
+    var k=keyOf(s);if(!k)return;
+    var chosen=s.options[s.selectedIndex]||null;
+    var free=freeText(s,k);
+    if(SORT[k]){sortInto(s);Array.prototype.forEach.call(s.querySelectorAll('optgroup'),sortInto);}
+    if(free){
+      var c=s.querySelector('option[value="'+CUSTOM+'"]');
+      if(!c){c=document.createElement('option');c.value=CUSTOM;c.textContent='✎ Type your own…';}
+      if(s.firstElementChild!==c)s.insertBefore(c,s.firstElementChild);
+    }
+    if(chosen&&chosen.value!==CUSTOM&&s.options[s.selectedIndex]!==chosen)chosen.selected=true;
+    if(free&&s.options[s.selectedIndex]&&s.options[s.selectedIndex].value===CUSTOM&&s.options.length>1)s.selectedIndex=1;
+    if(free&&s.options[s.selectedIndex])s.setAttribute('data-sd-last',s.options[s.selectedIndex].value);
+  }
+  function ask(sel){
+    var old=document.getElementById('sd-ask');if(old)old.remove();
+    var w=document.createElement('div');w.id='sd-ask';
+    var f=document.createElement('form');f.setAttribute('role','dialog');f.setAttribute('aria-label','Type your own');
+    var i=document.createElement('input');i.type='text';i.maxLength=60;i.placeholder='Type your own';i.setAttribute('aria-label','Type your own');
+    var row=document.createElement('div');
+    var no=document.createElement('button');no.type='button';no.textContent='Cancel';
+    var ok=document.createElement('button');ok.type='submit';ok.textContent='Add';ok.className='sd-ok';
+    row.appendChild(no);row.appendChild(ok);f.appendChild(i);f.appendChild(row);w.appendChild(f);
+    function close(){w.remove();if(sel.isConnected)sel.focus();}
+    no.addEventListener('click',close);
+    w.addEventListener('click',function(e){e.stopPropagation();if(e.target===w)close();});
+    w.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();close();}});
+    f.addEventListener('submit',function(e){
+      e.preventDefault();e.stopPropagation();
+      var v=i.value.replace(/\s+/g,' ').trim();if(!v||v===CUSTOM){i.focus();return;}
+      if(!sel.isConnected){close();return;}
+      var o=Array.prototype.filter.call(sel.options,function(x){return x.textContent.trim().toLowerCase()===v.toLowerCase();})[0];
+      if(!o){o=document.createElement('option');o.textContent=v;sel.appendChild(o);}
+      o.selected=true;close();
+      sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    document.body.appendChild(w);i.focus();
+  }
+  /* catch "Type your own" before the Hub sees the change */
+  window.addEventListener('change',function(e){
+    var s=e.target;if(!s||s.tagName!=='SELECT')return;
+    if(s.value!==CUSTOM){if(s.querySelector('option[value="'+CUSTOM+'"]'))s.setAttribute('data-sd-last',s.value);return;}
+    e.stopImmediatePropagation();e.preventDefault();
+    var last=s.getAttribute('data-sd-last');
+    if(last!==null)s.value=last;else s.selectedIndex=Math.min(1,s.options.length-1);
+    ask(s);
+  },true);
+
+  /* handbook: title only, open on tap */
+  var opened={};
+  function titleOf(c){var h=c.firstElementChild;return h?location.hash+'|'+(h.querySelector('h3,h2,b')||h).textContent.trim():'';}
+  function handbook(){
+    if(location.hash.indexOf('#/handbook')!==0)return;
+    document.querySelectorAll('.content .card').forEach(function(c){
+      if(c.parentElement.closest('.content .card')||c.children.length<2)return;
+      var h=c.firstElementChild;if(!(h.matches('h2,h3')||h.querySelector('h2,h3,b')))return;
+      var k=titleOf(c),on=!!opened[k];
+      if(!c.classList.contains('sd-acc'))c.classList.add('sd-acc');
+      if(c.classList.contains('sd-open')!==on)c.classList.toggle('sd-open',on);
+      if(h.getAttribute('data-sd-head')!==String(on)){h.setAttribute('data-sd-head',String(on));h.setAttribute('role','button');h.setAttribute('tabindex','0');h.setAttribute('aria-expanded',String(on));}
+    });
+  }
+  function toggle(h){var c=h.parentElement,k=titleOf(c);opened[k]=!opened[k];handbook();}
+  document.addEventListener('click',function(e){
+    var h=e.target.closest&&e.target.closest('.sd-acc>[data-sd-head]');
+    if(h&&!e.target.closest('a[data-act],button,input,select'))toggle(h);
+  });
+  document.addEventListener('keydown',function(e){
+    if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.sd-acc>[data-sd-head]')){e.preventDefault();e.stopPropagation();toggle(e.target);}
+  },true);
+
+  var queued=false;
+  function pass(){queued=false;var l=document.getElementsByTagName('select');for(var i=0;i<l.length;i++)tidy(l[i]);handbook();}
+  new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(pass);}})
+    .observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('hashchange',function(){setTimeout(pass,30);});
+  pass();
 })();
 </script>
 </body>

@@ -68,6 +68,9 @@ Phones: section tabs are a drop-down; flow shows 10 episodes per line. All sizes
 ## Page order and change log (28 Nov)
 Notification tip, Quick chat switch and the Finance Cashflow card moved to the end of their pages. Header cards holding only buttons (e.g. + Add service) have no card frame. Services "Recent changes" is a button that opens a pop-up. Source: `tools/compact.js`, `tools/compact.css`.
 
+## Drop-downs and handbook (28 Nov)
+Name lists sort A to Z; ordered lists unchanged. Fixed plain-text lists (payment method, delivery, purpose, device/creative kind, channel, department, drive role, cost type, leave type) start with "Type your own…"; database lists don't. Handbook cards show titles only and open on tap. Source: `tools/lists.js`, `tools/lists.css`.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
