@@ -12,7 +12,7 @@
     var ctr=label.querySelectorAll('input,select,textarea');
     if(ctr.length!==1||SKIP[ctr[0].type])return null;
     var kids=label.children;
-    for(var i=0;i<kids.length;i++){var k=kids[i];if(k!==ctr[0]&&!k.matches('.sd-pw,.sd-caps'))return null;}
+    for(var i=0;i<kids.length;i++){var k=kids[i];if(k!==ctr[0]&&!k.matches('.sd-pw,.sd-caps,datalist'))return null;}
     var text='';
     for(var n=label.firstChild;n;n=n.nextSibling)if(n.nodeType===3)text+=n.nodeValue;
     text=text.replace(/\s+/g,' ').trim();

@@ -45,3 +45,9 @@ html body [data-act=openDM] b{font-size:14px!important}
 .phead{gap:12px}
 .hello{padding-top:12px;padding-bottom:12px;margin-bottom:10px}
 .g2,.g3,.g4{gap:8px}
+
+/* ---- slim section banners in forms ---- */
+html body .formgrid .nps{padding:6px 10px!important;gap:8px!important;min-height:0!important;align-items:center}
+html body .formgrid .nps>span{width:26px!important;height:26px!important;min-width:26px}
+html body .formgrid .nps i{display:none!important}
+html body .formgrid .nps b{margin:0}
