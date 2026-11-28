@@ -1,0 +1,34 @@
+/* SCENEDROME Hub · project page: header, section drop-down, flow */
+/* ---- header: details beside the image, same height ---- */
+html body .content .phead{align-items:center}
+html body .content .phead>:is(img.pposter,.sd-cover-new){width:72px!important;height:72px!important;flex:0 0 72px;border-radius:12px}
+html body .content .phead>.grow{min-height:72px;display:flex;flex-direction:column;justify-content:center;gap:6px;flex-basis:0!important}
+html body .content .phead>.grow>*{margin:0!important}
+html body .content .phead .sd-cover{cursor:pointer}
+html body .content .phead img.sd-cover:hover{filter:brightness(1.12);border-color:var(--gold)}
+.sd-cover-new{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line2);background:var(--panel2);color:var(--gold2);font:500 26px/1 var(--body)}
+@media (max-width:860px){
+  html body .content .phead{display:grid!important;grid-template-columns:72px minmax(0,1fr)!important}
+  html body .content .phead>.grow{height:72px;padding-right:0!important;overflow:hidden;justify-content:center}
+  html body .content .phead .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .content .phead>.phright{grid-column:1/-1}
+
+  /* ---- sections as a drop-down ---- */
+  html[data-ui-subnav] body .content .ptabs2,html body .content .seg.ptabs2{display:flex!important;flex-direction:column!important;gap:0!important;padding:4px!important;width:100%!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important;overflow:visible!important}
+  html[data-ui-subnav] body .content .ptabs2>a,html body .content .seg.ptabs2>a{display:none!important}
+  html[data-ui-subnav] body .content .ptabs2>a.on,html body .content .seg.ptabs2>a.on,
+  html[data-ui-subnav].sd-tabs-open body .content .ptabs2>a,html.sd-tabs-open body .content .seg.ptabs2>a{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-height:46px!important;height:46px;padding:0 14px!important;margin:0!important;border:0!important;border-radius:9px!important;align-self:stretch!important}
+  html body .content .ptabs2>a[style*="display: none"]{display:none!important}
+  html body .content .ptabs2>a.on{order:-1}
+  html body .content .ptabs2>a>svg{width:19px!important;height:19px!important;flex:0 0 19px;margin:0!important}
+  html[data-ui-subnav] body .content .ptabs2>a>span,html body .content .ptabs2>a>span{display:block!important;font-size:14px!important;line-height:1.2;text-align:left}
+  html body .content .ptabs2>a.on::after{content:"▾";position:static;margin-left:auto;font-size:15px;opacity:.9;background:none;width:auto;height:auto}
+  html.sd-tabs-open body .content .ptabs2>a.on::after{content:"▴"}
+  html.sd-tabs-open body .content .ptabs2>a:not(.on){border-top:1px solid var(--line)!important;border-radius:0!important}
+
+  /* ---- flow: ten episodes per line ---- */
+  html body .content .flowgrid{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:3px!important}
+  html body .content .flowgrid>.fsq{min-width:0!important;width:auto!important;height:36px!important;min-height:0!important;aspect-ratio:auto!important;padding:0!important;border-radius:7px!important}
+  html body .content .flowgrid>.fsq b{font-size:11.5px!important}
+  html body .content .flowgrid>.fsq i{font-size:8px!important;margin-top:1px!important}
+}
