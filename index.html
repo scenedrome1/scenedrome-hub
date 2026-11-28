@@ -7191,11 +7191,11 @@ function cmBtn(){if(document.getElementById('ukcmdbtn'))return;const bw=$('.top 
  bw.insertAdjacentHTML('beforebegin','<a class="ukcmdbtn" id="ukcmdbtn" role="button" title="Search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>');
  document.getElementById('ukcmdbtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cmOpen()})}
 /* ---------- one loop keeps everything applied after every Hub re-render ---------- */
-let q=0;const run=()=>{q=0;tag();addDots();sync();pageBits();cmBtn();window.hubUIApply()};
+let q=0;const ukOpts={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-k']};const run=()=>{q=0;const o=window.__ukObs;if(o)o.disconnect();try{tag();addDots();sync();pageBits();cmBtn();window.hubUIApply()}finally{if(o)o.observe(document.body,ukOpts)}};
 if(window.__ukObs)window.__ukObs.disconnect();
 window.__ukObs=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run)});
-window.__ukObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-k']});
 run();
+window.__ukObs.observe(document.body,ukOpts);
 })();
 
 
