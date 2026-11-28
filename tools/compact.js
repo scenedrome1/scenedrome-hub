@@ -11,10 +11,13 @@
   function field(label){
     var ctr=label.querySelectorAll('input,select,textarea');
     if(ctr.length!==1||SKIP[ctr[0].type])return null;
-    var kids=label.children;
-    for(var i=0;i<kids.length;i++){var k=kids[i];if(k!==ctr[0]&&!k.matches('.sd-pw,.sd-caps,datalist'))return null;}
-    var text='';
-    for(var n=label.firstChild;n;n=n.nextSibling)if(n.nodeType===3)text+=n.nodeValue;
+    var kids=label.children,text='';
+    for(var i=0;i<kids.length;i++){var k=kids[i];if(k===ctr[0]||k.matches('.sd-pw,.sd-caps,datalist'))continue;
+      if(!/^(SPAN|SMALL)$/.test(k.tagName)||k.querySelector('input,select,textarea,a,button'))return null;}
+    for(var n=label.firstChild;n;n=n.nextSibling){
+      if(n.nodeType===3)text+=n.nodeValue;
+      else if(n.nodeType===1&&n!==ctr[0]&&/^(SPAN|SMALL)$/.test(n.tagName)&&!n.matches('.sd-pw,.sd-caps'))text+=' '+n.textContent+' ';
+    }
     text=text.replace(/\s+/g,' ').trim();
     return text&&text.length<=46?{el:ctr[0],text:text}:null;
   }

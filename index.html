@@ -7721,6 +7721,15 @@ html body .formgrid .nps b{margin:0}
 html body .content .card .list>.item[data-act="openDM"][data-act]{--dc:var(--gold,#DE9D1A);margin:0 0 6px!important;padding:8px 12px!important;border:1px solid var(--line)!important;border-left:3px solid var(--gold,#DE9D1A)!important;border-radius:var(--sd-radius-card,12px)!important;background:var(--panel2)!important}
 html body .content .card .list>.item[data-act="openDM"][data-act]:last-child{margin-bottom:0!important}
 html body .content .card .list>.item[data-act="openDM"][data-act]:hover{background:color-mix(in srgb,var(--gold,#DE9D1A) 10%,var(--panel2))!important}
+
+/* hint words move into the field title */
+html body label.sd-fl>:is(span,small):not(.sd-pw){display:none!important}
+
+/* empty Self notes shrinks like the other empty cards */
+html body .dbgrid>.dbc:has(>.stks):not(:has(.stk)){align-self:start!important;min-height:0!important;height:auto!important}
+html body .dbgrid .dbc>.stks:not(:has(.stk)){min-height:0!important;padding:6px 8px!important;font-size:12px}
+html body .dbgrid .dbc>.stks:not(:has(.stk))::before{content:none}
+html body .dbgrid .dbc>.stks:not(:has(.stk))>*{margin:0;padding:0;min-height:0}
 </style>
 <script id="sd-compact-js">
 /* SCENEDROME Hub · compact pass (28 Nov 2026)
@@ -7736,10 +7745,13 @@ html body .content .card .list>.item[data-act="openDM"][data-act]:hover{backgrou
   function field(label){
     var ctr=label.querySelectorAll('input,select,textarea');
     if(ctr.length!==1||SKIP[ctr[0].type])return null;
-    var kids=label.children;
-    for(var i=0;i<kids.length;i++){var k=kids[i];if(k!==ctr[0]&&!k.matches('.sd-pw,.sd-caps,datalist'))return null;}
-    var text='';
-    for(var n=label.firstChild;n;n=n.nextSibling)if(n.nodeType===3)text+=n.nodeValue;
+    var kids=label.children,text='';
+    for(var i=0;i<kids.length;i++){var k=kids[i];if(k===ctr[0]||k.matches('.sd-pw,.sd-caps,datalist'))continue;
+      if(!/^(SPAN|SMALL)$/.test(k.tagName)||k.querySelector('input,select,textarea,a,button'))return null;}
+    for(var n=label.firstChild;n;n=n.nextSibling){
+      if(n.nodeType===3)text+=n.nodeValue;
+      else if(n.nodeType===1&&n!==ctr[0]&&/^(SPAN|SMALL)$/.test(n.tagName)&&!n.matches('.sd-pw,.sd-caps'))text+=' '+n.textContent+' ';
+    }
     text=text.replace(/\s+/g,' ').trim();
     return text&&text.length<=46?{el:ctr[0],text:text}:null;
   }
