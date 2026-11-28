@@ -1223,7 +1223,7 @@ return`<div class="row" style="margin-bottom:6px"><div class="muted">${act.lengt
 VIEWS.project=()=>{const p=P(V.p);const u=me();if(!p||!visibleProjects().includes(p))return'<div class="card empty">This project isn’t shared with you.</div>';
 const ep=TYPES[p.type].episodic&&p.episodes;const tabs=crewOnly(p,u)?crewTabs(p,u):u.role==='client'?['overview',...(ep&&p.reportShared?['report']:[]),'thread','files']:u.role==='partner'?[...(ep?['briefs']:[]),'overview','tasks','thread','files']:['overview','breakdown',...(ep?['report','briefs']:[]),'tasks','thread','files','drives'];if(canMoney(p))tabs.splice(tabs.indexOf('tasks')+1,0,'money');if(!tabs.includes(V.tab))V.tab=tabs[0];
 const names={overview:'Overview',breakdown:TYPES[p.type].episodic?EPL(p)+' & '+TYPES[p.type].unit.toLowerCase()+'s':'Flow',tasks:u.role==='partner'?'Handoffs':'Tasks',thread:u.role==='partner'?'Collab chat':'Thread',files:'Files & links',drives:'Drives',money:'Deal',report:EPL(p)+' Report',briefs:u.role==='partner'?'Your briefs':'VFX & sound briefs'};const cl=U(p.client),pr=U(p.producer);
-return`<div class="card phead">${p.poster?`<img class="pposter" src="${p.poster}" alt="">`:''}<span class="chip pstag ${p.status==='done'?'ok':p.status==='pitching'?'lilac':p.status==='cancelled'?'bad':'gold'}">${esc({active:'In production',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'}[p.status||'active']||'In production')}</span>${ring(projProg(p),66)}<div class="grow"><div class="eyebrow">${[TYPES[p.type].label,p.genre,p.format].filter((x,i,a)=>x&&a.indexOf(x)===i).map(esc).join(' · ')}</div><h1 style="margin:4px 0">${esc(p.name)}</h1><div class="faint tiny">${[prodName(p),p.status==='done'?'Delivered':((String(pDue(p)[0]).match(/\d{1,2} [A-Za-z]{3,9}/)||[])[0]||pDue(p)[0])].filter(x=>x&&x!=='—').map(esc).join(' · ')}</div></div><!--PHR--></div>
+return`<div class="card phead">${p.poster?`<img class="pposter" src="${p.poster}" alt="">`:''}<span class="chip pstag ${p.status==='done'?'ok':p.status==='pitching'?'lilac':p.status==='cancelled'?'bad':p.status==='onhold'?'warn':'gold'}">${esc({active:'In production',onhold:'On hold',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'}[p.status||'active']||'In production')}</span>${ring(projProg(p),66)}<div class="grow"><div class="eyebrow">${[TYPES[p.type].label,p.genre,p.format].filter((x,i,a)=>x&&a.indexOf(x)===i).map(esc).join(' · ')}</div><h1 style="margin:4px 0">${esc(p.name)}</h1><div class="faint tiny">${[prodName(p),p.status==='done'?'Delivered':((String(pDue(p)[0]).match(/\d{1,2} [A-Za-z]{3,9}/)||[])[0]||pDue(p)[0])].filter(x=>x&&x!=='—').map(esc).join(' · ')}</div></div><!--PHR--></div>
 <div class="tabs">${tabs.map(t=>`<a class="${V.tab===t?'on':''}" data-act="tab" data-arg="${t}">${names[t]}</a>`).join('')}</div>${TABS[V.tab](p)}`};
 const TABS={};
 TABS.overview=p=>{const u=me();const ppl=[[p.producer,'Producer'],...p.team.map(i=>[i,(PROJ_ROLES[pRole(p,i)]?PROJ_ROLES[pRole(p,i)]+' · ':'')+((U(i)||{}).title||'')])].filter(x=>U(x[0]));const rem=p.quote-p.paid;const showMoney=(u.role==='client'&&p.client===u.id)||finRowsFor().some(r=>r.link===p.id);const row=S.fin.rows.find(r=>r.link===p.id);
@@ -2335,7 +2335,7 @@ CHG.cfSet=(a,el)=>{const[pid,k]=a.split('|');const p=P(pid);if(!canManage(p))ret
 /* project status control for managers (incl. pitching / cancelled / money due) */
 CHG.projStatus=(pid,el)=>{const p=P(pid);if(!canManage(p))return;p.status=el.value;if(el.value==='done')p.stage=lastStage(p);save();render();toast('Status: '+el.selectedOptions[0].textContent,'ok')};
 CHG.projDue=(pid,el)=>{const p=P(pid);if(!canManage(p))return;p.moneyDue=el.checked;save();render()};
-const _projSpecs2=projSpecsHTML;projSpecsHTML=function(p){let h=_projSpecs2(p);if(!(isStaff()&&canManage(p)))return h;return h.replace('<div class="formgrid mini">',`<div class="formgrid mini"><label>Project status<select data-change="projStatus" data-arg="${p.id}">${[['active','In production'],['done','Delivered'],['pitching','Pitching'],['cancelled','Cancelled']].map(([k,l])=>`<option value="${k}" ${(p.status||'active')===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="jp" style="cursor:pointer;align-self:end"><input type="checkbox" ${p.moneyDue?'checked':''} data-change="projDue" data-arg="${p.id}"><span><b>Money still due</b><i>Delivered, waiting for payment</i></span></label>`)};
+const _projSpecs2=projSpecsHTML;projSpecsHTML=function(p){let h=_projSpecs2(p);if(!(isStaff()&&canManage(p)))return h;return h.replace('<div class="formgrid mini">',`<div class="formgrid mini"><label>Project status<select data-change="projStatus" data-arg="${p.id}">${[['active','In production'],['onhold','On hold'],['done','Delivered'],['pitching','Pitching'],['cancelled','Cancelled']].map(([k,l])=>`<option value="${k}" ${(p.status||'active')===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="jp" style="cursor:pointer;align-self:end"><input type="checkbox" ${p.moneyDue?'checked':''} data-change="projDue" data-arg="${p.id}"><span><b>Money still due</b><i>Delivered, waiting for payment</i></span></label>`)};
 
 /* ================= mock-up people: placeholders until they get a real email ================= */
 const isMock=u=>!!(u&&u.mock);
@@ -2682,7 +2682,7 @@ function cfDataFromHub(){const u=me();const own=isOwner();const st=cfSet();const
    const f=c=>fx('subs',s.currency,c,s.rate);const ph=(s.planHist||[]).map(h=>({id:h.id,from:h.from,plan:h.plan||'',price:f(h.price).amount,note:h.note||''}));const cur=f(0).currency;
    return{id:s.id,service:s.service||'',account:s.account||'',planHist:ph,billing:s.billing||'Not set',price:ph.length?ph[ph.length-1].price:0,currency:cur,rate:cur==='USD'?(s.rate??null):null,renewal:s.renewal||'',status:s.status||'Active',include:s.include!==false,note:s.note||'',zero:z,payments:pays('subs',s)}}),
   order:[]};
- const STM=p=>({active:'In Production',done:p.moneyDue?'Delivered $':'Delivered',pitching:'Pitching',cancelled:'Canceled'})[p.status||'active']||'In Production';
+ const STM=p=>({active:'In Production',done:p.moneyDue?'Delivered $':'Delivered',pitching:'Pitching',cancelled:'Canceled',onhold:'In Production'})[p.status||'active']||'In Production';
  const projects={};const ps=S.projects.filter(p=>!p.demo&&privOK(p,u)&&(own||finSees(p,u)||can('fin.cashflow',u))).sort((a,b)=>(a.start||0)-(b.start||0));
  ps.forEach(p=>{const es=S.entries.filter(e=>e.project===p.id&&e.status==='recorded'&&(e.kind!=='quote'||qInSel(e))).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||a.ts-b.ts);const inc=[],cost=[];
   const cf=p.cf||{};const tm=String(cf.tax||'').trim();const tn=tm.match(/(\d+(?:\.\d+)?)/);let taxMode='default',taxPct=+st.defaultTax||0;if(/none|no tax/i.test(tm)||(tn&&+tn[1]===0)){taxMode='none'}else if(tn&&+tn[1]!==(+st.defaultTax||0)){taxMode='custom';taxPct=+tn[1]}
@@ -3210,7 +3210,7 @@ window.__hubMasked=()=>!FIN_SHOW;window.__hubReveal=()=>{ACT.finEye();setTimeout
 const _cfr30=cfRefresh;let cfMaskWas=null;cfRefresh=function(){const m=!FIN_SHOW;if(m!==cfMaskWas){cfMaskWas=m;cfLast=''}return _cfr30()};
 setInterval(()=>{if(cfMaskWas!==!FIN_SHOW)cfRefresh()},700);
 /* 3) only live work can be overdue */
-function pDue(p){if(!p)return['—',''];if(p.status==='cancelled')return['Cancelled'+(p.closedAt?' '+dstr(p.closedAt):''),''];if(p.status==='done')return['Delivered','ok'];if(p.status==='pitching')return[p.due?'Proposed delivery '+dstr(p.due):'Pitching','info'];return dueTxt(p.due)}
+function pDue(p){if(!p)return['—',''];if(p.status==='cancelled')return['Cancelled'+(p.closedAt?' '+dstr(p.closedAt):''),''];if(p.status==='done')return['Delivered','ok'];if(p.status==='pitching')return[p.due?'Proposed delivery '+dstr(p.due):'Pitching','info'];if(p.status==='onhold')return['On hold','warn'];return dueTxt(p.due)}
 const _ps30=CHG.projStatus;CHG.projStatus=(pid,el)=>{const p=P(pid);if(p&&el.value==='cancelled'&&p.status!=='cancelled')p.closedAt=Date.now();return _ps30(pid,el)};
 /* 4) episode targets come from the format unless an episode was set by hand */
 function inheritTargets(p){if(!p||!p.epDur||!p.episodes)return;p.episodes.forEach(e=>{if(!e.tOv&&+e.target!==+p.epDur)e.target=p.epDur})}
@@ -3312,16 +3312,16 @@ VIEWS.home=(()=>{const _h=VIEWS.home;return()=>{const r=me().role;if(r!=='client
 function pNext(p){const open=S.tasks.filter(t=>t.project===p.id&&t.status!=='done').sort((a,b)=>(a.due||9e15)-(b.due||9e15));const t=open[0];
  if(TYPES[p.type]&&TYPES[p.type].episodic&&p.episodes&&p.episodes.length){const e=p.episodes.find(e=>!epDone(e));if(e)return{l:`EP${pad2(e.n)} · ${TYPES[p.type].stages[Math.min(e.stage||0,TYPES[p.type].stages.length-1)]||''}`,ts:t&&t.due};}
  return t?{l:t.title,ts:t.due}:{l:esc(p.format||TYPES[p.type].label),ts:p.due}}
-function pStatusPill(p){if(p.status==='cancelled')return['Cancelled',''];if(p.status==='pitching')return['Pitching','lilac'];if(p.status==='done')return[p.moneyDue&&isStaff()?'Delivered · money due':'Delivered','ok'];const late=p.due&&p.due<Date.now();if(late)return['Past final date','bad'];const st=projStage(p);return[st,/review/i.test(st)?'info':/design|title|motion|graphic/i.test(TYPES[p.type].label+st)?'lilac':/qc|deliver|online/i.test(st)?'ok':'gold']}
+function pStatusPill(p){if(p.status==='cancelled')return['Cancelled',''];if(p.status==='pitching')return['Pitching','lilac'];if(p.status==='onhold')return['On hold','warn'];if(p.status==='done')return[p.moneyDue&&isStaff()?'Delivered · money due':'Delivered','ok'];const late=p.due&&p.due<Date.now();if(late)return['Past final date','bad'];const st=projStage(p);return[st,/review/i.test(st)?'info':/design|title|motion|graphic/i.test(TYPES[p.type].label+st)?'lilac':/qc|deliver|online/i.test(st)?'ok':'gold']}
 function pcardHTML(p){const nx=pNext(p);const[sl,sc]=pStatusPill(p);const cl=U(p.client);const hue=[...(p.name||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
  return`<a class="pcard2" data-act="openProject" data-arg="${p.id}"><div class="art" style="${p.poster?`background-image:url('${esc(p.poster)}')`:`background:linear-gradient(135deg,hsl(${hue} 32% 22%),#0A231D)`}">${p.poster?'':`<span>${esc((p.name||'?').slice(0,2).toUpperCase())}</span>`}<div class="tagrow">${p.private?'<i class="lockb">Private</i>':''}<i class="typeb">${esc(TYPES[p.type].label)}</i></div></div>
  <div class="pb"><div class="pbtop"><div class="am pco"${(p.prodCo||cl)?'':' data-internal="1"'}>${esc(prodName(p))}</div><span class="chip ${sc} pst">${esc(sl)}</span></div><h3>${esc(p.name)}</h3></div>
  <div class="pf"><b>${p.status==='active'?(nx.ts?whenTxt(nx.ts):pDue(p)[0]):esc(pDue(p)[0])}</b><span class="ukdots cf" role="button" tabindex="0" aria-label="Project actions" title="Actions">⋯</span></div></a>`}
 /* projects: tabs for active / pitching / delivered / cancelled; money tucked away */
 VIEWS.projects=(()=>{const _old=VIEWS.projects;return()=>{const u=me();if(u.role==='client'||u.role==='partner')return _old();
- const all=visibleProjects();const ps=all.filter(projInPer);const grp=st=>ps.filter(p=>(p.status||'active')===st);const G={active:grp('active').sort((a,b)=>(a.due||9e15)-(b.due||9e15)),pitching:grp('pitching'),done:grp('done').sort((a,b)=>(b.due||0)-(a.due||0)),cancelled:grp('cancelled').sort((a,b)=>(b.closedAt||b.due||0)-(a.closedAt||a.due||0))};
+ const all=visibleProjects();const ps=all.filter(projInPer);const grp=st=>ps.filter(p=>(p.status||'active')===st);const G={active:grp('active').sort((a,b)=>(a.due||9e15)-(b.due||9e15)),onhold:grp('onhold'),pitching:grp('pitching'),done:grp('done').sort((a,b)=>(b.due||0)-(a.due||0)),cancelled:grp('cancelled').sort((a,b)=>(b.closedAt||b.due||0)-(a.closedAt||a.due||0))};
  const tab=V.ptab&&G[V.ptab]?V.ptab:'active';const q=(V.pq||'').trim().toLowerCase();let list=G[tab];if(q)list=list.filter(p=>(p.name+' '+((U(p.client)||{}).company||'')+' '+TYPES[p.type].label).toLowerCase().includes(q));
- const L={active:'Active',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'};
+ const L={active:'Active',pitching:'Pitching',onhold:'On hold',done:'Delivered',cancelled:'Cancelled'};
  return`<div class="row wrap" style="gap:10px;margin-bottom:4px"><div class="ptabs grow">${Object.keys(L).map(k=>`<a class="${tab===k?'on':''}" data-act="ptab" data-arg="${k}">${L[k]} <span>${G[k].length}</span></a>`).join('')}</div><input class="psearch" placeholder="Search projects" value="${esc(V.pq||'')}" data-change="pq" style="width:220px">${perSel()}${can('proj.create')?`<a class="btn pri" data-act="newProject">${ic('plus',16)}New project</a>`:''}</div>
  <div class="pgrid" style="margin-top:16px">${list.map(p=>pcardHTML(p)).join('')||`<div class="card empty" style="grid-column:1/-1">${q?`No projects match “${esc(V.pq)}”. <a class="btn sm" data-act="pqClear">Clear search</a>`:`No ${L[tab].toLowerCase()} projects in ${perLabel()}`}</div>`}</div>
  <div class="tiny faint" style="margin-top:10px">Showing ${list.length} of ${G[tab].length} ${L[tab].toLowerCase()} project${G[tab].length!==1?'s':''} · ${perLabel()}${ps.length<all.length?` · ${all.length-ps.length} outside this period`:''}</div>
@@ -3995,7 +3995,7 @@ const _md55=modal;modal=function(){const r=_md55.apply(this,arguments);const fid
  m.querySelectorAll(`input[value="${fid}"]`).forEach(i=>{const l=i.closest('label,.item,.row');if(!l)return;if(i.checked)l.style.display='none';else l.remove()})}return r};
 
 /* ================= project status: tap the coloured chip next to the name ================= */
-const PST55=[['active','In production','gold'],['done','Delivered','ok'],['pitching','Pitching','lilac'],['cancelled','Cancelled','']];
+const PST55=[['active','In production','gold'],['onhold','On hold','warn'],['done','Delivered','ok'],['pitching','Pitching','lilac'],['cancelled','Cancelled','']];
 const _vp55=VIEWS.project;VIEWS.project=()=>{let h=_vp55();const p=P(V.p);if(!p||!isStaff()||!canManage(p))return h;
  return h.replace(/(<div class="phright">)<span class="chip ([^"]*)">([^<]*)<\/span>/,(m,a,c,t)=>`${a}<a class="chip ${c} pstbtn" data-act="pstOpen" data-arg="${p.id}" title="Change the project status">${t}<span class="pcaret">▾</span></a>`)};
 Object.assign(ACT,{
@@ -4864,7 +4864,7 @@ const ddx=(key,title,sum,body)=>{const open=V.open[key]===true;return`<div class
 const ckRow=(checked,ed,change,arg,label,sub)=>`<label class="jp" style="${ed?'cursor:pointer':''}"><input type="checkbox" ${checked?'checked':''} ${ed?`data-change="${change}" data-arg="${arg}"`:'disabled'}><span><b>${esc(label)}</b>${sub?`<i>${sub}</i>`:''}</span></label>`;
 projSpecsHTML=function(p){const mg=psEdit(p);const k='ps'+p.id;const open=V.open[k]===true;const air=p.airing||[];const fm=new Set(p.outFormats||[]);const dl=p.dlv||{};const done=DLV.filter(([x])=>dl[x]&&dl[x].done).length;
  const airTxt=air.map(a=>(AIR.find(x=>x[0]===a)||[0,a])[1]).join(', ');
- const STS=[['active','In production'],['done','Delivered'],['pitching','Pitching'],['cancelled','Cancelled']];const stNow=(STS.find(x=>x[0]===(p.status||'active'))||STS[0])[1];
+ const STS=[['active','In production'],['onhold','On hold'],['done','Delivered'],['pitching','Pitching'],['cancelled','Cancelled']];const stNow=(STS.find(x=>x[0]===(p.status||'active'))||STS[0])[1];
  const nF=fm.size+(p.outCustom?String(p.outCustom).split(',').filter(x=>x.trim()).length:0);
  let body='';
  if(open){
@@ -7940,7 +7940,7 @@ html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!
   function phone(){return window.matchMedia('(max-width:860px)').matches;}
   function setOpen(v){
     if(root.classList.contains('sd-tabs-open')!==v)root.classList.toggle('sd-tabs-open',v);
-    var on=document.querySelector('.ptabs2 a.on');if(on)on.setAttribute('aria-expanded',String(v));
+    var on=document.querySelector('.ptabs2 a.on,.ptabs>a[data-act="ptab"].on');if(on)on.setAttribute('aria-expanded',String(v));
   }
   function head(){return document.querySelector('.content .phead');}
   function manageable(h){return !!(h&&(h.getAttribute('data-pid')||h.querySelector('[data-act="projEdit"]')));}
@@ -7956,8 +7956,9 @@ html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!
     var cover=t.closest('.phead>.sd-cover');
     if(cover){var h=head();if(manageable(h)){e.preventDefault();e.stopPropagation();pick(h);}return;}
     if(!phone())return;
-    var a=t.closest('.ptabs2 a'),open=root.classList.contains('sd-tabs-open');
+    var a=t.closest('.ptabs2 a,.ptabs>a[data-act="ptab"]'),open=root.classList.contains('sd-tabs-open');
     if(a&&a.classList.contains('on')){e.preventDefault();e.stopPropagation();setOpen(!open);return;}
+    if(!a&&t.classList.contains('ptabs2')&&!t.querySelector(':scope>a.on')){e.preventDefault();e.stopPropagation();setOpen(!open);return;}
     if(open)setOpen(false);
   },true);
   document.addEventListener('keydown',function(e){
@@ -8125,6 +8126,81 @@ html body .content .card.sd-acc:not(.sd-open)>[data-sd-head] :is(.tiny,.faint,.m
     .observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener('hashchange',function(){setTimeout(pass,30);});
   pass();
+})();
+</script>
+<style id="sd-chatforms">
+/* SCENEDROME Hub · text boxes, thread page, projects drop-down (28 Nov 2026) */
+
+/* ---- timecode switch removed ---- */
+html body .content .tcbar{display:none!important}
+
+/* ---- smaller text in boxes, boxes grow with their content ---- */
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select),
+html body label.sd-fl :is(input,textarea,select){font-size:13px!important}
+html body label.sd-fl::before{font-size:12.5px}
+html body label.sd-fl:focus-within::before,html body label.sd-fl.sd-up::before,
+html body label.sd-fl:has(input:not(:placeholder-shown))::before,html body label.sd-fl:has(textarea:not(:placeholder-shown))::before{font-size:10.5px}
+html body textarea{field-sizing:content;height:auto;min-height:40px!important;max-height:45vh;line-height:1.4;resize:vertical;overflow-y:auto}
+html body label.sd-fl textarea{height:auto!important;min-height:44px!important;padding:17px 12px 5px!important}
+
+/* ---- thread and chat pages ---- */
+html body .content:has(>.card.chat)>.subhead{display:none!important}
+html body .content .card.chat{height:calc(100vh - 320px);height:calc(100dvh - 320px);min-height:440px;max-height:760px;padding:0!important}
+html body .content .chat-head{min-height:48px;padding:6px 10px;gap:8px}
+html body .content .chat-head>.tiny{display:none}
+html body .content .chat-head .seg{border:1px solid var(--line);border-radius:10px}
+html body .content .chat-head .seg a{min-width:72px;min-height:32px;justify-content:center}
+html body .content .chat-scroll{padding:12px;gap:8px;background:linear-gradient(rgba(3,22,17,.9),rgba(3,22,17,.9)),url(assets/chat-doodles.svg) 0 0/260px 260px repeat!important}
+html[data-theme=light] body .content .chat-scroll{background:var(--panel2)!important}
+html body .content .chat-scroll .msg{max-width:min(80%,560px);gap:8px}
+html body .content .chat-scroll .msg>.av{width:28px!important;height:28px!important;flex:0 0 28px}
+html body .content .chat-scroll .msg>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+html body .content .chat-scroll .msg.me>div{align-items:flex-end}
+html body .content .chat-scroll .meta{margin-bottom:2px}
+html body .content .chat-scroll .bubble{max-width:100%;padding:7px 11px;font-size:13.5px;line-height:1.45;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
+html body .content .chat-scroll .reacts{margin-top:2px;min-height:0;gap:4px}
+@media (hover:hover){
+  html body .content .chat-scroll .msg .reacts>.add,html body .content .chat-scroll .msg .msgdel{opacity:0;transition:opacity .15s}
+  html body .content .chat-scroll .msg:is(:hover,:focus-within) .reacts>.add,html body .content .chat-scroll .msg:is(:hover,:focus-within) .msgdel{opacity:1}
+}
+html body .content .card.chat .aud{padding:4px 12px;font-size:11px;text-align:center}
+html body .content .card.chat .composer{padding:8px;gap:6px;align-items:flex-end}
+html body .content .card.chat .composer textarea{flex:1;min-width:0;min-height:40px!important;max-height:120px;padding:9px 12px!important;margin:0}
+html body .content .card.chat .composer :is(.iconbtn,.btn){width:40px;height:40px;min-height:40px!important;flex:0 0 40px;padding:0}
+/* the floating chat button would sit on top of the send button */
+html body:has(.content .card.chat) #qchat{display:none!important}
+@media (max-width:860px){
+  html body .content .card.chat{height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:380px}
+  html body .content .chat-scroll .msg{max-width:88%}
+}
+
+/* ---- phones: drop-downs for projects status and project sections ---- */
+@media (max-width:860px){
+  html body .content .ptabs:has(>[data-act="ptab"]){display:flex!important;flex-direction:column!important;flex:0 0 100%;width:100%!important;gap:0!important;padding:4px!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important;overflow:visible!important}
+  html body .content .ptabs:has(>[data-act="ptab"])>a{display:none!important}
+  html body .content .ptabs:has(>[data-act="ptab"])>a.on,html.sd-tabs-open body .content .ptabs:has(>[data-act="ptab"])>a{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-height:44px!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:9px!important}
+  html body .content .ptabs>a[data-act="ptab"].on{order:-1}
+  html body .content .ptabs>a[data-act="ptab"].on::after{content:"▾";position:static;margin-left:auto;background:none;width:auto;height:auto}
+  html.sd-tabs-open body .content .ptabs>a[data-act="ptab"].on::after{content:"▴"}
+  html.sd-tabs-open body .content .ptabs>a[data-act="ptab"]:not(.on){border-top:1px solid var(--line)!important;border-radius:0!important}
+  /* on a page that is not one of the sections (thread, deal) the box still opens */
+  html body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▾";display:flex;align-items:center;min-height:44px;padding:0 14px;font:600 14px/1 var(--body);color:var(--text);cursor:pointer}
+  html.sd-tabs-open body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▴"}
+}
+</style>
+<script id="sd-chatforms-js">
+/* smaller text boxes: growing textareas where the browser cannot do it itself,
+   and no zoom-on-focus on iPhone (pinch zoom still works there) */
+(function(){
+  var ios=/iP(hone|ad|od)/.test(navigator.platform)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios){var v=document.querySelector('meta[name=viewport]');if(v&&v.content.indexOf('maximum-scale')<0)v.content+=',maximum-scale=1';}
+  if(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'))return;
+  function grow(t){if(!t.offsetParent)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.45))+'px';}
+  function all(){document.querySelectorAll('textarea').forEach(grow);}
+  document.addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA')grow(e.target);},true);
+  var q=false;
+  new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(function(){q=false;all();});}}).observe(document.documentElement,{childList:true,subtree:true});
+  all();
 })();
 </script>
 </body>

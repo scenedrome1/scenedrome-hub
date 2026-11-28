@@ -1,0 +1,58 @@
+/* SCENEDROME Hub · text boxes, thread page, projects drop-down (28 Nov 2026) */
+
+/* ---- timecode switch removed ---- */
+html body .content .tcbar{display:none!important}
+
+/* ---- smaller text in boxes, boxes grow with their content ---- */
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select),
+html body label.sd-fl :is(input,textarea,select){font-size:13px!important}
+html body label.sd-fl::before{font-size:12.5px}
+html body label.sd-fl:focus-within::before,html body label.sd-fl.sd-up::before,
+html body label.sd-fl:has(input:not(:placeholder-shown))::before,html body label.sd-fl:has(textarea:not(:placeholder-shown))::before{font-size:10.5px}
+html body textarea{field-sizing:content;height:auto;min-height:40px!important;max-height:45vh;line-height:1.4;resize:vertical;overflow-y:auto}
+html body label.sd-fl textarea{height:auto!important;min-height:44px!important;padding:17px 12px 5px!important}
+
+/* ---- thread and chat pages ---- */
+html body .content:has(>.card.chat)>.subhead{display:none!important}
+html body .content .card.chat{height:calc(100vh - 320px);height:calc(100dvh - 320px);min-height:440px;max-height:760px;padding:0!important}
+html body .content .chat-head{min-height:48px;padding:6px 10px;gap:8px}
+html body .content .chat-head>.tiny{display:none}
+html body .content .chat-head .seg{border:1px solid var(--line);border-radius:10px}
+html body .content .chat-head .seg a{min-width:72px;min-height:32px;justify-content:center}
+html body .content .chat-scroll{padding:12px;gap:8px;background:linear-gradient(rgba(3,22,17,.9),rgba(3,22,17,.9)),url(assets/chat-doodles.svg) 0 0/260px 260px repeat!important}
+html[data-theme=light] body .content .chat-scroll{background:var(--panel2)!important}
+html body .content .chat-scroll .msg{max-width:min(80%,560px);gap:8px}
+html body .content .chat-scroll .msg>.av{width:28px!important;height:28px!important;flex:0 0 28px}
+html body .content .chat-scroll .msg>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+html body .content .chat-scroll .msg.me>div{align-items:flex-end}
+html body .content .chat-scroll .meta{margin-bottom:2px}
+html body .content .chat-scroll .bubble{max-width:100%;padding:7px 11px;font-size:13.5px;line-height:1.45;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
+html body .content .chat-scroll .reacts{margin-top:2px;min-height:0;gap:4px}
+@media (hover:hover){
+  html body .content .chat-scroll .msg .reacts>.add,html body .content .chat-scroll .msg .msgdel{opacity:0;transition:opacity .15s}
+  html body .content .chat-scroll .msg:is(:hover,:focus-within) .reacts>.add,html body .content .chat-scroll .msg:is(:hover,:focus-within) .msgdel{opacity:1}
+}
+html body .content .card.chat .aud{padding:4px 12px;font-size:11px;text-align:center}
+html body .content .card.chat .composer{padding:8px;gap:6px;align-items:flex-end}
+html body .content .card.chat .composer textarea{flex:1;min-width:0;min-height:40px!important;max-height:120px;padding:9px 12px!important;margin:0}
+html body .content .card.chat .composer :is(.iconbtn,.btn){width:40px;height:40px;min-height:40px!important;flex:0 0 40px;padding:0}
+/* the floating chat button would sit on top of the send button */
+html body:has(.content .card.chat) #qchat{display:none!important}
+@media (max-width:860px){
+  html body .content .card.chat{height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:380px}
+  html body .content .chat-scroll .msg{max-width:88%}
+}
+
+/* ---- phones: drop-downs for projects status and project sections ---- */
+@media (max-width:860px){
+  html body .content .ptabs:has(>[data-act="ptab"]){display:flex!important;flex-direction:column!important;flex:0 0 100%;width:100%!important;gap:0!important;padding:4px!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important;overflow:visible!important}
+  html body .content .ptabs:has(>[data-act="ptab"])>a{display:none!important}
+  html body .content .ptabs:has(>[data-act="ptab"])>a.on,html.sd-tabs-open body .content .ptabs:has(>[data-act="ptab"])>a{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-height:44px!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:9px!important}
+  html body .content .ptabs>a[data-act="ptab"].on{order:-1}
+  html body .content .ptabs>a[data-act="ptab"].on::after{content:"▾";position:static;margin-left:auto;background:none;width:auto;height:auto}
+  html.sd-tabs-open body .content .ptabs>a[data-act="ptab"].on::after{content:"▴"}
+  html.sd-tabs-open body .content .ptabs>a[data-act="ptab"]:not(.on){border-top:1px solid var(--line)!important;border-radius:0!important}
+  /* on a page that is not one of the sections (thread, deal) the box still opens */
+  html body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▾";display:flex;align-items:center;min-height:44px;padding:0 14px;font:600 14px/1 var(--body);color:var(--text);cursor:pointer}
+  html.sd-tabs-open body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▴"}
+}

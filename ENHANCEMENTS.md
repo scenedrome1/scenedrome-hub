@@ -71,6 +71,14 @@ Notification tip, Quick chat switch and the Finance Cashflow card moved to the e
 ## Drop-downs and handbook (28 Nov)
 Name lists sort A to Z; ordered lists unchanged. Fixed plain-text lists (payment method, delivery, purpose, device/creative kind, channel, department, drive role, cost type, leave type) start with "Type your own…"; database lists don't. Handbook cards show titles only and open on tap. Source: `tools/lists.js`, `tools/lists.css`.
 
+## Thread, text boxes, On hold (28 Nov)
+- New project status **On hold**: status menu, header chip, project settings, its own tab on Projects; never counted overdue. The Cashflow still receives it as In Production.
+- Phones: the Projects status tabs are a drop-down.
+- Timecode-with-frames check box hidden (saved setting unchanged).
+- 13px text in boxes; text areas start at one line and grow.
+- Thread/chat pages: compact header, calmer background, tighter bubbles, right-to-left text handled, react/delete on hover, single privacy note, floating chat button hidden there.
+Source: `tools/chat-forms.css`, `tools/chat-forms.js`, `tools/project-page.js`.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
