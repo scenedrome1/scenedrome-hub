@@ -96,3 +96,10 @@ html body .content .sec-title.sd-logbtn h2:hover{border-color:var(--gold)}
 #sd-logpop .sd-loghead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line,#17463A);color:var(--text);font:600 15px/1.2 var(--body)}
 #sd-logpop .sd-logx{width:34px;height:34px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--text);cursor:pointer}
 #sd-logpop .sd-logbody{padding:12px 14px;overflow:auto;color:var(--text);font-size:13px;line-height:1.7}
+
+/* ===== drop-downs: the title is replaced by the chosen option ===== */
+html body label.sd-fl:has(>select) select{padding:0 28px 0 12px!important}
+html body label.sd-fl.sd-up:has(>select)::before{top:13px!important;font-size:12.5px!important;color:var(--muted)}
+html body label.sd-fl.sd-filled:has(>select)::before{opacity:0;visibility:hidden}
+html body label.sd-fl:not(.sd-filled)>select{color:transparent}
+html body label.sd-fl>select option,html body label.sd-fl>select optgroup{color:var(--text);background:var(--panel)}

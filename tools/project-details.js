@@ -94,6 +94,27 @@ function pdServices(p,sec){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();addService()}if(e.key==='Escape'){e.stopPropagation();done()}});
 }
 
+/* access management: only the roles in use, permissions as tap-to-toggle tags */
+function pdAccess(sec,form){
+ const table=sec.querySelector('table.allowgrid');if(!table||sec.querySelector('.pd-allroles'))return;
+ const labels=[...table.querySelectorAll('thead th')].slice(1).map(th=>({t:th.textContent.trim(),d:th.title||''}));
+ const rows=[...table.querySelectorAll('tbody tr')];
+ rows.forEach(tr=>{[...tr.children].slice(1).forEach((td,i)=>{const c=td.querySelector('input[type=checkbox]');if(!c)return;const l=pdEl('label','pd-perm');l.title=labels[i].d;c.setAttribute('data-nolock','1');l.append(c,pdEl('span',null,labels[i].t));td.textContent='';td.appendChild(l)});
+  const head=tr.children[0];head.querySelectorAll('.chip').forEach(x=>x.remove());const n=pdEl('em','pd-count');head.appendChild(n)});
+ const none=pdEl('div','pd-none','Give someone a role in Team to set access.');
+ const more=pdEl('button','pd-allroles','All roles');more.type='button';
+ table.closest('.tablewrap').before(none);table.closest('.tablewrap').after(more);
+ let all=false;
+ const paint=()=>{const used=new Map();form.querySelectorAll('.crline input[name=crew]:checked').forEach(c=>{const s=c.closest('.crline').querySelector('select');if(s&&s.value)used.set(s.value,(used.get(s.value)||0)+1)});
+  rows.forEach(tr=>{const c=tr.querySelector('input[type=checkbox]');if(!c)return;const key=c.name.slice(3);const k=used.get(key)||0;tr.classList.toggle('pd-used',k>0);tr.classList.toggle('pd-show',all||k>0);
+   const n=tr.querySelectorAll('input:checked').length;tr.querySelector('.pd-count').textContent=(k?k+' on team · ':'')+n+' of '+labels.length});
+  none.hidden=all||rows.some(tr=>tr.classList.contains('pd-used'));more.textContent=all?'Only roles in use':'All roles'};
+ more.addEventListener('click',e=>{e.preventDefault();all=!all;paint()});
+ form.addEventListener('change',()=>setTimeout(paint,0));
+ form.addEventListener('click',e=>{if(e.target.closest('.pd-x,[data-act=raReset]'))setTimeout(paint,30)});
+ paint();
+}
+
 function pdSmart(pid){
  const p=P(String(pid).split('|')[0]);const f=document.querySelector('#modal form[data-form="projEdit"]');if(!p||!f)return;
  f.classList.add('pd-smart');
@@ -105,6 +126,9 @@ function pdSmart(pid){
  if(name&&head)name.addEventListener('input',()=>{head.textContent='Project Details · '+(name.value.trim()||p.name)});
  const last=pdProduction(p,f);if(last)pdClients(p,f,last);
  const team=find('Team');if(team){team.open=true;pdTeam(team)}
+ const access=find('Access Management');if(access)pdAccess(access,f);
+ f.querySelectorAll('.svcpick').forEach(l=>l.childNodes.forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()==='Creative Services')n.nodeValue='Creative'}));
+ const grid=f.querySelector('.pesec .formgrid');if(grid)grid.classList.add('pd-grid');
  const svc=find('Services');if(svc){const sub=svc.querySelector('.pesh .tiny');if(sub)sub.remove();pdServices(p,svc)}
  /* one clear order: project, team, access, services, brief, private, actions */
  const submit=f.querySelector('button[type=submit]');let end=submit;while(end&&end.parentElement!==f)end=end.parentElement;

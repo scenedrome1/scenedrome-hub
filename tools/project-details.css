@@ -58,3 +58,51 @@ html body .modal form.pd-smart .svcpick{margin:0}
 @media (max-width:520px){
   html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 0 112px}
 }
+
+/* ===== v2: smarter structure ===== */
+/* name / type · genre / count · duration / start · end, then the rest */
+html body .modal form.pd-smart .pd-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body .modal form.pd-smart .pd-grid>*{grid-column:1/-1;min-width:0}
+html body .modal form.pd-smart .pd-grid>label:has(>select[name=type]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=genre]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=start]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=due]){grid-column:auto!important}
+html body .modal form.pd-smart .pd-grid>#pe-sz:not([style*="display: none"]):not([style*="display:none"]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .modal form.pd-smart .pd-grid #pe-sz>#pe-ds{grid-column:1/-1}
+html body .modal form.pd-smart .pd-grid #pe-sz:has(>#pe-eps[style*="none"])>label:last-child{grid-column:1/-1}
+
+/* people: name and role with no frame */
+html body .modal form.pd-smart .pd-tags{gap:0!important}
+html body .modal form.pd-smart .crline.pd-on,html body .modal form.pd-smart .pd-tag{min-height:32px;padding:0;gap:6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+html body .modal form.pd-smart .crline.pd-on b,html body .modal form.pd-smart .pd-tag>b{font-size:12.5px;font-weight:500}
+html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 1 auto;width:auto;max-width:48%;height:28px;min-height:28px!important;padding:0 20px 0 4px!important;border:0!important;border-radius:0;background-color:transparent!important;box-shadow:none;color:var(--gold2,#F0C46A);font-size:12px!important;line-height:28px;text-align:right;text-overflow:ellipsis}
+html body .modal form.pd-smart .pd-tags .pd-x{flex:0 0 22px;width:22px;height:22px;background:none;color:var(--muted)}
+html body .modal form.pd-smart .tgh,html body .pd-label{margin:6px 0 0}
+
+/* access management: roles in use, permissions as toggles */
+html body .modal form.pd-smart .tablewrap:has(>.allowgrid){overflow:visible;border:0;background:none;padding:0;margin:0}
+html body .modal form.pd-smart .allowgrid,html body .modal form.pd-smart .allowgrid tbody{display:block;width:100%}
+html body .modal form.pd-smart .allowgrid thead{display:none}
+html body .modal form.pd-smart .allowgrid tr{display:none;opacity:1}
+html body .modal form.pd-smart .allowgrid tr.pd-show{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
+html body .modal form.pd-smart .allowgrid td{display:block;padding:0!important;border:0;background:none!important;opacity:1!important}
+html body .modal form.pd-smart .allowgrid td:first-child{flex:1 0 100%;display:flex;align-items:baseline;gap:8px;font-size:12.5px}
+html body .modal form.pd-smart .allowgrid td:first-child .tiny{display:none}
+html body .modal form.pd-smart .pd-count{margin-left:auto;font-style:normal;font-size:11px;color:var(--muted)}
+html body .modal form.pd-smart label.pd-perm{position:relative;display:block;margin:0;cursor:pointer}
+html body .modal form.pd-smart label.pd-perm input{position:absolute;opacity:0;width:1px!important;height:1px;margin:0}
+html body .modal form.pd-smart label.pd-perm span{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;font-size:11.5px;color:var(--muted);letter-spacing:normal;text-transform:none;white-space:nowrap}
+html body .modal form.pd-smart label.pd-perm input:checked+span{border-color:var(--gold,#DE9D1A);background:color-mix(in srgb,var(--gold,#DE9D1A) 18%,transparent);color:var(--gold2,#F0C46A);font-weight:600}
+html body .modal form.pd-smart label.pd-perm input:focus-visible+span{outline:2px solid var(--gold2,#F0C46A);outline-offset:2px}
+html body .modal form.pd-smart .pd-none{font-size:12px;color:var(--muted);padding:4px 0}
+html body .modal form.pd-smart .pd-none[hidden]{display:none}
+html body .modal form.pd-smart .pd-allroles{margin-top:8px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--text);font:600 12px/1 var(--body);cursor:pointer}
+html body .modal form.pd-smart .ddbody>.tablewrap~.tiny{font-size:0}
+html body .modal form.pd-smart .ddbody>.tablewrap~.tiny a{display:inline-block;margin-top:6px;font-size:12px}
+html body #modal form.pd-smart #pe-sz.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #modal form.pd-smart table.allowgrid{min-width:0!important;width:100%!important;table-layout:auto}
+/* a small unit inside the two number boxes, so they stay readable without titles */
+html body #modal form.pd-smart label:has(>input[name=eps]),html body #modal form.pd-smart label:has(>input[name=dur]){position:relative}
+html body #modal form.pd-smart label:has(>input[name=eps])::after,html body #modal form.pd-smart label:has(>input[name=dur])::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font:400 11px/1 var(--body);letter-spacing:normal;text-transform:none;color:var(--faint)}
+html body #modal form.pd-smart label:has(>input[name=eps])::after{content:"episodes";right:30px}
+html body #modal form.pd-smart label:has(>input[name=dur])::after{content:"duration"}

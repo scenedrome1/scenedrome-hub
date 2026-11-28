@@ -91,6 +91,9 @@ Review box: title and folder/asset count on the left, sort and Add on the right;
 ## Project Details form (28 Nov)
 Review List removed from view (its saved entries are kept) and from the Add menu; Cost agreed moved to the Deal page; order is project, client, team, access, services, brief, private. Team and client are added one at a time as tags (client Hub access defaults to "credit only"); extra production companies with +; services have a single + (owners add it to the main Services page; others add it to this project only); prices are set in the quotation. Private is a plain check box. Text box titles disappear once filled. Fixed: filled boxes shown as read-only views were invisible since the compact-forms change. Source: `tools/project-details.js`, `tools/project-details.css`.
 
+## Project Details v2 (28 Nov)
+Rows: name / type · genre / count · duration / start · end. Team and client names without frames, role as a frameless drop-down. Access Management shows only roles in use as tap-to-toggle permission tags (All roles for the rest). Drop-down titles are replaced by the chosen option across the hub. "Creative" naming in the form and tab heading.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.

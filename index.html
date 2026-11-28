@@ -3797,7 +3797,7 @@ ACT.dlvAdd=pid=>{const p=P(pid);if(!p||!(canEditFlow(p)||canManage(p)))return;p.
 CHG.dlvName=(id,el)=>{const p=bkPrep();const x=p&&(p.deliv||[]).find(y=>y.id===id);if(!x)return;x.name=el.value.trim()||x.name;save()};
 function creativeView(p,canE){const items=p.creative||[];const ep=TYPES[p.type].episodic&&p.episodes;
  const row=x=>`<tr><td>${canE?`<select data-change="crF" data-arg="${x.id}|kind">${sdList(CREATIVE_K,x.kind).map(c=>`<option ${x.kind===c?'selected':''}>${c}</option>`).join('')}</select>`:esc(x.kind)}</td><td>${canE?`<input value="${esc(x.name||'')}" data-change="crF" data-arg="${x.id}|name" placeholder="What it is">`:esc(x.name||'')}</td>${ep?`<td>${canE?`<select data-change="crF" data-arg="${x.id}|ep"><option value="">Whole project</option>${p.episodes.map(e=>`<option value="${e.n}" ${String(x.ep)===String(e.n)?'selected':''}>${epL(e.n)}</option>`).join('')}</select>`:(x.ep?epL(x.ep):'Whole project')}</td>`:''}${svcCells(p,'creative',`c|${x.id}|creative`,x,canE)}${canE?`<td><a class="iconbtn sm" data-act="crDel" data-arg="${x.id}" title="Remove" aria-label="Remove">${ic('trash',14)}</a></td>`:''}</tr>`;
- return`<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Creative Services <span class="cnt">${items.length}</span></h3>${canE?`<label class="right svcadd pri">${ic('plus',14)}<select data-change="crAdd" data-arg="${p.id}" aria-label="Add creative work"><option value="">Add creative work</option>${CREATIVE_K.map(c=>`<option>${c}</option>`).join('')}</select></label>`:''}</div>
+ return`<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Creative <span class="cnt">${items.length}</span></h3>${canE?`<label class="right svcadd pri">${ic('plus',14)}<select data-change="crAdd" data-arg="${p.id}" aria-label="Add creative work"><option value="">Add creative work</option>${CREATIVE_K.map(c=>`<option>${c}</option>`).join('')}</select></label>`:''}</div>
  ${items.length?`<div class="tablewrap"><table class="svtab"><thead><tr><th style="width:170px">Type</th><th>Name</th>${ep?'<th style="width:130px">Episode</th>':''}<th style="width:140px">Status</th><th style="width:170px">Assigned</th><th>Notes</th>${canE?'<th style="width:40px"></th>':''}</tr></thead><tbody>${items.map(row).join('')}</tbody></table></div>`:'<div class="empty tiny">No creative work yet — add posters, titles & credits, trailers, teasers, typography & logo design or branding.</div>'}</div>`}
 CHG.crAdd=(pid,el)=>{const p=P(pid);if(!el.value||!p||!(canEditFlow(p)||canManage(p)))return;p.creative=p.creative||[];p.creative.push({id:uid('cr'),kind:el.value,name:'',ep:'',sv:{}});save();render()};
 CHG.crF=(a,el)=>{const[id,f]=a.split('|');const p=bkPrep();const x=p&&(p.creative||[]).find(y=>y.id===id);if(!x)return;x[f]=el.value;save();render()};
@@ -6843,6 +6843,27 @@ function pdServices(p,sec){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();addService()}if(e.key==='Escape'){e.stopPropagation();done()}});
 }
 
+/* access management: only the roles in use, permissions as tap-to-toggle tags */
+function pdAccess(sec,form){
+ const table=sec.querySelector('table.allowgrid');if(!table||sec.querySelector('.pd-allroles'))return;
+ const labels=[...table.querySelectorAll('thead th')].slice(1).map(th=>({t:th.textContent.trim(),d:th.title||''}));
+ const rows=[...table.querySelectorAll('tbody tr')];
+ rows.forEach(tr=>{[...tr.children].slice(1).forEach((td,i)=>{const c=td.querySelector('input[type=checkbox]');if(!c)return;const l=pdEl('label','pd-perm');l.title=labels[i].d;c.setAttribute('data-nolock','1');l.append(c,pdEl('span',null,labels[i].t));td.textContent='';td.appendChild(l)});
+  const head=tr.children[0];head.querySelectorAll('.chip').forEach(x=>x.remove());const n=pdEl('em','pd-count');head.appendChild(n)});
+ const none=pdEl('div','pd-none','Give someone a role in Team to set access.');
+ const more=pdEl('button','pd-allroles','All roles');more.type='button';
+ table.closest('.tablewrap').before(none);table.closest('.tablewrap').after(more);
+ let all=false;
+ const paint=()=>{const used=new Map();form.querySelectorAll('.crline input[name=crew]:checked').forEach(c=>{const s=c.closest('.crline').querySelector('select');if(s&&s.value)used.set(s.value,(used.get(s.value)||0)+1)});
+  rows.forEach(tr=>{const c=tr.querySelector('input[type=checkbox]');if(!c)return;const key=c.name.slice(3);const k=used.get(key)||0;tr.classList.toggle('pd-used',k>0);tr.classList.toggle('pd-show',all||k>0);
+   const n=tr.querySelectorAll('input:checked').length;tr.querySelector('.pd-count').textContent=(k?k+' on team · ':'')+n+' of '+labels.length});
+  none.hidden=all||rows.some(tr=>tr.classList.contains('pd-used'));more.textContent=all?'Only roles in use':'All roles'};
+ more.addEventListener('click',e=>{e.preventDefault();all=!all;paint()});
+ form.addEventListener('change',()=>setTimeout(paint,0));
+ form.addEventListener('click',e=>{if(e.target.closest('.pd-x,[data-act=raReset]'))setTimeout(paint,30)});
+ paint();
+}
+
 function pdSmart(pid){
  const p=P(String(pid).split('|')[0]);const f=document.querySelector('#modal form[data-form="projEdit"]');if(!p||!f)return;
  f.classList.add('pd-smart');
@@ -6854,6 +6875,9 @@ function pdSmart(pid){
  if(name&&head)name.addEventListener('input',()=>{head.textContent='Project Details · '+(name.value.trim()||p.name)});
  const last=pdProduction(p,f);if(last)pdClients(p,f,last);
  const team=find('Team');if(team){team.open=true;pdTeam(team)}
+ const access=find('Access Management');if(access)pdAccess(access,f);
+ f.querySelectorAll('.svcpick').forEach(l=>l.childNodes.forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()==='Creative Services')n.nodeValue='Creative'}));
+ const grid=f.querySelector('.pesec .formgrid');if(grid)grid.classList.add('pd-grid');
  const svc=find('Services');if(svc){const sub=svc.querySelector('.pesh .tiny');if(sub)sub.remove();pdServices(p,svc)}
  /* one clear order: project, team, access, services, brief, private, actions */
  const submit=f.querySelector('button[type=submit]');let end=submit;while(end&&end.parentElement!==f)end=end.parentElement;
@@ -7882,6 +7906,13 @@ html body .content .sec-title.sd-logbtn h2:hover{border-color:var(--gold)}
 #sd-logpop .sd-loghead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line,#17463A);color:var(--text);font:600 15px/1.2 var(--body)}
 #sd-logpop .sd-logx{width:34px;height:34px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--text);cursor:pointer}
 #sd-logpop .sd-logbody{padding:12px 14px;overflow:auto;color:var(--text);font-size:13px;line-height:1.7}
+
+/* ===== drop-downs: the title is replaced by the chosen option ===== */
+html body label.sd-fl:has(>select) select{padding:0 28px 0 12px!important}
+html body label.sd-fl.sd-up:has(>select)::before{top:13px!important;font-size:12.5px!important;color:var(--muted)}
+html body label.sd-fl.sd-filled:has(>select)::before{opacity:0;visibility:hidden}
+html body label.sd-fl:not(.sd-filled)>select{color:transparent}
+html body label.sd-fl>select option,html body label.sd-fl>select optgroup{color:var(--text);background:var(--panel)}
 </style>
 <script id="sd-compact-js">
 /* SCENEDROME Hub · compact pass (28 Nov 2026)
@@ -7907,6 +7938,9 @@ html body .content .sec-title.sd-logbtn h2:hover{border-color:var(--gold)}
     text=text.replace(/\s+/g,' ').trim();
     return text&&text.length<=46?{el:ctr[0],text:text}:null;
   }
+  /* a drop-down with a choice shows the choice instead of its title */
+  function filled(l,el){var on=el.value!=='';if(l.classList.contains('sd-filled')!==on)l.classList.toggle('sd-filled',on);}
+  document.addEventListener('change',function(e){var el=e.target;if(el&&el.tagName==='SELECT'){var l=el.closest('label.sd-fl');if(l)filled(l,el);}},true);
   function forms(){
     var ls=document.getElementsByTagName('label');
     for(var i=0;i<ls.length;i++){
@@ -7916,6 +7950,7 @@ html body .content .sec-title.sd-logbtn h2:hover{border-color:var(--gold)}
       if(l.getAttribute('data-fl')!==f.text)l.setAttribute('data-fl',f.text);
       if(!l.classList.contains('sd-fl'))l.classList.add('sd-fl');
       if(up&&!l.classList.contains('sd-up'))l.classList.add('sd-up');
+      if(el.tagName==='SELECT')filled(l,el);
       if(el.tagName!=='SELECT'&&!el.hasAttribute('placeholder'))el.setAttribute('placeholder',' ');
     }
   }
@@ -8485,6 +8520,54 @@ html body .modal form.pd-smart .svcpick{margin:0}
 @media (max-width:520px){
   html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 0 112px}
 }
+
+/* ===== v2: smarter structure ===== */
+/* name / type · genre / count · duration / start · end, then the rest */
+html body .modal form.pd-smart .pd-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body .modal form.pd-smart .pd-grid>*{grid-column:1/-1;min-width:0}
+html body .modal form.pd-smart .pd-grid>label:has(>select[name=type]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=genre]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=start]),
+html body .modal form.pd-smart .pd-grid>label:has(>input[name=due]){grid-column:auto!important}
+html body .modal form.pd-smart .pd-grid>#pe-sz:not([style*="display: none"]):not([style*="display:none"]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .modal form.pd-smart .pd-grid #pe-sz>#pe-ds{grid-column:1/-1}
+html body .modal form.pd-smart .pd-grid #pe-sz:has(>#pe-eps[style*="none"])>label:last-child{grid-column:1/-1}
+
+/* people: name and role with no frame */
+html body .modal form.pd-smart .pd-tags{gap:0!important}
+html body .modal form.pd-smart .crline.pd-on,html body .modal form.pd-smart .pd-tag{min-height:32px;padding:0;gap:6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+html body .modal form.pd-smart .crline.pd-on b,html body .modal form.pd-smart .pd-tag>b{font-size:12.5px;font-weight:500}
+html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 1 auto;width:auto;max-width:48%;height:28px;min-height:28px!important;padding:0 20px 0 4px!important;border:0!important;border-radius:0;background-color:transparent!important;box-shadow:none;color:var(--gold2,#F0C46A);font-size:12px!important;line-height:28px;text-align:right;text-overflow:ellipsis}
+html body .modal form.pd-smart .pd-tags .pd-x{flex:0 0 22px;width:22px;height:22px;background:none;color:var(--muted)}
+html body .modal form.pd-smart .tgh,html body .pd-label{margin:6px 0 0}
+
+/* access management: roles in use, permissions as toggles */
+html body .modal form.pd-smart .tablewrap:has(>.allowgrid){overflow:visible;border:0;background:none;padding:0;margin:0}
+html body .modal form.pd-smart .allowgrid,html body .modal form.pd-smart .allowgrid tbody{display:block;width:100%}
+html body .modal form.pd-smart .allowgrid thead{display:none}
+html body .modal form.pd-smart .allowgrid tr{display:none;opacity:1}
+html body .modal form.pd-smart .allowgrid tr.pd-show{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
+html body .modal form.pd-smart .allowgrid td{display:block;padding:0!important;border:0;background:none!important;opacity:1!important}
+html body .modal form.pd-smart .allowgrid td:first-child{flex:1 0 100%;display:flex;align-items:baseline;gap:8px;font-size:12.5px}
+html body .modal form.pd-smart .allowgrid td:first-child .tiny{display:none}
+html body .modal form.pd-smart .pd-count{margin-left:auto;font-style:normal;font-size:11px;color:var(--muted)}
+html body .modal form.pd-smart label.pd-perm{position:relative;display:block;margin:0;cursor:pointer}
+html body .modal form.pd-smart label.pd-perm input{position:absolute;opacity:0;width:1px!important;height:1px;margin:0}
+html body .modal form.pd-smart label.pd-perm span{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;font-size:11.5px;color:var(--muted);letter-spacing:normal;text-transform:none;white-space:nowrap}
+html body .modal form.pd-smart label.pd-perm input:checked+span{border-color:var(--gold,#DE9D1A);background:color-mix(in srgb,var(--gold,#DE9D1A) 18%,transparent);color:var(--gold2,#F0C46A);font-weight:600}
+html body .modal form.pd-smart label.pd-perm input:focus-visible+span{outline:2px solid var(--gold2,#F0C46A);outline-offset:2px}
+html body .modal form.pd-smart .pd-none{font-size:12px;color:var(--muted);padding:4px 0}
+html body .modal form.pd-smart .pd-none[hidden]{display:none}
+html body .modal form.pd-smart .pd-allroles{margin-top:8px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--text);font:600 12px/1 var(--body);cursor:pointer}
+html body .modal form.pd-smart .ddbody>.tablewrap~.tiny{font-size:0}
+html body .modal form.pd-smart .ddbody>.tablewrap~.tiny a{display:inline-block;margin-top:6px;font-size:12px}
+html body #modal form.pd-smart #pe-sz.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #modal form.pd-smart table.allowgrid{min-width:0!important;width:100%!important;table-layout:auto}
+/* a small unit inside the two number boxes, so they stay readable without titles */
+html body #modal form.pd-smart label:has(>input[name=eps]),html body #modal form.pd-smart label:has(>input[name=dur]){position:relative}
+html body #modal form.pd-smart label:has(>input[name=eps])::after,html body #modal form.pd-smart label:has(>input[name=dur])::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font:400 11px/1 var(--body);letter-spacing:normal;text-transform:none;color:var(--faint)}
+html body #modal form.pd-smart label:has(>input[name=eps])::after{content:"episodes";right:30px}
+html body #modal form.pd-smart label:has(>input[name=dur])::after{content:"duration"}
 </style>
 </body>
 </html>

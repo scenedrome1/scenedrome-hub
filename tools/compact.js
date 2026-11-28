@@ -21,6 +21,9 @@
     text=text.replace(/\s+/g,' ').trim();
     return text&&text.length<=46?{el:ctr[0],text:text}:null;
   }
+  /* a drop-down with a choice shows the choice instead of its title */
+  function filled(l,el){var on=el.value!=='';if(l.classList.contains('sd-filled')!==on)l.classList.toggle('sd-filled',on);}
+  document.addEventListener('change',function(e){var el=e.target;if(el&&el.tagName==='SELECT'){var l=el.closest('label.sd-fl');if(l)filled(l,el);}},true);
   function forms(){
     var ls=document.getElementsByTagName('label');
     for(var i=0;i<ls.length;i++){
@@ -30,6 +33,7 @@
       if(l.getAttribute('data-fl')!==f.text)l.setAttribute('data-fl',f.text);
       if(!l.classList.contains('sd-fl'))l.classList.add('sd-fl');
       if(up&&!l.classList.contains('sd-up'))l.classList.add('sd-up');
+      if(el.tagName==='SELECT')filled(l,el);
       if(el.tagName!=='SELECT'&&!el.hasAttribute('placeholder'))el.setAttribute('placeholder',' ');
     }
   }
