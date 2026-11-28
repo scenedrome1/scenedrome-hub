@@ -65,6 +65,9 @@ Descriptions hidden app-wide (list in `tools/compact.js`, taken from the source)
 ## Project page (28 Nov)
 Phones: section tabs are a drop-down; flow shows 10 episodes per line. All sizes: header shows type · genre · episode count, title, company · day and month (no producer name) beside a 96 px image, with Thread, Deal, Add and the menu on one line; tap or click the image to change it (people who can manage the project). Source: `tools/project-page.js`, `tools/project-page.css`.
 
+## Page order and change log (28 Nov)
+Notification tip, Quick chat switch and the Finance Cashflow card moved to the end of their pages. Header cards holding only buttons (e.g. + Add service) have no card frame. Services "Recent changes" is a button that opens a pop-up. Source: `tools/compact.js`, `tools/compact.css`.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
