@@ -22,12 +22,12 @@ begin
       and x.data->>'text' !~* '(assigned you|mentioned you|reacted|removed you|added you|asked|your |quotation|payment|cost|cashflow|EGP|USD)'
     order by x.data->>'text', x.data->'link'->>'p', x.created_at
   ), tgt as (
-    select s.*, u.id as uid from src s
+    select s.*, u.id::text as uid from src s
     join projects p on p.id = s.pid
-    join profiles u on not coalesce(u.suspended, false) and u.id <> coalesce(s.by, '')
+    join profiles u on not coalesce(u.suspended, false) and u.id::text <> coalesce(s.by, '')
     where ( u.role = 'owner'
-            or ( u.role not in ('client','partner') and u.id = any(p.members) ) )
-      and ( coalesce((p.data->>'private')::boolean, false) = false or u.role = 'owner' or u.id = any(p.members) )
+            or ( u.role not in ('client','partner') and u.id::text = any(p.members) ) )
+      and ( coalesce((p.data->>'private')::boolean, false) = false or u.role = 'owner' or u.id::text = any(p.members) )
   ), ins as (
     insert into notifications (id, to_user, data, created_at, pushed_at)
     select 'n' || substr(md5(t.uid || t.txt || t.pid || t.ts::text), 1, 12), t.uid,
