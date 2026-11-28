@@ -7545,121 +7545,117 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 })();
 </script>
 <style id="sd-phonebar">
-/* SCENEDROME Hub · phone bottom bar, option 1 */
+/* SCENEDROME Hub · phone bottom bar: Home · Projects · Chat · ••• · Profile */
 #sd-bnav,#sd-sheet{display:none}
 @media (max-width:860px){
   html.sd-has-bnav .side{visibility:hidden}
-  #sd-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg,#00120E);border-top:1px solid rgba(222,157,26,.22);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-  #sd-bnav button{position:relative;flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;border-radius:10px;color:var(--muted);font:500 11.5px/1 var(--body);cursor:pointer}
-  #sd-bnav svg{width:22px;height:22px}
+  /* header keeps Search and Notifications only */
+  html.sd-has-bnav .top .dotswrap{display:none!important}
+  #sd-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg,#00120E);border-top:1px solid rgba(222,157,26,.22);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  #sd-bnav button{position:relative;flex:1;min-width:0;height:52px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:12px;color:var(--muted);cursor:pointer;padding:0}
+  #sd-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #sd-bnav [data-k="more"] svg{fill:currentColor}
   #sd-bnav button.on{color:var(--gold2,#F0C46A);background:color-mix(in srgb,var(--gold,#DE9D1A) 12%,transparent)}
+  #sd-bnav .av{width:30px!important;height:30px!important;flex:0 0 30px;font-size:10px}
+  #sd-bnav button.on .av{outline:2px solid var(--gold,#DE9D1A);outline-offset:1px}
   #sd-bnav em{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#c9605a;color:#fff;font:700 10.5px/17px var(--body);font-style:normal;text-align:center}
   #sd-sheet{display:flex;position:fixed;inset:0 0 calc(65px + env(safe-area-inset-bottom)) 0;z-index:2147483000;align-items:flex-end;background:rgba(0,0,0,.5)}
-  #sd-sheet .sd-box{width:100%;max-height:75%;overflow:auto;background:var(--panel,#0A231D);border-top:1px solid var(--line2,#225548);border-radius:16px 16px 0 0;padding:8px}
-  #sd-sheet .sd-si{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:none;border:0;border-bottom:1px solid var(--line,#17463A);color:var(--text);font:500 14px/1.2 var(--body);text-align:left;cursor:pointer}
+  #sd-sheet .sd-box{width:100%;max-height:80%;overflow:auto;background:var(--panel,#0A231D);border-top:1px solid var(--line2,#225548);border-radius:16px 16px 0 0;padding:8px}
+  #sd-sheet .sd-si{width:100%;min-height:46px;display:flex;align-items:center;gap:12px;padding:0 14px;background:none;border:0;border-bottom:1px solid var(--line,#17463A);color:var(--text);font:500 14px/1.2 var(--body);text-align:left;cursor:pointer}
+  #sd-sheet .sd-si svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #sd-sheet .sd-si[disabled]{opacity:.4;pointer-events:none}
   #sd-sheet .sd-si:last-child{border-bottom:0}
-  #sd-bnav .av{width:24px!important;height:24px!important;flex:0 0 24px;font-size:10px}
-  #sd-bnav button.on .av{outline:2px solid var(--gold,#DE9D1A);outline-offset:1px}
-  #sd-sheet .sd-me{justify-content:flex-start}
-  #sd-sheet .sd-si em{font-style:normal;font-size:11.5px;font-weight:700;background:#c9605a;color:#fff;border-radius:99px;padding:2px 7px}
 }
 </style>
 <script id="sd-phonebar-js">
-/* SCENEDROME Hub · phone bottom bar, option 1 (28 Nov 2026)
-   Staff on phones: Today · Projects · Inbox · More. Clients and partners keep
-   their own bar. Every item drives the Hub's existing links, so permissions
-   decide what appears under More. */
+/* SCENEDROME Hub · phone bottom bar (28 Nov 2026)
+   Staff on phones, icons only: Home · Projects · Chat · ••• · Profile.
+   The header keeps Search and Notifications; the header's ••• menu moves here.
+   Clients and partners keep their own bar. */
 (function(){
   'use strict';
-  var open='';
-  var ICON={
-    today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>',
+  var open=false;
+  var FALLBACK={
+    home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
     projects:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>',
-    inbox:'<path d="M3 13l3-8h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.500 3h5l1.500-3h5"/>',
+    messages:'<path d="M21 12a8 8 0 0 1-11.600 7.100L4 20l1-4.600A8 8 0 1 1 21 12z"/>',
     more:'<circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/>'
   };
-  function svg(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>';}
-  function links(){return Array.prototype.slice.call(document.querySelectorAll('.side .nav a'));}
-  function isStaffNav(){return links().some(function(a){return a.textContent.trim().indexOf('Dashboard')===0;});}
-  function txt(sel){var b=document.querySelector(sel);return b?b.textContent.trim():'';}
-  function unread(){return txt('.bellwrap .badge');}
-  function msgUnread(){return txt('.side .nav a[data-arg="messages"] .nbadge');}
-  function total(a,b){var n=(parseInt(a,10)||0)+(parseInt(b,10)||0);var more=/\+/.test(a+b);return n?(n>99||more?Math.min(n,99)+'+':String(n)):'';}
-  function avatar(){return document.querySelector('.side .nav a.navme .av')||document.querySelector('.side-foot .av');}
-  function labelOf(a){var c=a.cloneNode(true);c.querySelectorAll('.nbadge,.av').forEach(function(x){x.remove();});return c.textContent.replace(/\s+/g,' ').trim();}
+  var ITEMS=[['home','Home'],['projects','Projects'],['messages','Messages'],['more','More'],['profile','My profile']];
+  function q(s){return document.querySelector(s);}
+  function all(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
+  function navLink(k){return q('.side .nav a[data-arg="'+k+'"]');}
+  function isStaffNav(){var h=navLink('home');return !!h&&h.textContent.trim().indexOf('Dashboard')===0;}
+  function msgUnread(){var b=q('.side .nav a[data-arg="messages"] .nbadge');return b?b.textContent.trim():'';}
+  function avatar(){return q('.side .nav a.navme .av')||q('.side-foot .av');}
+  function svg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+FALLBACK[k]+'</svg>';}
   function section(){
     var h=location.hash.replace('#/','').split('/')[0]||'home';
-    if(h==='home')return 'today';
+    if(h==='home')return 'home';
     if(h==='projects'||h==='project')return 'projects';
-    if(h==='messages'||h==='dm'||h==='group')return 'inbox';
+    if(h==='messages'||h==='dm'||h==='group')return 'messages';
+    if(h==='profile'&&!(location.hash.split('/')[2]))return 'profile';
     return 'more';
   }
-  function close(){open='';var s=document.getElementById('sd-sheet');if(s)s.remove();paint();}
+  function close(){open=false;var s=q('#sd-sheet');if(s)s.remove();paint();}
   function go(hash){close();location.hash=hash;window.scrollTo(0,0);}
-  function item(label,fn,extra){
-    var b=document.createElement('button');b.type='button';b.className='sd-si';
-    var t=document.createElement('span');t.textContent=label;b.appendChild(t);
-    if(extra){var n=document.createElement('em');n.textContent=extra;b.appendChild(n);}
-    b.addEventListener('click',function(e){e.stopPropagation();fn();});return b;
-  }
-  function sheet(kind){
-    if(open===kind){close();return;}
-    close();open=kind;
+  function sheet(){
+    if(open){close();return;}
+    open=true;
     var wrap=document.createElement('div');wrap.id='sd-sheet';
-    wrap.addEventListener('click',function(e){if(e.target===wrap)close();});
-    var box=document.createElement('div');box.className='sd-box';box.setAttribute('role','dialog');box.setAttribute('aria-label',kind==='inbox'?'Inbox':'More');
-    if(kind==='inbox'){
-      box.appendChild(item('Messages',function(){go('#/messages');},msgUnread()));
-      box.appendChild(item('Notifications',function(){close();setTimeout(function(){var bell=document.querySelector('.top [data-act="bell"]');if(bell)bell.click();},60);},unread()));
-    }else{
-      links().forEach(function(a){
-        var label=labelOf(a),me=a.classList.contains('navme')||a.getAttribute('data-arg')==='profile';
-        if(/^(Dashboard|Projects|Messages)/.test(label)||!label)return;
-        if(me){if(box.querySelector('.sd-me'))return;label='My profile';}
-        var row=item(label,function(){close();a.click();window.scrollTo(0,0);},txt('.side .nav a[data-arg="'+a.getAttribute('data-arg')+'"] .nbadge'));
-        if(me){row.classList.add('sd-me');var av=avatar();if(av)row.insertBefore(av.cloneNode(true),row.firstChild);}
-        box.appendChild(row);
-      });
-      if(!box.querySelector('.sd-me'))
-        box.appendChild(item('My profile',function(){go('#/profile');}));
-    }
+    wrap.addEventListener('click',function(e){e.stopPropagation();if(e.target===wrap)close();});
+    var box=document.createElement('div');box.className='sd-box';box.setAttribute('role','dialog');box.setAttribute('aria-label','More');
+    var src=all('.acctpanel.dots .mi');
+    if(!src.length)src=all('.side .nav a[data-arg]').filter(function(a){return !/^(home|projects|messages|profile)$/.test(a.getAttribute('data-arg'));});
+    src.forEach(function(a){
+      var b=document.createElement('button');b.type='button';b.className='sd-si';
+      var ic=a.querySelector('svg');if(ic)b.appendChild(ic.cloneNode(true));
+      var t=document.createElement('span');t.textContent=a.textContent.replace(/\s+/g,' ').trim();b.appendChild(t);
+      if(a.classList.contains('off'))b.disabled=true;
+      b.addEventListener('click',function(){close();setTimeout(function(){a.click();},30);});
+      box.appendChild(b);
+    });
     wrap.appendChild(box);document.body.appendChild(wrap);paint();
-    var first=box.querySelector('button');if(first)first.focus();
+    var first=box.querySelector('button:not([disabled])');if(first)first.focus();
   }
   function build(){
     var nav=document.createElement('nav');nav.id='sd-bnav';nav.setAttribute('aria-label','Phone');
-    [['today','Today'],['projects','Projects'],['inbox','Inbox'],['more','More']].forEach(function(d){
+    ITEMS.forEach(function(d){
       var b=document.createElement('button');b.type='button';b.setAttribute('data-k',d[0]);
-      b.innerHTML=svg(d[0])+'<span>'+d[1]+'</span>';
+      b.setAttribute('aria-label',d[1]);b.title=d[1];
+      if(d[0]!=='profile')b.innerHTML=svg(d[0]);
       b.addEventListener('click',function(e){e.stopPropagation();
-        if(d[0]==='today')go('#/home');else if(d[0]==='projects')go('#/projects');else sheet(d[0]);});
+        if(d[0]==='more')sheet();else go('#/'+d[0]);});
       nav.appendChild(b);
     });
     return nav;
   }
   function paint(){
-    var nav=document.getElementById('sd-bnav');if(!nav)return;
-    var cur=open||section();
+    var nav=q('#sd-bnav');if(!nav)return;
+    var cur=open?'more':section();
     nav.querySelectorAll('button').forEach(function(b){
       var on=b.getAttribute('data-k')===cur;
       if(b.classList.contains('on')!==on)b.classList.toggle('on',on);
       if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     });
-    var more=nav.querySelector('[data-k="more"]'),av=avatar(),cur_av=more.querySelector('.av');
-    if(av&&(!cur_av||cur_av.getAttribute('data-src')!==av.outerHTML)){var c=av.cloneNode(true);c.setAttribute('data-src',av.outerHTML);var old=cur_av||more.querySelector('svg');if(old)more.replaceChild(c,old);}
-    var inbox=nav.querySelector('[data-k="inbox"]'),n=total(unread(),msgUnread()),em=inbox.querySelector('em');
-    if(n){if(!em){em=document.createElement('em');inbox.appendChild(em);}if(em.textContent!==n)em.textContent=n;}else if(em)em.remove();
+    var me=nav.querySelector('[data-k="profile"]'),av=avatar(),has=me.querySelector('.av');
+    if(av&&(!has||has.getAttribute('data-src')!==av.outerHTML)){
+      var c=av.cloneNode(true);c.setAttribute('data-src',av.outerHTML);
+      if(has)me.replaceChild(c,has);else me.appendChild(c);
+    }
+    var chat=nav.querySelector('[data-k="messages"]'),n=msgUnread(),em=chat.querySelector('em');
+    if(n){if(!em){em=document.createElement('em');chat.appendChild(em);}if(em.textContent!==n){em.textContent=n;chat.setAttribute('aria-label','Messages, '+n+' unread');}}
+    else if(em){em.remove();chat.setAttribute('aria-label','Messages');}
   }
   function ensure(){
-    var use=isStaffNav(),nav=document.getElementById('sd-bnav');
-    var root=document.documentElement;
+    var use=isStaffNav(),nav=q('#sd-bnav'),root=document.documentElement;
     if(root.classList.contains('sd-has-bnav')!==use)root.classList.toggle('sd-has-bnav',use);
-    if(!use){if(nav)nav.remove();var s=document.getElementById('sd-sheet');if(s)s.remove();open='';return;}
+    if(!use){if(nav)nav.remove();var s=q('#sd-sheet');if(s)s.remove();open=false;return;}
     if(!nav)document.body.appendChild(build());
     paint();
   }
-  var q=false;
-  new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(function(){q=false;ensure();});}})
+  var queued=false;
+  new MutationObserver(function(){if(!queued){queued=true;requestAnimationFrame(function(){queued=false;ensure();});}})
     .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
   window.addEventListener('hashchange',function(){if(open)close();else paint();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open)close();});

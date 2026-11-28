@@ -51,7 +51,7 @@ Not yet done: removing plain descriptions and collapsing empty sections (needs a
 `brand.ui` held both the UI Design style choices and the "Buttons, labels & table heads" font, so saving the font would have overwritten the styles. The font now uses `brand.uiFont`; `brand.ui` is only the style choices. Older text values in `brand.ui` are still read as a font. No re-save needed (this replaces the earlier advice to re-save the font).
 
 ## Phone bottom bar (28 Nov)
-Option 1 for staff at 860 px and below: Today, Projects, Inbox (Messages + Notifications), More (everything else the person is allowed to see, plus profile). Clients and partners keep their own bar. Source: `tools/phone-bar.js`, `tools/phone-bar.css`.
+Staff at 860 px and below, icons only: Home, Projects, Chat (straight to Messages, with unread count), ••• (the former header menu: destinations, Undo, Redo, Style this page, Log out), profile photo. The header keeps Search and Notifications. Clients and partners keep their own bar. Source: `tools/phone-bar.js`, `tools/phone-bar.css`.
 
 ## Password reset: what's left
 The hub already has the owner's "send reset email" action and the "choose a new password" screen. Still needed: custom email sending (SMTP) in Supabase → Authentication, and https://hub.scenedrome.com/ in the allowed redirect URLs; then a "Forgot password?" link on sign-in can be added.
