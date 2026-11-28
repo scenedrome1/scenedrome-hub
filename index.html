@@ -7730,6 +7730,11 @@ html body .dbgrid>.dbc:has(>.stks):not(:has(.stk)){align-self:start!important;mi
 html body .dbgrid .dbc>.stks:not(:has(.stk)){min-height:0!important;padding:6px 8px!important;font-size:12px}
 html body .dbgrid .dbc>.stks:not(:has(.stk))::before{content:none}
 html body .dbgrid .dbc>.stks:not(:has(.stk))>*{margin:0;padding:0;min-height:0}
+
+/* tab rows swipe inside their own strip instead of widening the page */
+html body .content .tabs{max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+html body .content .tabs::-webkit-scrollbar{display:none}
+html body .content .tabs>a{flex:0 0 auto}
 </style>
 <script id="sd-compact-js">
 /* SCENEDROME Hub · compact pass (28 Nov 2026)
