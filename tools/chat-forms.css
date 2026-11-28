@@ -56,3 +56,14 @@ html body:has(.content .card.chat) #qchat{display:none!important}
   html body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▾";display:flex;align-items:center;min-height:44px;padding:0 14px;font:600 14px/1 var(--body);color:var(--text);cursor:pointer}
   html.sd-tabs-open body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▴"}
 }
+
+/* ---- phone fixes ---- */
+@media (max-width:860px){
+  html body .content .row:has(>.ptabs>[data-act="ptab"]){flex-wrap:wrap;align-items:stretch}
+  html[data-ui-subnav] body .content .row>.ptabs.grow:has(>[data-act="ptab"]),html body .content .row>.ptabs.grow:has(>[data-act="ptab"]){order:-1;flex:1 0 100%!important;width:100%!important;max-width:100%!important;min-width:100%!important;margin:0!important;align-self:stretch!important;align-items:stretch!important}
+}
+html body .content .card.chat .composer textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .content .card.chat .composer~.tiny,html body .content .card.chat form~.tiny,html body .content .card.chat .composer+div.tiny{display:none!important}
+@media (hover:none){
+  html body .content .chat-scroll .msg:not(.sd-on) :is(.msgdel,.reacts>.add){display:none!important}
+}

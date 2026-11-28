@@ -11,3 +11,10 @@
   new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(function(){q=false;all();});}}).observe(document.documentElement,{childList:true,subtree:true});
   all();
 })();
+/* touch screens: tap a message to show react and delete */
+document.addEventListener('click',function(e){
+  var t=e.target;if(!t||!t.closest||t.closest('a,button,input,textarea,[data-act],.att,video,audio'))return;
+  var m=t.closest('.chat-scroll .msg');
+  document.querySelectorAll('.chat-scroll .msg.sd-on').forEach(function(x){if(x!==m)x.classList.remove('sd-on');});
+  if(m)m.classList.toggle('sd-on');
+});
