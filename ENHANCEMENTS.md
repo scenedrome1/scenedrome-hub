@@ -50,6 +50,12 @@ Not yet done: removing plain descriptions and collapsing empty sections (needs a
 ## Font setting collision (28 Nov)
 `brand.ui` held both the UI Design style choices and the "Buttons, labels & table heads" font, so saving the font would have overwritten the styles. The font now uses `brand.uiFont`; `brand.ui` is only the style choices. Older text values in `brand.ui` are still read as a font. No re-save needed (this replaces the earlier advice to re-save the font).
 
+## Phone bottom bar (28 Nov)
+Option 1 for staff at 860 px and below: Today, Projects, Inbox (Messages + Notifications), More (everything else the person is allowed to see, plus profile). Clients and partners keep their own bar. Source: `tools/phone-bar.js`, `tools/phone-bar.css`.
+
+## Password reset: what's left
+The hub already has the owner's "send reset email" action and the "choose a new password" screen. Still needed: custom email sending (SMTP) in Supabase → Authentication, and https://hub.scenedrome.com/ in the allowed redirect URLs; then a "Forgot password?" link on sign-in can be added.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
