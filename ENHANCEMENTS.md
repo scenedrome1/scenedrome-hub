@@ -42,6 +42,11 @@ One size for buttons (34 px, small 28 px), chips (22 px) and card headers (40 px
 
 Still to decide before phase 2: which descriptions to remove, whether empty sections collapse, and whether the Settings design page is read-only.
 
+## Phase 2 (28 Nov, in progress)
+Settings → Design overview: read-only summary of colours and control sizes, with a pen button (Edit / Done). Edit shows the existing UI Design pickers, which are unchanged and still apply studio-wide. Source: `tools/phase2-design.js`, `tools/phase2-design.css`.
+
+Not yet done: removing plain descriptions and collapsing empty sections (needs a per-screen list before changing wording).
+
 ## Not done yet (recommended next)
 1. **Fix the saved brand setting at the source.** In Settings → Branding, re-save the UI font so it's stored as a name. The patch covers it either way.
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
