@@ -61,3 +61,11 @@ html body .content .flowhd .pstbtn,html body .content .phead>.phright>.pstbtn,ht
 
 /* the flow squares speak for themselves: no "Flow" title row */
 html body .content .flowhd{display:none!important}
+
+/* ---- Review: title inside the box beside Add; sort as an icon; no extra buttons above ---- */
+html body .content .sec-title:has(+.mlsec [data-act="mlSortMenu"]){display:none!important}
+html body .content .mlsec .row:has(>.right>[data-act="mlSortMenu"]){flex-wrap:nowrap;align-items:center}
+html body .content .mlsec .row:has(>.right>[data-act="mlSortMenu"])::before{content:"Review";margin-right:auto;font:700 17px/1.2 var(--display);color:var(--text)}
+html body .content .mlsec .row:has(>.right>[data-act="mlSortMenu"])>.tiny{display:none!important}
+html body .content .mlsec [data-act="mlSortMenu"]{width:36px;height:34px;min-height:34px!important;padding:0!important;justify-content:center;font-size:0!important;line-height:0}
+html body .content .mlsec [data-act="mlSortMenu"]::before{content:"⇅";font:600 16px/1 var(--body);color:var(--text)}

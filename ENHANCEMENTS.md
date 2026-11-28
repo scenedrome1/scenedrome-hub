@@ -82,6 +82,9 @@ Source: `tools/chat-forms.css`, `tools/chat-forms.js`, `tools/project-page.js`.
 ## Header status and Services drop-down (28 Nov)
 Project status is one chip, in the normal tag colour for that status, under company and date (tap to change, for people who can manage). Phones: an Overview square plus a "Services" drop-down that shows the chosen section; the list follows the project type.
 
+## Review box (28 Nov)
+The Upload video and Add preview buttons are hidden (uploads go through + Add); the Review title sits in the box beside + Add; sort is an icon.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
