@@ -4397,7 +4397,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* ---------- 4. project actions that used to change things silently now tell the team ---------- */
 const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a scene duration','breakdown'],importEDL:['imported an EDL','breakdown'],addScene:['added a scene','breakdown'],delScene:['deleted a scene','breakdown'],addVer:['added a scene version','breakdown'],selVer:['selected a scene version','breakdown'],delVer:['removed a scene version','breakdown'],lockScene:['locked / unlocked a scene','breakdown'],addShot:['added a VFX shot','briefs'],delShot:['removed a VFX shot','briefs'],addSnd:['added a sound item','briefs'],delSnd:['removed a sound item','briefs'],projRole:['changed a crew role','overview'],pvDel:['removed a preview','overview'],projDate:['changed the project dates','overview'],projAir:['changed the airing details','overview'],dlvSpec:['updated the delivery spec','overview'],drvDel:['removed a drive','drives'],dayAdd:['added a shooting day','overview'],dayF:['edited a shooting day','breakdown'],dayPick:['changed a shooting day','breakdown'],dayDel:['removed a shooting day','breakdown'],dayDelOk:['removed a shooting day','overview'],dayLocAdd:['added a shooting location','overview'],dayLocDel:['removed a shooting location','overview'],dayNewScene:['added a scene to the shooting schedule','overview'],ccDel:['removed someone from the client side','overview',1],cpSet:['changed a client-side person’s access','overview',1]};
 function pjNotify(p,what,tab,mgmtOnly){const me0=me();if(!p||!me0)return;const text=`${me0.name} ${what} — ${p.name}`;const now=Date.now();
- let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),p.producer]:members(p,'team').filter(i=>U(i)&&isStaff(U(i)));
+ let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),p.producer]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
  to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;notify(to,text,{v:'project',p:p.id,tab});save()}
 [ACT,CHG,FORM].forEach(map=>Object.keys(PN).forEach(name=>{const f=map[name];if(typeof f!=='function'||f.__pn)return;
  const w=function(){const a=arguments[0];let pid=(V.v==='project'&&V.p)||String(typeof a==='string'?a:'').split('|')[0];if(!P(pid)&&typeof arguments[1]==='string')pid=arguments[1].split('|')[0];
@@ -5591,7 +5591,7 @@ FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=p&&pDays(p).find(x=
 const _dwBase=CHG.dayF;
 CHG.dayF=(a,el)=>{const[id,f]=String(a).split('|');if(!DAYCK.some(x=>x[0]===f))return _dwBase(a,el);
  const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return _dwBase(a,el);
- if(f==='received'&&el.checked&&!d.received){el.checked=false;dwAsk(p,d);return}
+ if(f==='received'&&el.checked&&!d.received){const r0=_dwBase(a,el);dwPop('👍');return r0}
  const on=!!el.checked;const rc=el.getBoundingClientRect();
  const r=_dwBase(a,el);
  if(on&&f==='convert'){const t=S.tasks.find(x=>x.timer&&x.timer.dayId===d.id&&x.status==='doing');if(t){t.status='done';t.timer.stopped=Date.now();notify(dwAll(p),`Convert finished · DAY ${pad2(d.n)} · ran ${mmss((Date.now()-t.timer.start)/1000)}`,dwLink(p));save()}}
@@ -5623,7 +5623,7 @@ const npRk=u=>{const r=u&&u.role;return(r==='owner'||r==='manager')?'mgmt':(r===
 const npBuilt=(rk,k)=>rk==='mgmt'?true:k==='money'?false:(rk==='client'||rk==='partner')?(k==='feedback'||k==='approvals'):rk==='freelancer'?(k==='feedback'||k==='approvals'||k==='tasks'):true;
 const npDef=(u,k)=>{const rk=npRk(u);const o=BRAND.npDef&&BRAND.npDef[rk];return o&&o[k]!==undefined?!!o[k]:npBuilt(rk,k)};
 const NP_ROLES=[['staff','In-house team'],['freelancer','Freelancers'],['client','Clients'],['partner','Partner studios']];
-const npOn=(u,k)=>{const v=u&&u.np&&u.np[k];return v===undefined?npDef(u,k):!!v};
+const npOn=(u,k)=>{if(u&&u.role==='owner')return true;const v=u&&u.np&&u.np[k];return v===undefined?npDef(u,k):!!v};
 const _npNotify=notify;notify=function(ids,text,link){const k=npCat(text);return _npNotify([...new Set(ids||[])].filter(i=>!U(i)||npOn(U(i),k)),text,link)};
 const _npBell=ACT.bell;
 Object.assign(ACT,{
@@ -7162,6 +7162,20 @@ window.__ukObs.observe(document.body,{childList:true,subtree:true,characterData:
 run();
 })();
 
+
+/* ===== owners are told about everything that happens on any project; "Catch everyone up" refreshes missed alerts ===== */
+(function(){
+const _nOwn=notify;notify=function(ids,text,link){try{if(link&&link.v==='project'&&link.p&&Array.isArray(ids)){const o=owners().filter(i=>i!==meId&&U(i)&&!U(i).suspended&&!U(i).removed&&!ids.includes(i));if(o.length)ids=ids.concat(o)}}catch(e){console.warn('[hub] owner notify',e)}return _nOwn(ids,text,link)};
+Object.assign(ACT,{
+ cuRun:async()=>{if(!isOwner())return;if(!LIVE){toast('Works on the live Hub','bad');return}
+  if(!confirm('Catch everyone up? Alerts from the last 3 days that owners and project members missed are re-sent — each person only gets what their access allows.'))return;
+  toast('Refreshing notifications…');
+  try{const{data,error}=await sb.rpc('hub_catch_up',{p_hours:72});if(error)throw error;
+   const rows=await fetchAll('notifications');S.notifs=rows.map(r=>fromRow('notifications',r));SYNCED.notifications=new Map(S.notifs.map(x=>[x.id,JSON.stringify({id:x.id,to_user:x.to,data:x})]));
+   render();toast(`Caught up — ${data||0} missed alert${data===1?'':'s'} delivered`,'ok')}
+  catch(e){console.warn('[hub] catch-up',e);toast('Couldn’t refresh: '+(e.message||e)+' — run supabase/update-2026-11-notify-catchup.sql once','bad')}}});
+const _bm=ACT.bellMenu;ACT.bellMenu=function(){_bm.apply(this,arguments);try{if(!isOwner())return;const m=document.querySelector('#modal .row.wrap');if(m&&!m.querySelector('[data-act="cuRun"]'))m.insertAdjacentHTML('beforeend','<a class="btn sm pri" data-act="cuRun">Catch everyone up</a>')}catch(e){}};
+})();
 </script>
 </body>
 </html>
