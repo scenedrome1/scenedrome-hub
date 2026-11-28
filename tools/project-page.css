@@ -58,3 +58,6 @@ html body .content .phead>.chip.pstag{display:inline-flex!important;position:sta
 html body .content .phead>.chip.pstag[data-act]{cursor:pointer}
 html body .content .phead>.chip.pstag[data-act]::after{content:"▾";font-size:11px}
 html body .content .flowhd .pstbtn,html body .content .phead>.phright>.pstbtn,html body .content .phead>.phright>.chip{display:none!important}
+
+/* the flow squares speak for themselves: no "Flow" title row */
+html body .content .flowhd{display:none!important}
