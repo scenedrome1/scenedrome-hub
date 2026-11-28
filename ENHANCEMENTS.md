@@ -56,6 +56,9 @@ Staff at 860 px and below, icons only: Home, Projects, Chat (straight to Message
 ## Password reset: what's left
 The hub already has the owner's "send reset email" action and the "choose a new password" screen. Still needed: custom email sending (SMTP) in Supabase → Authentication, and https://hub.scenedrome.com/ in the allowed redirect URLs; then a "Forgot password?" link on sign-in can be added.
 
+## Compact pass (28 Nov)
+Field titles sit inside the box and move up when filled; tighter form and modal spacing; empty dashboard cards shrink; one chat card style; tighter section spacing; plain descriptions hidden (list in `tools/compact.js`; money, access, visibility and delete text stays). Source: `tools/compact.js`, `tools/compact.css`.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.

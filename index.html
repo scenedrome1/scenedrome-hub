@@ -7662,5 +7662,102 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   ensure();
 })();
 </script>
+<style id="sd-compact">
+/* SCENEDROME Hub · compact pass: forms, empty cards, messages, project pages */
+.sd-hide{display:none!important}
+
+/* ---- titles inside the box ---- */
+html body label.sd-fl{position:relative;display:block;font-size:0!important;margin:0}
+html body label.sd-fl::before{content:attr(data-fl);position:absolute;left:12px;right:30px;top:13px;z-index:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none;font:400 13.5px/18px var(--body);letter-spacing:normal;text-transform:none;color:var(--muted);transition:top .12s,font-size .12s}
+html body label.sd-fl :is(input,select,textarea){width:100%;margin:0!important;min-height:44px;height:44px;padding:17px 12px 3px!important;font-size:14px!important;line-height:20px;letter-spacing:normal;text-transform:none}
+html body label.sd-fl textarea{height:auto;min-height:64px;padding-top:20px!important}
+html body label.sd-fl :is(input,textarea):not(:focus)::placeholder{color:transparent!important}
+html body label.sd-fl:focus-within::before,
+html body label.sd-fl.sd-up::before,
+html body label.sd-fl:has(input:not(:placeholder-shown))::before,
+html body label.sd-fl:has(textarea:not(:placeholder-shown))::before,
+html body label.sd-fl:has(input:autofill)::before{top:3px;font-size:10.5px;line-height:14px;color:var(--faint)}
+html body label.sd-fl:focus-within::before{color:var(--gold2,#F0C46A)}
+html body label.sd-fl .sd-pw-toggle{font-size:12px}
+html body label.sd-fl .sd-caps{font-size:12px}
+
+/* ---- tighter forms everywhere ---- */
+.formgrid{gap:8px!important}
+form.col,form .col{gap:8px!important}
+form .row{gap:8px}
+.modal{padding:14px!important}
+.modal h2,.modal h3{margin-bottom:8px}
+form textarea{min-height:64px}
+form .full.row{margin-top:2px}
+html body .login-card{gap:10px!important}
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),select{min-height:36px}
+
+/* ---- empty cards shrink to one line ---- */
+.dbgrid{align-items:start}
+.dbc:has(>.dbe):not(:has(>.dbrow)){align-self:start;min-height:0!important;height:auto!important}
+.dbc:has(>.dbe):not(:has(>.dbrow))>.dbe{min-height:0!important;padding:6px 8px!important;font-size:12px}
+.card.empty{min-height:0!important;padding:10px 14px!important}
+
+/* ---- one chat card style ---- */
+html body :is([data-act=openDM],[data-act=openGroup],[data-act=openThread]).card,
+html body [data-act=openDM]{margin:0 0 6px!important;padding:8px 12px!important;border-radius:var(--sd-radius-card,12px)!important;border:1px solid var(--line)!important;border-left:3px solid var(--gold,#DE9D1A)!important;background:var(--panel)!important}
+html body [data-act=openDM]:hover{background:var(--panel2)!important}
+html body [data-act=openDM] b{font-size:14px!important}
+
+/* ---- tighter pages ---- */
+.sec-title{margin:12px 0 6px!important}
+.tabs{margin-top:8px;margin-bottom:8px}
+.phead{gap:12px}
+.hello{padding-top:12px;padding-bottom:12px;margin-bottom:10px}
+.g2,.g3,.g4{gap:8px}
+</style>
+<script id="sd-compact-js">
+/* SCENEDROME Hub · compact pass (28 Nov 2026)
+   1. Forms: the field title sits inside the box and moves up once there is
+      content. Only attributes are added, so the Hub's renderer stays in charge.
+   2. Hides plain descriptions. Text about money, access, visibility or
+      deleting is deliberately not listed. Nothing is deleted. */
+(function(){
+  'use strict';
+  var HIDE=['One card per client company','When a project is delivered the portal adds','A small chat at the bottom right','Put the Hub on your home screen','Drop files or whole folders here','Proxies live here','Edit suites and grading rooms. Producers','Tap an empty slot to request it','Every service the studio offers','Choose which project details each type','Jobs, scenarios and how the studio works','“Scan a drive” reads the folder'];
+  var SKIP={checkbox:1,radio:1,file:1,color:1,range:1,hidden:1,submit:1,button:1};
+  var UP={date:1,time:1,month:1,week:1,'datetime-local':1};
+  function field(label){
+    var ctr=label.querySelectorAll('input,select,textarea');
+    if(ctr.length!==1||SKIP[ctr[0].type])return null;
+    var kids=label.children;
+    for(var i=0;i<kids.length;i++){var k=kids[i];if(k!==ctr[0]&&!k.matches('.sd-pw,.sd-caps'))return null;}
+    var text='';
+    for(var n=label.firstChild;n;n=n.nextSibling)if(n.nodeType===3)text+=n.nodeValue;
+    text=text.replace(/\s+/g,' ').trim();
+    return text&&text.length<=46?{el:ctr[0],text:text}:null;
+  }
+  function forms(){
+    var ls=document.getElementsByTagName('label');
+    for(var i=0;i<ls.length;i++){
+      var l=ls[i],f=field(l);
+      if(!f)continue;
+      var el=f.el,up=el.tagName==='SELECT'||UP[el.type]===1;
+      if(l.getAttribute('data-fl')!==f.text)l.setAttribute('data-fl',f.text);
+      if(!l.classList.contains('sd-fl'))l.classList.add('sd-fl');
+      if(up&&!l.classList.contains('sd-up'))l.classList.add('sd-up');
+      if(el.tagName!=='SELECT'&&!el.hasAttribute('placeholder'))el.setAttribute('placeholder',' ');
+    }
+  }
+  function notes(){
+    var es=document.querySelectorAll('.content .muted,.content .faint,.content .tiny,.content p');
+    for(var i=0;i<es.length;i++){
+      var e=es[i],t=e.textContent.replace(/\s+/g,' ').trim();
+      if(t.length<20||t.length>420||e.querySelector('input,select,textarea,button,.btn'))continue;
+      for(var j=0;j<HIDE.length;j++)if(t.indexOf(HIDE[j])===0){if(!e.classList.contains('sd-hide'))e.classList.add('sd-hide');break;}
+    }
+  }
+  var queued=false;
+  function pass(){queued=false;forms();notes();}
+  new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(pass);}})
+    .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','placeholder','data-fl']});
+  pass();
+})();
+</script>
 </body>
 </html>
