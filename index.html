@@ -6745,7 +6745,6 @@ function prodPick(fd){const inh=fd.get('inhouse')==='on';let v=String(fd.get('cl
 const _nOwn=notify;notify=function(ids,text,link){try{if(link&&link.v==='project'&&link.p&&Array.isArray(ids)){const o=owners().filter(i=>i!==meId&&U(i)&&!U(i).suspended&&!U(i).removed&&!ids.includes(i));if(o.length)ids=ids.concat(o)}}catch(e){console.warn('[hub] owner notify',e)}return _nOwn(ids,text,link)};
 Object.assign(ACT,{
  cuRun:async()=>{if(!isOwner())return;if(!LIVE){toast('Works on the live Hub','bad');return}
-  if(!confirm('Catch everyone up? Alerts from the last 3 days that owners and project members missed are re-sent — each person only gets what their access allows.'))return;
   toast('Refreshing notifications…');
   try{const{data,error}=await sb.rpc('hub_catch_up',{p_hours:72});if(error)throw error;
    const rows=await fetchAll('notifications');S.notifs=rows.map(r=>fromRow('notifications',r));SYNCED.notifications=new Map(S.notifs.map(x=>[x.id,JSON.stringify({id:x.id,to_user:x.to,data:x})]));
