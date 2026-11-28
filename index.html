@@ -7163,6 +7163,8 @@ run();
 })();
 
 
+</script>
+<script id="hub-owner-notify">
 /* ===== owners are told about everything that happens on any project; "Catch everyone up" refreshes missed alerts ===== */
 (function(){
 const _nOwn=notify;notify=function(ids,text,link){try{if(link&&link.v==='project'&&link.p&&Array.isArray(ids)){const o=owners().filter(i=>i!==meId&&U(i)&&!U(i).suspended&&!U(i).removed&&!ids.includes(i));if(o.length)ids=ids.concat(o)}}catch(e){console.warn('[hub] owner notify',e)}return _nOwn(ids,text,link)};
