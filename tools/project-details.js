@@ -130,9 +130,12 @@ function pdSmart(pid){
  f.querySelectorAll('.svcpick').forEach(l=>l.childNodes.forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()==='Creative Services')n.nodeValue='Creative'}));
  const grid=f.querySelector('.pesec .formgrid');if(grid)grid.classList.add('pd-grid');
  const svc=find('Services');if(svc){const sub=svc.querySelector('.pesh .tiny');if(sub)sub.remove();pdServices(p,svc)}
- /* one clear order: project, team, access, services, brief, private, actions */
+ /* services sit directly under the client */
+ const under=f.querySelector('.pd-clients')||f.querySelector('.pcrow')||f.querySelector('.pd-prod');
+ if(svc&&under){svc.classList.add('pd-svc');under.after(svc)}
+ /* one clear order: project (with client and services), team, access, brief, private, actions */
  const submit=f.querySelector('button[type=submit]');let end=submit;while(end&&end.parentElement!==f)end=end.parentElement;
- if(end){[find('Project'),team,find('Access Management'),svc,find('Brief'),f.querySelector('.privbox')].forEach(s=>{if(s&&s!==end)f.insertBefore(s,end)})}
+ if(end){[find('Project'),team,find('Access Management'),find('Brief'),f.querySelector('.privbox')].forEach(s=>{if(s&&s!==end)f.insertBefore(s,end)})}
 }
 const _pdSm=ACT.projEdit;ACT.projEdit=pid=>{_pdSm(pid);try{pdSmart(pid)}catch(e){console.warn('[hub] project details',e)}};
 const _pdSmF=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);

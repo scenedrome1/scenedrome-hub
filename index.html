@@ -6879,9 +6879,12 @@ function pdSmart(pid){
  f.querySelectorAll('.svcpick').forEach(l=>l.childNodes.forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()==='Creative Services')n.nodeValue='Creative'}));
  const grid=f.querySelector('.pesec .formgrid');if(grid)grid.classList.add('pd-grid');
  const svc=find('Services');if(svc){const sub=svc.querySelector('.pesh .tiny');if(sub)sub.remove();pdServices(p,svc)}
- /* one clear order: project, team, access, services, brief, private, actions */
+ /* services sit directly under the client */
+ const under=f.querySelector('.pd-clients')||f.querySelector('.pcrow')||f.querySelector('.pd-prod');
+ if(svc&&under){svc.classList.add('pd-svc');under.after(svc)}
+ /* one clear order: project (with client and services), team, access, brief, private, actions */
  const submit=f.querySelector('button[type=submit]');let end=submit;while(end&&end.parentElement!==f)end=end.parentElement;
- if(end){[find('Project'),team,find('Access Management'),svc,find('Brief'),f.querySelector('.privbox')].forEach(s=>{if(s&&s!==end)f.insertBefore(s,end)})}
+ if(end){[find('Project'),team,find('Access Management'),find('Brief'),f.querySelector('.privbox')].forEach(s=>{if(s&&s!==end)f.insertBefore(s,end)})}
 }
 const _pdSm=ACT.projEdit;ACT.projEdit=pid=>{_pdSm(pid);try{pdSmart(pid)}catch(e){console.warn('[hub] project details',e)}};
 const _pdSmF=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);
@@ -8568,6 +8571,21 @@ html body #modal form.pd-smart label:has(>input[name=eps]),html body #modal form
 html body #modal form.pd-smart label:has(>input[name=eps])::after,html body #modal form.pd-smart label:has(>input[name=dur])::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font:400 11px/1 var(--body);letter-spacing:normal;text-transform:none;color:var(--faint)}
 html body #modal form.pd-smart label:has(>input[name=eps])::after{content:"episodes";right:30px}
 html body #modal form.pd-smart label:has(>input[name=dur])::after{content:"duration"}
+
+/* services: under the client, small tags, no frame */
+html body #modal form.pd-smart .pd-grid>.pd-svc{grid-column:1/-1!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html body #modal form.pd-smart .pd-svc>.pesh{margin:6px 0 5px}
+html body #modal form.pd-smart .pd-svc>.pesh b{font:700 11px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html body #modal form.pd-smart .pd-svc .row.wrap{gap:5px!important}
+html body #modal form.pd-smart .pd-svc .svcpick{min-height:28px!important;height:28px;padding:0 9px!important;gap:4px;border-radius:99px;font-size:11.5px!important;letter-spacing:normal;text-transform:none}
+html body #modal form.pd-smart .pd-svc .svcpick svg{width:12px!important;height:12px!important}
+html body #modal form.pd-smart .pd-svc .pd-plus{flex:0 0 28px;width:28px;height:28px;border-radius:99px;font-size:17px}
+html body #modal form.pd-smart .pd-svc .pdxs{gap:5px!important;margin-top:5px!important}
+html body #modal form.pd-smart .pd-svc .pdxs:empty{display:none}
+html body #modal form.pd-smart .pd-svc .svcchip{min-height:28px;font-size:11.5px}
+html body #modal form.pd-smart .pd-svc .svcchip a{padding-top:4px;padding-bottom:4px}
+html body #modal form.pd-smart .pd-svc .pd-newsvc input{height:36px;min-height:36px!important}
+html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 </style>
 </body>
 </html>
