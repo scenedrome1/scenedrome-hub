@@ -52,9 +52,7 @@ html body:has(.content .card.chat) #qchat{display:none!important}
   html body .content .ptabs>a[data-act="ptab"].on::after{content:"▾";position:static;margin-left:auto;background:none;width:auto;height:auto}
   html.sd-tabs-open body .content .ptabs>a[data-act="ptab"].on::after{content:"▴"}
   html.sd-tabs-open body .content .ptabs>a[data-act="ptab"]:not(.on){border-top:1px solid var(--line)!important;border-radius:0!important}
-  /* on a page that is not one of the sections (thread, deal) the box still opens */
-  html body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▾";display:flex;align-items:center;min-height:44px;padding:0 14px;font:600 14px/1 var(--body);color:var(--text);cursor:pointer}
-  html.sd-tabs-open body .content .ptabs2:not(:has(>a.on))::before{content:"Sections ▴"}
+
 }
 
 /* ---- phone fixes ---- */

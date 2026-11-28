@@ -73,8 +73,6 @@ html body .content .tabs>a{flex:0 0 auto}
 
 /* ===== duplicates ===== */
 html body .content .sd-title-dup{font-size:0!important;line-height:0;margin:0!important}
-/* project status: keep the one that can change it */
-html body .content:has(.pstbtn) .pstag{display:none!important}
 /* desktop menu: pages are already in the sidebar */
 @media (min-width:861px){html body .acctpanel.dots .mi[data-act="go"]{display:none!important}}
 /* Settings: the handbook is in the sidebar */

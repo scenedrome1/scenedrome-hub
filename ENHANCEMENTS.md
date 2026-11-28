@@ -79,6 +79,9 @@ Name lists sort A to Z; ordered lists unchanged. Fixed plain-text lists (payment
 - Thread/chat pages: compact header, calmer background, tighter bubbles, right-to-left text handled, react/delete on hover, single privacy note, floating chat button hidden there.
 Source: `tools/chat-forms.css`, `tools/chat-forms.js`, `tools/project-page.js`.
 
+## Header status and Services drop-down (28 Nov)
+Project status is one red chip under company and date (tap to change, for people who can manage). Phones: an Overview square plus a "Services" drop-down that shows the chosen section; the list follows the project type.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.

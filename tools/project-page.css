@@ -27,18 +27,23 @@ html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!
   html body .content .phead>.phright>.phbtns>*{flex:1 1 0;min-width:0}
   html body .content .phead>.phright>.phbtns .btn{width:100%;padding:0 4px!important}
 
-  /* ---- sections as a drop-down ---- */
-  html[data-ui-subnav] body .content .ptabs2,html body .content .seg.ptabs2{display:flex!important;flex-direction:column!important;gap:0!important;padding:4px!important;width:100%!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important;overflow:visible!important}
+  /* ---- sections: Overview square, then a "Services" drop-down ---- */
+  html[data-ui-subnav] body .content .ptabs2,html body .content .seg.ptabs2{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:stretch!important;gap:6px!important;padding:0!important;width:100%!important;border:0!important;background:none!important;box-shadow:none!important;overflow:visible!important}
   html[data-ui-subnav] body .content .ptabs2>a,html body .content .seg.ptabs2>a{display:none!important}
-  html[data-ui-subnav] body .content .ptabs2>a.on,html body .content .seg.ptabs2>a.on,
-  html[data-ui-subnav].sd-tabs-open body .content .ptabs2>a,html.sd-tabs-open body .content .seg.ptabs2>a{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-height:46px!important;height:46px;padding:0 14px!important;margin:0!important;border:0!important;border-radius:9px!important;align-self:stretch!important}
+  html[data-ui-subnav] body .content .ptabs2>a[data-arg="overview"],html body .content .seg.ptabs2>a[data-arg="overview"]{display:flex!important;order:-2;flex:0 0 48px!important;width:48px!important;height:48px!important;min-height:48px!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;border:1px solid var(--line2)!important;border-radius:12px!important;background:var(--panel)!important}
+  html[data-ui-subnav] body .content .ptabs2>a[data-arg="overview"].on,html body .content .seg.ptabs2>a[data-arg="overview"].on{border-color:var(--gold)!important;background:color-mix(in srgb,var(--gold) 16%,var(--panel))!important}
+  html body .content .ptabs2>a[data-arg="overview"]>span,html[data-ui-subnav] body .content .ptabs2>a[data-arg="overview"]>span{display:none!important}
+  html body .content .ptabs2>a>svg{width:20px!important;height:20px!important;flex:0 0 20px;margin:0!important}
+  html[data-ui-subnav] body .content .ptabs2>a:not([data-arg="overview"])>span,html body .content .ptabs2>a:not([data-arg="overview"])>span{display:block!important;font-size:14px!important;line-height:1.2;text-align:left}
+  /* the closed box: the chosen service, or the word Services on the overview */
+  html[data-ui-subnav] body .content .ptabs2>a.on:not([data-arg="overview"]),html body .content .seg.ptabs2>a.on:not([data-arg="overview"]){display:flex!important;order:-1;flex:1 1 calc(100% - 54px)!important;height:48px!important;min-height:48px!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;padding:0 14px!important;margin:0!important;border:1px solid var(--gold)!important;border-radius:12px!important}
+  html body .content .ptabs2>a.on:not([data-arg="overview"])::after{content:"▾";position:static;margin-left:auto;background:none;width:auto;height:auto;font-size:15px}
+  html.sd-tabs-open body .content .ptabs2>a.on:not([data-arg="overview"])::after{content:"▴"}
+  html body .content .ptabs2:not(:has(>a.on:not([data-arg="overview"])))::after{content:"Services ▾";order:-1;flex:1 1 calc(100% - 54px);display:flex;align-items:center;justify-content:space-between;min-height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--text);font:600 14px/1 var(--body);cursor:pointer}
+  html.sd-tabs-open body .content .ptabs2:not(:has(>a.on:not([data-arg="overview"])))::after{content:"Services ▴"}
+  /* the open list */
+  html[data-ui-subnav].sd-tabs-open body .content .ptabs2>a:not(.on):not([data-arg="overview"]),html.sd-tabs-open body .content .seg.ptabs2>a:not(.on):not([data-arg="overview"]){display:flex!important;order:0;flex:1 0 100%!important;height:46px!important;min-height:46px!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;padding:0 14px!important;margin:-3px 0!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel)!important}
   html body .content .ptabs2>a[style*="display: none"]{display:none!important}
-  html body .content .ptabs2>a.on{order:-1}
-  html body .content .ptabs2>a>svg{width:19px!important;height:19px!important;flex:0 0 19px;margin:0!important}
-  html[data-ui-subnav] body .content .ptabs2>a>span,html body .content .ptabs2>a>span{display:block!important;font-size:14px!important;line-height:1.2;text-align:left}
-  html body .content .ptabs2>a.on::after{content:"▾";position:static;margin-left:auto;font-size:15px;opacity:.9;background:none;width:auto;height:auto}
-  html.sd-tabs-open body .content .ptabs2>a.on::after{content:"▴"}
-  html.sd-tabs-open body .content .ptabs2>a:not(.on){border-top:1px solid var(--line)!important;border-radius:0!important}
 
   /* ---- flow: ten episodes per line ---- */
   html body .content .flowgrid{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:3px!important}
@@ -46,3 +51,10 @@ html body .content .phead>.phright>.ukdots.phd{order:2;flex:0 0 36px;width:36px!
   html body .content .flowgrid>.fsq b{font-size:11.5px!important}
   html body .content .flowgrid>.fsq i{font-size:8px!important;margin-top:1px!important}
 }
+
+/* ---- status: red, under company and date, level with the bottom of the image ---- */
+html body .content .phead>.grow{justify-content:flex-start!important;padding-bottom:26px!important;box-sizing:border-box;gap:3px!important}
+html body .content .phead>.chip.pstag{display:inline-flex!important;position:static!important;grid-column:2;grid-row:1;align-self:end;justify-self:start;gap:6px;height:22px;min-height:22px!important;max-width:100%;margin:0!important;padding:0 10px!important;border:0!important;border-radius:99px;background:#c9403a!important;color:#fff!important;font:600 11.5px/22px var(--body)!important;white-space:nowrap;z-index:2}
+html body .content .phead>.chip.pstag[data-act]{cursor:pointer}
+html body .content .phead>.chip.pstag[data-act]::after{content:"▾";font-size:11px}
+html body .content .flowhd .pstbtn,html body .content .phead>.phright>.pstbtn,html body .content .phead>.phright>.chip{display:none!important}

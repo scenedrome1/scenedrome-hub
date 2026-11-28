@@ -9,7 +9,7 @@
   function phone(){return window.matchMedia('(max-width:860px)').matches;}
   function setOpen(v){
     if(root.classList.contains('sd-tabs-open')!==v)root.classList.toggle('sd-tabs-open',v);
-    var on=document.querySelector('.ptabs2 a.on,.ptabs>a[data-act="ptab"].on');if(on)on.setAttribute('aria-expanded',String(v));
+    var on=document.querySelector('.ptabs2 a.on:not([data-arg="overview"]),.ptabs>a[data-act="ptab"].on');if(on)on.setAttribute('aria-expanded',String(v));
   }
   function head(){return document.querySelector('.content .phead');}
   function manageable(h){return !!(h&&(h.getAttribute('data-pid')||h.querySelector('[data-act="projEdit"]')));}
@@ -26,8 +26,9 @@
     if(cover){var h=head();if(manageable(h)){e.preventDefault();e.stopPropagation();pick(h);}return;}
     if(!phone())return;
     var a=t.closest('.ptabs2 a,.ptabs>a[data-act="ptab"]'),open=root.classList.contains('sd-tabs-open');
+    if(a&&a.getAttribute('data-arg')==='overview'&&a.closest('.ptabs2')){setOpen(false);return;}
     if(a&&a.classList.contains('on')){e.preventDefault();e.stopPropagation();setOpen(!open);return;}
-    if(!a&&t.classList.contains('ptabs2')&&!t.querySelector(':scope>a.on')){e.preventDefault();e.stopPropagation();setOpen(!open);return;}
+    if(!a&&t.classList.contains('ptabs2')&&!t.querySelector(':scope>a.on:not([data-arg="overview"])')){e.preventDefault();e.stopPropagation();setOpen(!open);return;}
     if(open)setOpen(false);
   },true);
   document.addEventListener('keydown',function(e){
@@ -37,6 +38,8 @@
   window.addEventListener('hashchange',function(){setOpen(false);});
   function ensure(){
     var h=head();if(!h)return;
+    var st=h.querySelector(':scope>.pstag');
+    if(st&&manageable(h)&&st.getAttribute('data-act')!=='pstOpen'){st.setAttribute('data-act','pstOpen');st.setAttribute('data-arg',pid(h));st.setAttribute('tabindex','0');st.setAttribute('role','button');st.title='Change the project status';}
     var img=h.querySelector(':scope>img.pposter'),add=h.querySelector(':scope>.sd-cover-new'),can=manageable(h);
     if(img){
       if(add)add.remove();
