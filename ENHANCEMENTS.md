@@ -85,6 +85,9 @@ Project status is one chip, in the normal tag colour for that status, under comp
 ## Review box (28 Nov)
 The Upload video and Add preview buttons are hidden (uploads go through + Add); the Review title sits in the box beside + Add; sort is an icon.
 
+## Project overview (28 Nov)
+Review box: title and folder/asset count on the left, sort and Add on the right; contents folded until Add (or the title/count) is tapped. Episodes card without Delivered, Shooting days without Unscheduled; on phones both sit side by side and the four progress tiles share one row.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.

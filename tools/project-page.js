@@ -49,8 +49,41 @@
       b.setAttribute('aria-label','Add project image');b.textContent='+';h.insertBefore(b,h.firstChild);
     }
   }
+  /* overview: fewer figures, and the Review box folds its contents */
+  var openLib={};
+  function libKey(c){return (c.getAttribute('data-mlctx')||'').split('|')[0];}
+  function overview(){
+    document.querySelectorAll('.content .bdg .bc').forEach(function(c){
+      var l=c.querySelector('span');
+      if(l&&/^(delivered|unscheduled)$/i.test(l.textContent.trim())&&!c.classList.contains('sd-hide'))c.classList.add('sd-hide');
+    });
+    document.querySelectorAll('.content .mlsec .mllib').forEach(function(c){
+      var count=null,head=null;
+      Array.prototype.forEach.call(c.children,function(k){
+        if(k.querySelector(':scope>.right>[data-act^="ml"]'))head=k;
+        else if(k.classList.contains('tiny')&&/folders? .*assets?/.test(k.textContent))count=k;
+      });
+      if(!head||!count)return;
+      if(!head.classList.contains('sd-mlhead'))head.classList.add('sd-mlhead');
+      if(!count.classList.contains('sd-mlcount')){count.classList.add('sd-mlcount');count.setAttribute('tabindex','0');count.setAttribute('role','button');}
+      var on=!!openLib[libKey(c)];
+      if(c.classList.contains('sd-open')!==on){c.classList.toggle('sd-open',on);count.setAttribute('aria-expanded',String(on));}
+    });
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;if(!t||!t.closest)return;
+    var c=t.closest('.content .mlsec .mllib');if(!c||!c.querySelector(':scope>.sd-mlcount'))return;
+    var k=libKey(c);
+    if(t.closest('.sd-mlhead [data-act="mlMenu"]'))openLib[k]=true;
+    else if(t===c||t.closest('.sd-mlcount'))openLib[k]=!openLib[k];
+    else return;
+    overview();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sd-mlcount')){e.preventDefault();e.stopPropagation();e.target.click();}
+  },true);
   var queued=false;
-  new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(function(){queued=false;ensure();});}})
+  new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(function(){queued=false;ensure();overview();});}})
     .observe(root,{childList:true,subtree:true});
-  ensure();
+  ensure();overview();
 })();
