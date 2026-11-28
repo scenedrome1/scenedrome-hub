@@ -6125,14 +6125,32 @@ const _pvE=ACT.pvEdit,_pvD=ACT.pvDel;const isLibPv=(p,vid)=>{const v=(p&&p.previ
 ACT.pvEdit=function(a){const[pid,vid]=String(a).split('|');const p=P(pid);if(isLibPv(p,vid)&&!mgr(p)){toast('Only the producer, General Manager or owner can edit this','bad');return}return _pvE.apply(this,arguments)};
 ACT.pvDel=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=isLibPv(p,vid);if(!v)return _pvD.apply(this,arguments);if(!mgr(p)){toast('Only the producer, General Manager or owner can delete this','bad');return}
  const ids=(v.vers||[]).map(x=>x.fid).filter(Boolean);try{for(const id of ids)await call({action:'file_delete',id})}catch(e){toast(String((e&&e.message)||e),'bad');return}const s=S_(pid);s.files=s.files.filter(f=>!ids.includes(f.id));return _pvD.apply(this,arguments)};
+/* client Review: same folder structure as the studio library (Review / Hany Kamal / clips), read-only */
+const CLO={};
+function clLibHTML(p,seen){const s=S_(p.id);const items=seen.map(v=>({v,f:s.files.find(x=>x.group_id===v.gid)})).filter(x=>x.f);
+ const rootOf=f=>{let c=f.folder_id,r=null,n=0;while(c&&n++<30){const fo=s.folders.find(x=>x.id===c);if(!fo)break;if(((fo.access||{}).users||[]).includes(meId))r=fo.id;c=fo.parent}return r};
+ let cur=CLO[p.id]||null;if(cur&&!s.folders.some(x=>x.id===cur)){cur=null;CLO[p.id]=null}
+ const inSub=(it,fid)=>descIds(s,fid).includes(it.f.folder_id);
+ const clip=({v,f})=>{const vs=v.vers||[];const l=vs[vs.length-1]||{};const by=U(f.by);return`<div class="mlac"><div class="mlth" data-act="rvOpen" data-arg="${p.id}|${v.id}" data-fid="${l.fid||''}" data-k="${l.kind||'video'}">${vs.length>1?`<b class="mlv">V${vs.length}</b>`:''}</div><div class="mlac-b"><div style="min-width:0"><b class="mlnm" title="${esc(v.label)}">${esc(v.label)}</b><div class="tiny faint">${by?esc(first(by))+' • ':''}${ago(f.ts)} • ${vs.length} version${vs.length===1?'':'s'}</div></div><a class="btn sm pri" data-act="rvOpen" data-arg="${p.id}|${v.id}">Review</a></div></div>`};
+ const fcard=fo=>{const its=items.filter(it=>inSub(it,fo.id));const med=its.slice(0,3).map(it=>it.f);const top=med.length===1?`<div class="mlfc-t one">${thumb(med[0],'ft')}</div>`:med.length?`<div class="mlfc-t">${thumb(med[0],'ft')}<div class="sm">${med.slice(1).map(m=>thumb(m,'ft')).join('')}</div></div>`:`<div class="mlfc-t one empty"><div class="big">${FOLD2(44)}</div></div>`;
+  return`<div class="mlfc" data-act="clGo" data-arg="${p.id}|${fo.id}">${top}<div class="mlfc-b"><div style="min-width:0"><b class="mlnm">${esc(fo.name)}</b><div class="tiny faint">${its.length} item${its.length!==1?'s':''}</div></div></div></div>`};
+ let folders,clips;
+ if(cur){const subs=s.folders.filter(f=>f.parent===cur&&items.some(it=>inSub(it,f.id)));folders=subs.map(fcard);clips=items.filter(it=>it.f.folder_id===cur).map(clip)}
+ else{const roots=[...new Set(items.map(it=>rootOf(it.f)).filter(Boolean))].map(id=>s.folders.find(x=>x.id===id)).filter(Boolean);folders=roots.map(fcard);clips=items.filter(it=>!rootOf(it.f)).map(clip)}
+ const bc=[];{let c=cur,n=0;while(c&&n++<20){const f=s.folders.find(x=>x.id===c);if(!f)break;bc.unshift(f);if(((f.access||{}).users||[]).includes(meId)&&!(s.folders.find(x=>x.id===f.parent)&&((s.folders.find(x=>x.id===f.parent).access||{}).users||[]).includes(meId)))break;c=f.parent}}
+ const trail=`<div class="mlcr"><a data-act="clGo" data-arg="${p.id}|">Review</a>${bc.map(f=>`<span>/</span><a data-act="clGo" data-arg="${p.id}|${f.id}">${esc(f.name)}</a>`).join('')}</div>`;
+ const cnt=`<div class="tiny faint" style="margin:12px 0 8px">${folders.length} folder${folders.length!==1?'s':''} • ${clips.length} clip${clips.length!==1?'s':''}</div>`;
+ const back=cur?`<div class="row" style="margin-bottom:8px"><a class="btn sm ghost" data-act="clGo" data-arg="${p.id}|${bc.length>1?bc[bc.length-2].id:''}">← Back</a></div>`:'';
+ return`<div class="card mllib">${back}${cur?trail:''}${cnt}${folders.length?`<div class="mlgrid">${folders.join('')}</div>`:''}${clips.length?`<div class="mlgrid a" style="margin-top:${folders.length?14:0}px">${clips.join('')}</div>`:''}${!folders.length&&!clips.length?'<div class="tiny faint" style="padding:14px">Nothing here yet</div>':''}</div>`}
+Object.assign(ACT,{clGo:a=>{const[pid,fid]=String(a).split('|');CLO[pid]=fid||null;render()}});
 /* previews section: upload straight from the computer */
 const _pvml=previewsHTML;previewsHTML=function(p){const u=me();const L=lib();let own=null;
  if(!L&&u&&u.role==='client'&&p.previews&&p.previews.length){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);const orig=p.previews;const seen=orig.filter(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)));p.previews=orig.filter(v=>!v.gid);let hh;try{hh=_pvml(p)}finally{p.previews=orig}
   hh=(hh||'').replace('<div class="card empty">No previews shared yet</div>','');if(!seen.length)return hh||'';
-  const cards=seen.map(v=>{const vs=v.vers||[];const l=vs[vs.length-1]||{};return`<div class="mlac"><div class="mlth" data-act="rvOpen" data-arg="${p.id}|${v.id}" data-fid="${l.fid||''}" data-k="${l.kind||'video'}">${vs.length>1?`<b class="mlv">V${vs.length}</b>`:''}</div><div class="mlac-b"><div style="min-width:0"><b class="mlnm" title="${esc(v.label)}">${esc(v.label)}</b><div class="tiny faint">${vs.length} version${vs.length===1?'':'s'}</div></div><a class="btn sm pri" data-act="rvOpen" data-arg="${p.id}|${v.id}">Review</a></div></div>`}).join('');
+  const cards=clLibHTML(p,seen);
   setTimeout(mlThumbs,80);
-  if(!hh)return`<div class="sec-title"><h2>Review</h2></div><div class="mlsec"><div class="mlgrid a">${cards}</div></div>`;
-  return hh.replace('<h2>Previews</h2>','<h2>Review</h2>')+`<div class="mlsec" style="margin-top:12px"><div class="mlgrid a">${cards}</div></div>`}
+  if(!hh)return`<div class="sec-title"><h2>Review</h2></div><div class="mlsec">${cards}</div>`;
+  return hh.replace('<h2>Previews</h2>','<h2>Review</h2>')+`<div class="mlsec" style="margin-top:12px">${cards}</div>`}
  if(L){own=p.previews;p.previews=(p.previews||[]).filter(v=>!v.gid&&!v.lib)}
  let h;try{h=_pvml(p)}finally{if(own)p.previews=own}
  if(!h)return h;h=h.replace('<h2>Previews</h2>','<h2>Review</h2>');if(!L)return h;h=h.replace('<div class="card empty">No previews shared yet</div>','');
