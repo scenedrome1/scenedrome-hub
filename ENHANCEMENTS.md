@@ -47,8 +47,11 @@ Settings → Design overview: read-only summary of colours and control sizes, wi
 
 Not yet done: removing plain descriptions and collapsing empty sections (needs a per-screen list before changing wording).
 
+## Font setting collision (28 Nov)
+`brand.ui` held both the UI Design style choices and the "Buttons, labels & table heads" font, so saving the font would have overwritten the styles. The font now uses `brand.uiFont`; `brand.ui` is only the style choices. Older text values in `brand.ui` are still read as a font. No re-save needed (this replaces the earlier advice to re-save the font).
+
 ## Not done yet (recommended next)
-1. **Fix the saved brand setting at the source.** In Settings → Branding, re-save the UI font so it's stored as a name. The patch covers it either way.
+1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
 3. **Incremental sync.** Replace the full `select=*` resync with `updated_at > lastSync` queries (needs an `updated_at` column + trigger per table).
 4. **Split the 1.2 MB inline script.** Load owner-only modules (Cashflow, publish figures, finance) after sign-in by role; the admin panel markup currently ships to the sign-in page.
