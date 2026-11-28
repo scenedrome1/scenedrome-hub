@@ -7916,6 +7916,22 @@ html body label.sd-fl.sd-up:has(>select)::before{top:13px!important;font-size:12
 html body label.sd-fl.sd-filled:has(>select)::before{opacity:0;visibility:hidden}
 html body label.sd-fl:not(.sd-filled)>select{color:transparent}
 html body label.sd-fl>select option,html body label.sd-fl>select optgroup{color:var(--text);background:var(--panel)}
+
+/* ===== date and time boxes: the same slim box as every other field =====
+   iPhone draws these with its own large control unless the appearance is reset. */
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]){-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0!important;max-width:100%;text-align:left;font-size:13px!important;line-height:20px}
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week])::-webkit-date-and-time-value{display:block;min-height:20px;margin:0;text-align:left;line-height:20px}
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week])::-webkit-datetime-edit{padding:0;line-height:20px}
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week])::-webkit-datetime-edit-fields-wrapper{padding:0}
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week])::-webkit-calendar-picker-indicator{margin:0;padding:0;width:16px;height:16px;opacity:.6}
+html body label.sd-fl input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]){height:44px!important;min-height:44px!important;max-height:44px;padding:17px 10px 3px 12px!important}
+html body input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]):not(label.sd-fl input){height:40px;min-height:40px!important;padding:0 10px!important}
+@media (max-width:860px){
+  /* iPhone has no calendar icon of its own once restyled: show one */
+  @supports (-webkit-touch-callout:none){
+    html body input:is([type=date],[type=month],[type=week],[type=datetime-local]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb9b0' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:15px!important;padding-right:30px!important}
+  }
+}
 </style>
 <script id="sd-compact-js">
 /* SCENEDROME Hub · compact pass (28 Nov 2026)

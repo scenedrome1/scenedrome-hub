@@ -94,6 +94,9 @@ Review List removed from view (its saved entries are kept) and from the Add menu
 ## Project Details v2 (28 Nov)
 Rows: name / type · genre / count · duration / start · end. Team and client names without frames, role as a frameless drop-down. Access Management shows only roles in use as tap-to-toggle permission tags (All roles for the rest). Drop-down titles are replaced by the chosen option across the hub. "Creative" naming in the form and tab heading.
 
+## Date boxes (28 Nov)
+Date and time boxes use the same 44 px box as other fields; iPhone's own large control is reset. Source: `tools/compact.css`. Not tested on a real iPhone.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
