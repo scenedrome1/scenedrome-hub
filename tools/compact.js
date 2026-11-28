@@ -5,7 +5,7 @@
       deleting is deliberately not listed. Nothing is deleted. */
 (function(){
   'use strict';
-  var HIDE=['One card per client company','When a project is delivered the portal adds','A small chat at the bottom right','Put the Hub on your home screen','Drop files or whole folders here','Proxies live here','Edit suites and grading rooms. Producers','Tap an empty slot to request it','Every service the studio offers','Choose which project details each type','Jobs, scenarios and how the studio works','“Scan a drive” reads the folder'];
+  var HIDE=["(English keeps Headings and Body fonts)", "1 point per 1,000 EGP created together · 50 poin", "A day can hold scenes from any episode; an episo", "A small chat at the bottom right of every page (", "Access starts from the job title’s defaults — op", "Add a photo and a short bio in My profile.", "Add new ones from a project’s Money tab", "Add the plan so the expected cost can be counted", "Add the starting salary so months can be counted", "Add your edit suites and grading rooms — you can", "Assign to — one or more in-house people on the p", "Body text looks like this — readable at small si", "Buttons, icon buttons, chips, cards, fields, tab", "Changes apply to everyone in the studio instantl", "Choose which project details each type", "Chrome or Edge: the install icon in the address ", "Client side or in-house — ticked roles are print", "Clients always see the project cover. Everything", "Colours, fonts, logo", "Director, show producers or any title — each per", "Directors, producers, line & post producers, exe", "Drop files or whole folders here · drag to organ", "Each person gets what their role on this project", "Each project the studio linked them to, the titl", "Each service becomes a line in the Quotation ite", "Edit suites and grading rooms. Producers and edi", "Every drive, card and device linked to this proj", "Every service added to the deal is listed here —", "Every service the studio offers and every extra ", "Everyone in-house sees each other here and in Me", "Everything here changes the whole", "Figures are hidden. Press", "Folders open full screen", "Footage, masters and anything over 50 MB stay on", "Footage, masters and big files stay on Frame.io,", "Freelancers are paid per cost agreed. Partner st", "From your Clients list — add the company there f", "Graded-film tones. Each area keeps its colour on", "If you blocked them: long-press the app icon → A", "It starts with three steps (Brief, Work, Deliver", "Jobs, scenarios and how the studio works", "Lines are in their own currencies — the total is", "Linking a Cashflow project to a portal project f", "Live status from the studio — updates as the wor", "Messages about this episode", "Messages and the bell tell you when something ne", "Monthly fees — each applies from its date. Add a", "New person — their Hub account is created now.", "New uploads can be downloaded", "On iPhone, notifications work from the installed", "On offers show as cards on their dashboard. With", "One card per client company", "One sheet for the whole look: colours, fonts and", "Open a client for their relationship page — eval", "Open an episode for its status, checkpoints,", "Ordered by the project’s delivery date, then by ", "Panels, lists and pop-ups follow the same shapes", "Pick a style for each part of the interface", "Pick styles for buttons, badges, menus", "Proxies are made on the studio’s internal storag", "Put the Hub on your home screen", "Quotation and money come from the owner’s Cashfl", "Quotations, contracts and invoices for this deal", "Rank combines these with the money created toget", "Requests never change the books by themselves — ", "Revision data for the team — the spec to export ", "Roles change from project to project. The editin", "Runtime counts the selected version of each", "Saved to your account on every device", "Send this to the person. It works once and expir", "Set in ⋯ → Project settings.", "Shooting-days report — days, scenes, durations a", "Shots are named and numbered by the editing team", "Sound is requested from each scene (▸ on its row", "Starter flows per format — you’ll share the deta", "Studio-wide look and configuration", "The client will see this project on their dashbo", "The exact Cashflow app inside the Hub", "The people this review is sent to are told when ", "This copies a summary of your Cashflow into the ", "This line is already in the Cashflow — saving se", "Tick the project details each type includes. Unt", "Tip: drag a clip onto another clip to stack it a", "To add a version, use “New version” on the file ", "Type what was paid each month. Grey number = wha", "Upload fonts that have a", "What each role can do on this project", "What each role receives unless a person changes ", "What happens, who does it, and what the portal d", "What reaches you — set for your role (", "When a project is delivered the portal adds a ca", "— 25 fps; typing hhmmss, mmss or ss still works", "— the selected one is the one calculated", "“Record” writes the entry into the matching Cash", "“Scan a drive” reads the folder you pick — file ", "🔔 Get these on this device, even when the Hub is"];
   var SKIP={checkbox:1,radio:1,file:1,color:1,range:1,hidden:1,submit:1,button:1};
   var UP={date:1,time:1,month:1,week:1,'datetime-local':1};
   function field(label){
@@ -34,15 +34,27 @@
     }
   }
   function notes(){
-    var es=document.querySelectorAll('.content .muted,.content .faint,.content .tiny,.content p');
+    var es=document.querySelectorAll('.content .muted,.content .faint,.content .tiny,.content p,#modal .muted,#modal .faint,#modal .tiny,#modal p');
     for(var i=0;i<es.length;i++){
       var e=es[i],t=e.textContent.replace(/\s+/g,' ').trim();
-      if(t.length<20||t.length>420||e.querySelector('input,select,textarea,button,.btn'))continue;
+      if(t.length<20||t.length>520||e.querySelector('input,select,textarea,button,.btn'))continue;
       for(var j=0;j<HIDE.length;j++)if(t.indexOf(HIDE[j])===0){if(!e.classList.contains('sd-hide'))e.classList.add('sd-hide');break;}
     }
   }
+  /* a page title already in the top bar is not repeated in the card below */
+  function titles(){
+    var top=document.querySelector('.top h2');if(!top)return;
+    var name=top.textContent.trim().toLowerCase();
+    document.querySelectorAll('.content .hello h1,.content .phead h1').forEach(function(h){
+      var own='';for(var n=h.firstChild;n;n=n.nextSibling)if(n.nodeType===3)own+=n.nodeValue;
+      if(own.trim().toLowerCase()!==name)return;
+      if(!h.classList.contains('sd-title-dup'))h.classList.add('sd-title-dup');
+      var card=h.closest('.hello');
+      if(card&&!card.querySelector('a,button,input,select,.chip,img')&&!card.classList.contains('sd-hide'))card.classList.add('sd-hide');
+    });
+  }
   var queued=false;
-  function pass(){queued=false;forms();notes();}
+  function pass(){queued=false;forms();notes();titles();}
   new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(pass);}})
     .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','placeholder','data-fl']});
   pass();

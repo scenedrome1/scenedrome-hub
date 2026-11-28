@@ -59,6 +59,9 @@ The hub already has the owner's "send reset email" action and the "choose a new 
 ## Compact pass (28 Nov)
 Field titles sit inside the box and move up when filled; tighter form and modal spacing; empty dashboard cards shrink; one chat card style; tighter section spacing; plain descriptions hidden (list in `tools/compact.js`; money, access, visibility and delete text stays). Source: `tools/compact.js`, `tools/compact.css`.
 
+## Duplicates and descriptions (28 Nov)
+Descriptions hidden app-wide (list in `tools/compact.js`, taken from the source); warnings about deleting, privacy, passwords, access and money-approval status stay. Repeated page titles, the second status chip, desktop menu page links, the Settings handbook section and the Branding button/badge shape rows are hidden. Everything is hidden, not deleted.
+
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
 2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
