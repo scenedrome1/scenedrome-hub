@@ -1,0 +1,60 @@
+/* ===== Project Details: shorter, tag based ===== */
+html body .modal form.pd-smart{gap:8px!important}
+html body .modal form.pd-smart .pd-gone,html body .modal form.pd-smart #pe-att [hidden]{display:none!important}
+html body .modal form.pd-smart>.pesec{margin:0;padding:10px 12px}
+html body .modal form.pd-smart .pesh{margin-bottom:6px}
+html body .modal form.pd-smart .pesh .tiny,html body .modal form.pd-smart summary .tiny{display:none}
+html body .modal form.pd-smart details.ddsec>summary{min-height:34px;align-items:center}
+
+/* private project: a plain check box */
+html body .modal form.pd-smart .privbox{border:0!important;background:none!important;box-shadow:none!important;padding:4px 2px!important;min-height:0!important;display:flex;align-items:center;gap:8px}
+html body .modal form.pd-smart .privbox i{display:none!important}
+
+/* production companies */
+html body .pd-prod{display:flex;flex-direction:column;gap:6px;min-width:0}
+html body .pd-row{display:flex;gap:6px;align-items:center}
+html body .pd-row>:first-child{flex:1;min-width:0}
+html body .pd-plus{flex:0 0 44px;width:44px;height:44px;border-radius:10px;border:1px solid var(--gold,#DE9D1A);background:color-mix(in srgb,var(--gold,#DE9D1A) 16%,transparent);color:var(--gold2,#F0C46A);font:600 22px/1 var(--body);cursor:pointer}
+html body .pd-x{flex:0 0 28px;width:28px;height:28px;border:0;border-radius:99px;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font-size:12px;cursor:pointer}
+
+/* tags */
+html body .modal form.pd-smart .pd-tags{display:flex!important;flex-direction:column;gap:6px}
+html body .modal form.pd-smart .pd-tags:empty{display:none!important}
+html body .modal form.pd-smart .crline:not(.pd-on){display:none!important}
+html body .modal form.pd-smart .crline.pd-on,html body .modal form.pd-smart .pd-tag{display:flex!important;align-items:center;gap:8px;min-height:40px;margin:0;padding:4px 6px 4px 10px;border:1px solid var(--line2);border-left:3px solid var(--gold,#DE9D1A);border-radius:10px;background:var(--panel2)}
+html body .modal form.pd-smart .crline.pd-on>label{flex:1;min-width:0;display:flex;align-items:center;gap:0;margin:0;padding:0;border:0;background:none}
+html body .modal form.pd-smart .crline.pd-on>label>input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+html body .modal form.pd-smart .crline.pd-on b,html body .modal form.pd-smart .pd-tag>b{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+html body .modal form.pd-smart .crline.pd-on i{display:none}
+html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 1 150px;width:auto;min-width:0;height:32px;min-height:32px!important}
+html body .modal form.pd-smart .pd-add{width:100%;margin-top:6px;border-style:dashed}
+html body .pd-label,html body .modal form.pd-smart .tgh{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 4px}
+html body .modal form.pd-smart .tgrp>.tiny{display:none}
+
+/* services */
+html body .modal form.pd-smart .pd-newsvc{display:flex;gap:6px;margin-top:8px}
+html body .modal form.pd-smart .pd-newsvc[hidden]{display:none}
+html body .modal form.pd-smart .pd-newsvc input{flex:1;min-width:0}
+html body .pd-ok{flex:0 0 auto;height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--gold,#DE9D1A);color:#1A1204;font:600 13px/1 var(--body);cursor:pointer}
+html body .modal form.pd-smart .pd-plus{flex:0 0 36px;width:36px;height:36px;align-self:center}
+html body .modal form.pd-smart .pd-prod .pd-plus{flex:0 0 44px;width:44px;height:44px}
+
+/* ===== every text box: the title leaves once there is content ===== */
+html body label.sd-fl:not(.sd-up):has(input:not(:placeholder-shown))::before,
+html body label.sd-fl:not(.sd-up):has(textarea:not(:placeholder-shown))::before,
+html body label.sd-fl:not(.sd-up):has(input:autofill)::before{opacity:0;visibility:hidden}
+html body label.sd-fl:not(.sd-up) input:not(:placeholder-shown){padding:0 12px!important}
+html body label.sd-fl:not(.sd-up) textarea:not(:placeholder-shown){padding:11px 12px 9px!important}
+
+/* filled boxes the app shows as a read-only view must stay readable */
+html body label.sd-fl>.lkv{display:block;min-height:44px;padding:11px 12px!important;font-size:13px;line-height:20px;letter-spacing:normal;text-transform:none;font-weight:600}
+html body label.sd-fl:has(>.lkv:not(.ph))::before{opacity:0;visibility:hidden}
+html body label.sd-fl:has(>.lkv.ph)::before{opacity:1!important;visibility:visible!important;top:13px!important;font-size:12.5px!important}
+html body label.sd-fl>.lkv.ph{color:transparent}
+/* role choosers inside team tags */
+html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{padding:0 8px!important;line-height:30px}
+/* services row */
+html body .modal form.pd-smart .svcpick{margin:0}
+@media (max-width:520px){
+  html body .modal form.pd-smart .crline.pd-on>select,html body .modal form.pd-smart .pd-tag>select{flex:0 0 112px}
+}
