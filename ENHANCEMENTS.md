@@ -80,7 +80,7 @@ Name lists sort A to Z; ordered lists unchanged. Fixed plain-text lists (payment
 Source: `tools/chat-forms.css`, `tools/chat-forms.js`, `tools/project-page.js`.
 
 ## Header status and Services drop-down (28 Nov)
-Project status is one red chip under company and date (tap to change, for people who can manage). Phones: an Overview square plus a "Services" drop-down that shows the chosen section; the list follows the project type.
+Project status is one chip, in the normal tag colour for that status, under company and date (tap to change, for people who can manage). Phones: an Overview square plus a "Services" drop-down that shows the chosen section; the list follows the project type.
 
 ## Not done yet (recommended next)
 1. ~~Re-save the brand UI font~~ not needed: fixed in code (see above).
