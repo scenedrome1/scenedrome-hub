@@ -1,5 +1,5 @@
 /* SCENEDROME Hub · service worker: installable app, offline shell, push notifications */
-const CACHE = 'sd-hub-v9';
+const CACHE = 'sd-hub-v10';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './assets/logo.png', './assets/s.png', './assets/bg.jpg', './assets/chat-doodles.svg', './assets/app/icon-192.png', './assets/app/badge-mono.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -8,6 +8,18 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const fresh = e.request.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
+  if (e.request.mode === 'navigate') {
+    // fresh Hub when the network answers within 3.5 s, cached shell otherwise
+    e.respondWith(new Promise(done => {
+      let sent = false; const send = r => { if (!sent && r) { sent = true; done(r); } };
+      const t = setTimeout(() => caches.match(e.request).then(c => c || caches.match('./index.html')).then(send), 3500);
+      fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
+        if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
+        clearTimeout(t); send(r);
+      }).catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')).then(c => send(c || Response.error())));
+    }));
+    return;
+  }
   e.respondWith((fresh ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request)).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
     .catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined))));
 });

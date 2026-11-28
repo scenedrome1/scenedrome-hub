@@ -1,0 +1,45 @@
+# SCENEDROME Hub: enhancement pass, 28 Nov 2026
+
+Patched copy of the live hub (hub.scenedrome.com, deployed 28 Nov 13:22 GMT).
+`index.live.orig.html` is the untouched live file; `index.html` and `sw.js` have the changes.
+
+## Deploying
+The live site changes often, so **don't copy these files over a newer version**.
+Instead, run the patch against whatever is current:
+
+```bash
+cd scenedrome-hub
+curl -s -o index.html https://hub.scenedrome.com/      # or copy from your own source
+curl -s -o sw.js https://hub.scenedrome.com/sw.js
+python3 tools/apply_enhancements.py
+```
+Every replacement must match exactly once, or the script stops without writing.
+Then publish `index.html` and `sw.js` the way you normally deploy to GitHub Pages.
+
+## What changed
+| Area | Change | Why | Verified |
+|---|---|---|---|
+| Fonts | Brand fonts stored as objects are turned into names | The saved UI font printed as `[object Object]`; Google Fonts answered **400** and no web fonts loaded after sign-in (every screen showed Helvetica/Arial) | Yes, signed in: Inter, Montserrat and Poppins all load |
+| Performance | Service worker: page opens from cache if the network hasn't answered in 3.5 s (cache `sd-hub-v10`) | Slow phone signal no longer leaves the splash screen hanging | Parses; the preview browser blocks service workers on localhost (original fails too), so install **not tested** |
+| Keyboard | Every `<a data-act>` / `[data-act]` control is now focusable and works with Enter/Space; gold focus ring | 53 controls on the dashboard couldn't be reached by Tab (also P0 in the 20 Nov audit) | Yes, signed in: 72 tab stops on the dashboard (was 0); sidebar tabs in order; Enter switches Team/Mine and survives re-render; dialog opens with Enter, Escape closes it and returns focus, backdrop skipped |
+| Dashboard | Team/Mine switch no longer stretches into a 108 px gold block; card headers 28% deeper | Layout bug; six saturated colours competed with the gold accent | Yes, signed in: switch is 41 px (was 108 px) |
+| Sidebar | Spacing under the logo's "STUDIOS" | Overlapped the "HUB" label | Yes, signed in: 12 px gap |
+| Sign-in | Gold primary button (the "neu" button kit had turned it grey), Show/Hide password, Caps Lock hint, "Signing in…" state, 44 px fields, "Your password" placeholder, phone layout keeps the form above the fold | Usability and accessibility | Yes, desktop + phone |
+| Contrast | Sign-in faint text #5f7f75 → #7d9b91 | 4.4:1 → above WCAG AA 4.5:1 | Yes |
+| Type | Section labels raised from 10–10.5 px to 11 px | Readability | Sign-in page |
+| Motion | Respects "reduce motion" | Accessibility | Code only |
+| Tokens | `--sd-*` tokens from Design Revision 02: brand primitives, the five status pairs (Review/Ready/Due/Blocked/Design, light and dark), spacing 4–32, radii 8/12, type scale, target sizes | Base for the next steps below; existing per-person themes and studio branding still control surfaces | Defined; used by the new rules |
+
+Signed-in check (28 Nov): CSS and keyboard layer injected into a live signed-in tab (preview only, nothing saved) on Dashboard, Storage, a project's Edit tab and the phone dashboard at 375 px. No buttons overflow and nothing scrolls sideways on the phone. The 40 px touch-target rule only applies on real touch screens and wasn't exercised.
+
+Sources: `tools/enhance.css`, `tools/enhance.js`, `tools/apply_enhancements.py`.
+
+## Not done yet (recommended next)
+1. **Fix the saved brand setting at the source.** In Settings → Branding, re-save the UI font so it's stored as a name. The patch covers it either way.
+2. **Slow down the background resync safely.** It re-downloads ~20 whole tables every 55 s (211 requests in 9 min). Realtime already pushes changes, but the Nov 18 schema only publishes 14 tables (not `dms`, `evals`, `rooms`, `bookings`…). Add those to `supabase_realtime`, then resync every 5 min while realtime is connected.
+3. **Incremental sync.** Replace the full `select=*` resync with `updated_at > lastSync` queries (needs an `updated_at` column + trigger per table).
+4. **Split the 1.2 MB inline script.** Load owner-only modules (Cashflow, publish figures, finance) after sign-in by role; the admin panel markup currently ships to the sign-in page.
+5. **Move status chips onto `--sd-status-*`** and replace the 224 hard-coded hex colours screen by screen.
+6. **Phone navigation** (audit p.7): Today · Projects · Inbox · More.
+7. **Storage screen** showed "Some of that wasn't saved — your account can't change it" just from opening it: a background write is being tried and denied.
+8. **Password reset by email** (Supabase built-in), so clients aren't locked out until the owner steps in.

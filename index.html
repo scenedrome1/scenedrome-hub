@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link id="brandFonts" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#03100c;--panel:rgba(8,28,23,.88);--panel2:#0d2a23;--field:#06180f;--line:#173c33;--line2:#24524a;--text:#eef3ef;--muted:#9fb9b0;--faint:#5f7f75;
+:root{--bg:#03100c;--panel:rgba(8,28,23,.88);--panel2:#0d2a23;--field:#06180f;--line:#173c33;--line2:#24524a;--text:#eef3ef;--muted:#9fb9b0;--faint:#7d9b91;
 --gold:#d6a03d;--gold2:#f0c46a;--grad:linear-gradient(90deg,#f0c46a,#d6a03d 60%,#a8741f);--ok:#5fd3a8;--bad:#ef7d6c;--warn:#f0c46a;--info:#6cc3e0;--lilac:#b9a6e8;
 --bgimg:url("assets/bg.jpg");--markimg:url("assets/s.png");--display:"Montserrat","Helvetica Neue",Arial,sans-serif;--body:"Poppins","Helvetica Neue",Arial,sans-serif;--r:14px}
 *{box-sizing:border-box}
@@ -1126,7 +1126,7 @@ function loginHTML(){const chips=S.users.map(u=>`<a class="demo-chip" data-act="
 const hl=String(B().headline||'').split('\n');const hlH=hl.map((l,i)=>i===hl.length-1&&hl.length>1?`<em>${esc(l)}</em>`:esc(l)).join('<br>');
 return`<div class="login"><div class="login-art"><img class="logo" src="${esc(B().logo)}" alt="${esc(B().studio)}"><div><div class="eyebrow" style="margin-bottom:14px">${esc(B().studio.split(' ')[0])} ${esc(B().hubName)} · ${esc(B().domain)}</div><div class="big">${hlH}</div><p>${esc(B().tagline)}</p></div><div class="eyebrow">${esc(B().footer)}</div></div>
 <div class="login-side"><form class="login-card" data-form="login"><div><h1>${esc(B().welcome)}</h1><p class="muted" style="margin:6px 0 0">${esc(B().signinHelp)}</p></div>${bootMsg?`<div class="chip bad" style="white-space:normal;padding:8px 12px">${esc(bootMsg)}</div>`:''}
-<label>Email or username<input name="email" type="text" autocomplete="username" placeholder="name@company.com or username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+<label>Email or username<input name="email" type="text" autocomplete="username" placeholder="name@company.com or username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></label>
 <button class="btn pri wide" type="submit">Sign in</button><p class="tiny faint" style="margin:0">Forgot your password? The studio owner resets it from Users & access.</p>
 ${LIVE?'':`<div class="demo-box"><div class="eyebrow">Draft · tap a demo account</div><div class="tiny faint">Demo password for every account: scene123</div><div class="demo-chips">${chips}</div><div class="row" style="margin-top:12px"><a class="btn sm ghost" data-act="resetDemo">Reset demo data</a></div></div>`}</form></div></div>`}
 function navItems(){const u=me();const N=[];const g=(h)=>N.push(['__',h]);
@@ -3232,7 +3232,7 @@ let segTheme=()=>`<div class="seg" role="radiogroup" aria-label="Appearance">${T
 /* the person's own choice follows them to every device */
 const _rd31=render;render=function(){const u=me();if(u&&u.theme&&u.theme!==document.documentElement.dataset.theme)themeApply(u.theme,false);_rd31()};
 /* studio branding keeps the gold, fonts, logo and mark; surfaces come from each person's appearance */
-applyBrand=function(b){b=b||BRAND;const r=document.documentElement.style;['--bg','--panel','--panel2','--field','--line','--line2','--text','--muted','--faint','--gold2'].forEach(k=>r.removeProperty(k));
+applyBrand=function(b){b=b||BRAND;const sdFam=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.name||v.family||v.label||''):'');b=Object.assign({},b,{display:sdFam(b.display)||'Montserrat',body:sdFam(b.body)||'Poppins',ui:sdFam(b.ui)});const r=document.documentElement.style;['--bg','--panel','--panel2','--field','--line','--line2','--text','--muted','--faint','--gold2'].forEach(k=>r.removeProperty(k));
  r.setProperty('--gold',b.gold||'#DE9D1A');r.setProperty('--grad',b.gold||'#DE9D1A');
  const upl=b.fonts||[];const own=new Set(upl.map(f=>f.name));
  let ff=document.getElementById('brandFace');if(!ff){ff=document.createElement('style');ff.id='brandFace';document.head.appendChild(ff)}
@@ -7178,6 +7178,186 @@ window.__ukObs.observe(document.body,{childList:true,subtree:true,characterData:
 run();
 })();
 
+
+</script>
+<style id="sd-enhance-v1">
+/* ==========================================================================
+   SCENEDROME Hub · enhancement layer v1 (28 Nov 2026)
+   Tokens follow SCENEDROME_Hub_Design_Revision_02 (production tokens) and
+   Brand Guidelines v0.1. Primitive → semantic → component.
+   Existing --bg/--panel/--text/--gold vars stay the source for surfaces, so
+   per-person appearance themes and studio branding keep working.
+   ========================================================================== */
+:root{
+  /* primitives · brand */
+  --sd-arena:#00120E; --sd-forest:#0A231D; --sd-carbon:#080C0B; --sd-signal:#07392F;
+  --sd-ivory:#F2F0E9; --sd-gold-500:#DE9D1A; --sd-gold-300:#F0C46A; --sd-gold-900:#1A1204;
+  /* primitives · functional (Rev 02: light surface / text · dark surface / text) */
+  --sd-review-l:#DCEAF7; --sd-review-lt:#1F4C70; --sd-review-d:#193E51; --sd-review-dt:#B9E3FF;
+  --sd-ready-l:#D8EDDE;  --sd-ready-lt:#20573A;  --sd-ready-d:#234834;  --sd-ready-dt:#C0EACE;
+  --sd-due-l:#F8E6B8;    --sd-due-lt:#63460F;    --sd-due-d:#4E3C19;    --sd-due-dt:#F9DEA3;
+  --sd-block-l:#F7DCD6;  --sd-block-lt:#783C34;  --sd-block-d:#51322D;  --sd-block-dt:#F6CBC2;
+  --sd-design-l:#E9E2F7; --sd-design-lt:#57407A; --sd-design-d:#3D3251; --sd-design-dt:#DED0F6;
+
+  /* semantic */
+  --sd-accent:var(--gold,var(--sd-gold-500));
+  --sd-on-accent:var(--sd-gold-900);
+  --sd-focus:var(--sd-gold-300);
+  --sd-status-review-bg:var(--sd-review-d);  --sd-status-review-fg:var(--sd-review-dt);
+  --sd-status-ready-bg:var(--sd-ready-d);    --sd-status-ready-fg:var(--sd-ready-dt);
+  --sd-status-due-bg:var(--sd-due-d);        --sd-status-due-fg:var(--sd-due-dt);
+  --sd-status-blocked-bg:var(--sd-block-d);  --sd-status-blocked-fg:var(--sd-block-dt);
+  --sd-status-design-bg:var(--sd-design-d);  --sd-status-design-fg:var(--sd-design-dt);
+
+  /* scale · Rev 02 spacing: 8 related, 16 groups, 24–32 sections; cards 12, controls 8 */
+  --sd-space-1:4px; --sd-space-2:8px; --sd-space-3:12px; --sd-space-4:16px; --sd-space-6:24px; --sd-space-8:32px;
+  --sd-radius-control:8px; --sd-radius-card:12px; --sd-radius-pill:999px;
+  --sd-fs-meta:11px; --sd-fs-sm:12px; --sd-fs-base:14px; --sd-fs-md:15px; --sd-fs-lg:17px; --sd-fs-xl:20px; --sd-fs-2xl:28px;
+  --sd-target-min:32px; --sd-target-touch:44px;
+  --sd-ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme=light]{
+  --sd-status-review-bg:var(--sd-review-l);  --sd-status-review-fg:var(--sd-review-lt);
+  --sd-status-ready-bg:var(--sd-ready-l);    --sd-status-ready-fg:var(--sd-ready-lt);
+  --sd-status-due-bg:var(--sd-due-l);        --sd-status-due-fg:var(--sd-due-lt);
+  --sd-status-blocked-bg:var(--sd-block-l);  --sd-status-blocked-fg:var(--sd-block-lt);
+  --sd-status-design-bg:var(--sd-design-l);  --sd-status-design-fg:var(--sd-design-lt);
+  --sd-focus:#8a5a00;
+}
+
+/* ---------- accessibility: visible keyboard focus everywhere ---------- */
+:where(a,button,input,select,textarea,[tabindex],[data-act]):focus-visible{
+  outline:2px solid var(--sd-focus)!important;outline-offset:2px!important;border-radius:var(--sd-radius-control)
+}
+:where(a,button,[data-act]):focus:not(:focus-visible){outline:none}
+
+/* ---------- accessibility: honour reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ---------- typography floor: section labels were 10–10.5px ---------- */
+.eyebrow{font-size:var(--sd-fs-meta)!important}
+
+/* ---------- controls: consistent hit areas ---------- */
+.btn{min-height:var(--sd-target-min);border-radius:var(--sd-radius-control)}
+.btn.sm{min-height:30px}
+.seg a{display:inline-flex;align-items:center;min-height:28px}
+@media (pointer:coarse){
+  .btn,.btn.sm,.iconbtn,.seg a,.tabs a{min-height:40px}
+  .iconbtn{min-width:40px}
+}
+
+/* ---------- sidebar logo: give “HUB” room under the STUDIOS lettering ---------- */
+.side .brand .sub{margin-top:12px!important;letter-spacing:.32em;opacity:.85}
+
+/* ---------- dashboard ---------- */
+/* Team / Mine switch was stretching to fill the card (108 px tall gold block) */
+.dbc>.seg.tkseg{flex:0 0 auto;align-self:flex-start;margin:12px 12px 4px;display:inline-flex;align-items:center;width:auto}
+.dbc>.seg.tkseg>a{flex:0 0 auto;height:auto}
+/* calmer card headers: same hue identity, 28% deeper so white labels read at AA
+   and the page keeps the brand balance (gold = accent, not one of six colours) */
+.dbh{box-shadow:inset 0 0 0 999px rgba(3,10,8,.28);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.dbh .cnt{background:rgba(0,0,0,.35)}
+.dbrow{border-radius:var(--sd-radius-control);transition:background .15s var(--sd-ease)}
+.dbrow:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+
+/* ---------- cards & empty states ---------- */
+.card{border-radius:var(--sd-radius-card)}
+.dbe,.empty{color:var(--muted)}
+
+/* ---------- sign-in screen ---------- */
+html body .login-card .btn.pri[type]{background:linear-gradient(180deg,var(--sd-gold-300),var(--sd-accent))!important;color:var(--sd-on-accent)!important;border:0!important;min-height:var(--sd-target-touch);font-weight:700;font-size:var(--sd-fs-base)}
+html body .login-card .btn.pri[type]:hover{filter:brightness(1.06)}
+.login-card .btn.pri[aria-busy=true]{opacity:.75;pointer-events:none}
+.login-card input{min-height:var(--sd-target-touch)}
+.sd-pw{position:relative;display:block}
+.sd-pw input{width:100%;padding-right:72px!important}
+.sd-pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:600 12px/1 var(--body);cursor:pointer;letter-spacing:.02em}
+.sd-pw-toggle:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.sd-caps{display:none;margin-top:6px;font-size:var(--sd-fs-sm);color:var(--sd-due-dt)}
+.sd-caps.on{display:block}
+.login-card a,.login-card p a{display:inline-block;padding:6px 0}
+@media (max-width:760px){
+  /* phone: logo + one-line promise, form above the fold */
+  .login-art{padding:28px 22px 18px!important;min-height:0!important;gap:14px!important}
+  .login-art .logo{max-width:220px;height:auto;margin-bottom:10px}
+  .login-art .eyebrow{display:none}
+  .login-art .big{font-size:26px!important;line-height:1.1!important}
+  .login-art p{font-size:13px;margin-top:8px}
+  .login-side{padding:8px 18px 32px!important}
+}
+
+</style>
+<script id="sd-enhance-js">
+/* SCENEDROME Hub · enhancement layer v1 (28 Nov 2026)
+   1. Keyboard: the hub uses <a data-act> without href for most controls, so Tab
+      skipped them (53 on the dashboard alone). Make them focusable and let
+      Enter / Space activate them like a native button or link.
+   2. Sign-in: show/hide password, Caps Lock hint, busy state on submit. */
+(function(){
+  'use strict';
+  var SEL='a:not([href]):not([tabindex]),[data-act]:not(a):not(button):not(input):not(select):not(textarea):not(form):not(label):not(option):not([tabindex])';
+  // wrappers and backdrops: not real controls (stop = click guard, closeModalBg = dialog backdrop)
+  var SKIP='[data-act=stop],[data-act=closeModalBg],[data-act=openDMClose]';
+  function fixFocus(root){
+    var list=(root||document).querySelectorAll?(root||document).querySelectorAll(SEL):[];
+    for(var i=0;i<list.length;i++){
+      var el=list[i];
+      if(el.matches(SKIP)||el.closest('[hidden],[aria-hidden=true]'))continue;
+      el.setAttribute('tabindex','0');
+      if(!el.hasAttribute('role'))el.setAttribute('role',el.closest('nav,.nav,.bnav,.tabs')?'link':'button');
+    }
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var el=e.target;
+    if(!el||!el.getAttribute)return;
+    var role=el.getAttribute('role');
+    if(el.tagName==='A'&&el.hasAttribute('href'))return;
+    if(role!=='button'&&role!=='link')return;
+    if(e.key===' '&&role!=='button')return;
+    e.preventDefault();el.click();
+  },true);
+
+  function enhanceLogin(){
+    var form=document.querySelector('form[data-form="login"]');
+    if(!form||form.dataset.sdEnh)return;
+    form.dataset.sdEnh='1';
+    var pw=form.querySelector('input[name="password"]');
+    if(pw&&!pw.closest('.sd-pw')){
+      var wrap=document.createElement('span');wrap.className='sd-pw';
+      pw.parentNode.insertBefore(wrap,pw);wrap.appendChild(pw);
+      var t=document.createElement('button');t.type='button';t.className='sd-pw-toggle';
+      t.textContent='Show';t.setAttribute('aria-label','Show password');t.setAttribute('aria-pressed','false');
+      t.addEventListener('click',function(){
+        var show=pw.type==='password';pw.type=show?'text':'password';
+        t.textContent=show?'Hide':'Show';t.setAttribute('aria-label',show?'Hide password':'Show password');
+        t.setAttribute('aria-pressed',String(show));pw.focus();
+      });
+      wrap.appendChild(t);
+      var caps=document.createElement('div');caps.className='sd-caps';caps.id='sdCaps';caps.setAttribute('role','status');
+      caps.textContent='Caps Lock is on';wrap.parentNode.insertBefore(caps,wrap.nextSibling);
+      pw.setAttribute('aria-describedby','sdCaps');
+      var capsCheck=function(ev){if(ev.getModifierState)caps.classList.toggle('on',ev.getModifierState('CapsLock'))};
+      pw.addEventListener('keydown',capsCheck);pw.addEventListener('keyup',capsCheck);
+      pw.addEventListener('blur',function(){caps.classList.remove('on')});
+    }
+    form.addEventListener('submit',function(){
+      var b=form.querySelector('button[type="submit"]');if(!b)return;
+      var label=b.textContent;b.setAttribute('aria-busy','true');b.textContent='Signing in…';
+      var reset=function(){if(b.isConnected&&b.hasAttribute('aria-busy')){b.removeAttribute('aria-busy');b.textContent=label}};
+      setTimeout(reset,8000);form.addEventListener('input',reset,{once:true});
+    });
+  }
+
+  var queued=false;
+  function pass(){queued=false;fixFocus(document);enhanceLogin();}
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(pass);}}
+  // the hub's morph renderer copies attributes from fresh HTML, which drops tabindex/role: watch for that too
+  new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['tabindex','role']});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pass);else pass();
+})();
 
 </script>
 </body>
