@@ -1,0 +1,30 @@
+/* SCENEDROME Hub · background option B "Arena green" (28 Nov 2026)
+   Brand guide: green and carbon as dominant fields, gold as accent.
+   Dark theme only; light theme is untouched. */
+html[data-theme=dark]{
+  --bg:#00120E!important;
+  --panel:#0A231D!important;
+  --panel2:#0F2C25!important;
+  --field:#061A15!important;
+  --line:#17463A!important;
+  --line2:#225548!important;
+}
+html[data-theme=dark] body{
+  background:
+    radial-gradient(110% 70% at 88% -8%,rgba(16,70,54,.85) 0%,rgba(7,40,31,.55) 38%,rgba(0,18,14,0) 72%) fixed,
+    #00120E!important;
+}
+html[data-theme=dark] body .side{
+  background:#00120E!important;
+  border-right:1px solid rgba(222,157,26,.18)!important;
+  backdrop-filter:none!important;
+}
+html[data-theme=dark] body .card{background-color:var(--panel)}
+html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
+@media (max-width:860px){
+  html[data-theme=dark] body .side{border-right:0!important;border-top:1px solid rgba(222,157,26,.22)!important}
+}
+/* sign-in screen follows the same look (no texture) */
+.login{background:#00120E}
+.login-art{background:radial-gradient(110% 80% at 85% 0%,rgba(16,70,54,.9) 0%,rgba(7,40,31,.6) 40%,rgba(0,18,14,0) 75%),#00120E!important}
+.login-side{background:rgba(10,35,29,.55);border-left:1px solid rgba(222,157,26,.14)}
