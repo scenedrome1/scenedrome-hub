@@ -4188,12 +4188,12 @@ const _vclOrg=VIEWS.clients;VIEWS.clients=()=>{const h=_vclOrg();if(!h||/This pa
 /* ... */
 
 /* deal & money: only client people ticked for it see quotation and payments — an artist on the project doesn't */
-const dealOn=(p,u)=>!!p&&!!u&&(u.deal===true||(u.deal==null&&p.client===u.id));
+const dealOn=(p,u)=>{if(!p||!u)return false;if(p.dealAcc&&Object.prototype.hasOwnProperty.call(p.dealAcc,u.id))return !!p.dealAcc[u.id];return u.deal===true||(u.deal==null&&p.client===u.id)};
 const canSetDeal=()=>{const v=me();return!!v&&(isOwner()||v.role==='manager'||can('clients.manage')||can('admin.users'))};
 const dealBox=(on,note)=>canSetDeal()?`<label class="full jp dealbox"><input type="checkbox" name="deal" ${on?'checked':''}><span><b>Deal & money</b><i>${esc(note||'Sees quotation and payments on every project they’re on. Leave off for artists and creative people.')}</i></span></label>`:'';
 const _fs64=finSees;finSees=function(p,u){u=u||me();if(u&&u.role==='client')return!!p&&(p.client===u.id||!!ccOf(p,u.id))&&dealOn(p,u);return _fs64(p,u)};
 /* someone ticked for money needs at least the project itself */
-const _crl64=crewList;crewList=function(p){return _crl64(p).map(x=>{if(x.k!=='client'||x.access!=='credit')return x;const u=U(x.id);return u&&u.deal?Object.assign({},x,{access:'report'}):x})};
+const _crl64=crewList;crewList=function(p){return _crl64(p).map(x=>{if(x.k!=='client'||x.access!=='credit')return x;const u=U(x.id);return u&&dealOn(p,u)?Object.assign({},x,{access:'report'}):x})};
 /* the Quotation card on a client's Overview follows the tick */
 const _ov64=TABS.overview;TABS.overview=p=>{let h=_ov64(p);const u=me();if(!u||u.role!=='client')return h;const t=document.createElement('template');t.innerHTML=h;
  const q=[...t.content.querySelectorAll('.card>h3')].find(x=>x.textContent.trim()==='Quotation');
@@ -8493,7 +8493,7 @@ document.addEventListener('click',function(e){
 const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
 ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const isCl=isMain||!!c;const r=pRole(p,id);
  const ttl=isMain?'Main contact':isCl?((c&&c.title)||x.title||''):teamTitle(x);
- const dealChk=x.deal===true||(x.deal==null&&isMain);
+ const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
  const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
  modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
@@ -8503,9 +8503,9 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
   ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
   ${(()=>{const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);return (e||(!isCl&&id!==p.producer&&id!==p.client))?`<label class="full">Hub access on this project<select name="hubacc" style="width:100%">${Object.entries(CR_ACC).map(([k,v])=>`<option value="${k}" ${((e&&e.access)||'credit')===k?'selected':''}>${esc(v[0])} — ${esc(v[1])}</option>`).join('')}</select></label>`:''})()}
   ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
-  <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
+  <div class="full tiny faint">These settings apply to this project only — nothing changes elsewhere in the Hub.</div><div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
- x.deal=fd.has('dealpick');
+ p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
  if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
  p.clientCrew=p.clientCrew||[];
  if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
@@ -8538,6 +8538,13 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
  return t.innerHTML}}
+
+/* project cards: your sample — poster on top (type tag, episodes done/total, title + company over it), due date, lock, menu */
+pcardHTML=function(p){const cl=U(p.client);const hue=[...(p.name||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%360;const T=TYPES[p.type]||{label:'Project'};
+ const eps=(T.episodic&&p.episodes&&p.episodes.length)?`<i class="epb">${p.episodes.filter(epDone).length}/${p.episodes.length}</i>`:'';
+ const nx=pNext(p);const dt=(p.status||'active')==='active'||p.status==='pitching'?(p.due?'Due '+new Date(p.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}):pDue(p)[0]):pDue(p)[0];
+ return`<a class="pcard2 pcs" data-act="openProject" data-arg="${p.id}"><div class="art" style="${p.poster?`background-image:url('${esc(p.poster)}')`:`background:linear-gradient(135deg,hsl(${hue} 32% 22%),#0A231D)`}">${p.poster?'':`<span class="ini">${esc((p.name||'?').slice(0,2).toUpperCase())}</span>`}<i class="typeb">${esc(T.label)}</i>${eps}<div class="tt"><h3>${esc(p.name)}</h3><div class="pco"${(p.prodCo||cl)?'':' data-internal="1"'}>${esc(prodName(p))}</div></div></div>
+ <div class="pf"><b>${esc(dt)}</b>${p.private?`<i class="plock" title="Private project">${ic('lock',15)}</i>`:''}<span class="ukdots cf" role="button" tabindex="0" aria-label="Project actions" title="Actions">⋯</span></div></a>`};
 </script>
 <style id="sd-details">
 /* ===== Project Details: shorter, tag based ===== */
@@ -8774,6 +8781,30 @@ html body .row.pbar>.psearch{order:1!important;flex:0 0 220px!important}
 
 /* phones: no profile pictures in the Team / Crew lists */
 @media (max-width:760px){html body .content .ovteam .tmrow .av{display:none!important}}
+
+/* project card = sample: tall poster, text over it */
+html body .pcard2.pcs.pcs .art{height:auto;aspect-ratio:6/5;margin:0;border-radius:0;display:block;overflow:hidden}
+html body .pcard2.pcs .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28) 0,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 48%,rgba(0,0,0,.82) 100%);pointer-events:none}
+html body .pcard2.pcs .art .ini{position:absolute;left:0;right:0;top:34%;text-align:center;font:600 34px var(--display);color:rgba(255,255,255,.55)}
+html body .pcard2.pcs .typeb{position:absolute;top:10px;left:10px;z-index:2;font:600 10.5px var(--body);background:rgba(8,20,16,.72);color:#fff;padding:3px 9px;border-radius:99px;white-space:nowrap;text-transform:none}
+html body .pcard2.pcs .epb{position:absolute;top:10px;right:10px;z-index:2;font:600 10.5px var(--body);font-style:normal;background:rgba(8,20,16,.72);color:#4fd1a1;padding:3px 9px;border-radius:99px}
+html body .pcard2.pcs .tt{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:2px}
+html body .pcard2.pcs .tt h3{font-size:24px!important;line-height:1.12;font-weight:700!important;color:#fff;margin:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html body .pcard2.pcs .tt .pco{font-size:13px;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .pcard2.pcs .pf{display:flex;align-items:center;gap:8px;margin:0 12px;padding:10px 0 11px;border-top:0;font-size:13px}
+html body .pcard2.pcs .pf b{font-weight:500}
+html body .pcard2.pcs .pf .plock{margin-left:auto;color:var(--gold,#d6a03d);display:inline-flex;font-style:normal}
+html body .pcard2.pcs .pf .plock+.ukdots{margin-left:0!important}
+@media (max-width:760px){
+  html body .pcard2.pcs .typeb,html body .pcard2.pcs .epb{top:7px;font-size:9px;padding:2px 7px}
+  html body .pcard2.pcs .typeb{left:7px}html body .pcard2.pcs .epb{right:7px}
+  html body .pcard2.pcs .tt{left:9px;right:9px;bottom:7px}
+  html body .pcard2.pcs .tt h3{font-size:16px!important}
+  html body .pcard2.pcs .tt .pco{font-size:10.5px}
+  html body .pcard2.pcs .pf{font-size:11px;margin:0 9px;padding:7px 0 8px}
+  html body .pcard2.pcs .pf .ukdots.cf{width:26px!important;height:26px!important}
+  html body .pcard2.pcs .art .ini{font-size:26px}
+}
 </style>
 </body>
 </html>
