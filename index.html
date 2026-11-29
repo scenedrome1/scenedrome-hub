@@ -7026,28 +7026,33 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
 
 }catch(e){console.error('[hub] project layer',e)}
 try{
-/* ===== scene / segment notes: one bullet list per scene, the same at every stage ===== */
+/* ===== scene / segment notes: one list per scene; each note says where it shows (General = every stage) ===== */
 const scKey=(e,s)=>String(s.id||('s'+e.n+'_'+s.n));
-const scList=(p,e,s)=>{const rp=P(p.id)||p;const m=rp.scNotes&&rp.scNotes[scKey(e,s)];return m?m:(s.note?[{id:'n0',t:s.note}]:[])};
+const scAll=(p,e,s)=>{const rp=P(p.id)||p;const m=rp.scNotes&&rp.scNotes[scKey(e,s)];return m?m:(s.note?[{id:'n0',t:s.note,to:'all'}]:[])};
+const scSee=(p,e,s,stage)=>scAll(p,e,s).filter(n=>V.scAll||!n.to||n.to==='all'||n.to===stage);
 const scCan=p=>canEditFlow(p)||canManage(p);
-const scBullets=(p,e,s,ce)=>{const k=scKey(e,s);return`<ul class="scn-list">${scList(p,e,s).map(n=>`<li>${ce?`<input class="scn-in" value="${esc(n.t)}" data-change="snEdit" data-arg="${p.id}|${k}|${n.id}" placeholder="Note…"><a class="scn-x" role="button" data-act="snDel" data-arg="${p.id}|${k}|${n.id}" title="Remove note">✕</a>`:esc(n.t)}</li>`).join('')}</ul>`};
-const scNotesHTML=(p,e,s,ce)=>{const k=scKey(e,s);const L=scList(p,e,s);if(!ce&&!L.length)return'';
- return`<div class="full scfull scnotes"><div class="row" style="gap:8px;align-items:center"><div class="eyebrow grow">${esc(TYPES[p.type].unit)} notes</div>${ce?`<a class="scn-plus" role="button" data-act="snAdd" data-arg="${p.id}|${k}" title="Add a note">${ic('plus',15)}</a>`:''}</div>${scBullets(p,e,s,ce)}</div>`};
-const scGet=(pid,k)=>{const p=P(pid);if(!p)return null;p.scNotes=p.scNotes||{};if(!p.scNotes[k]){let seed=null;(p.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(scKey(e,s)===k)seed=s}));p.scNotes[k]=seed&&seed.note?[{id:'n0',t:seed.note}]:[]}return p};
+const scOpts=(p,cur)=>{const on=pSvc(p);const L=SVCS.filter(([k])=>on.includes(k)||k===cur).map(([k,l])=>[k,l]);return[['all','General'],...L]};
+const scLbl=(p,to)=>{const o=scOpts(p,to).find(x=>x[0]===(to||'all'));return o?o[1]:to};
+const scBullets=(p,e,s,ce,stage)=>{const k=scKey(e,s);return`<ul class="scn-list">${scSee(p,e,s,stage).map(n=>`<li>${ce?`<input class="scn-in" value="${esc(n.t)}" data-change="snEdit" data-arg="${p.id}|${k}|${n.id}" placeholder="Note…"><select class="scn-to" data-change="snTo" data-arg="${p.id}|${k}|${n.id}" aria-label="Where this note shows">${scOpts(p,n.to).map(([v,l])=>`<option value="${v}" ${(n.to||'all')===v?'selected':''}>${esc(l)}</option>`).join('')}</select><a class="scn-x" role="button" data-act="snDel" data-arg="${p.id}|${k}|${n.id}" title="Remove note">✕</a>`:`<span>${esc(n.t)}</span> <span class="chip scn-chip">${esc(scLbl(p,n.to))}</span>`}</li>`).join('')}</ul>`};
+const scNotesHTML=(p,e,s,ce,stage)=>{const k=scKey(e,s);const L=scSee(p,e,s,stage);const hid=scAll(p,e,s).length-L.length;if(!ce&&!L.length)return'';
+ return`<div class="full scfull scnotes"><div class="row" style="gap:8px;align-items:center"><div class="eyebrow grow">${esc(TYPES[p.type].unit)} notes</div><a class="scn-all" role="button" data-act="snAllTog">${V.scAll?'This stage only':(hid>0?`+${hid} for other stages`:'All stages')}</a>${ce?`<a class="scn-plus" role="button" data-act="snAdd" data-arg="${p.id}|${k}|${stage}" title="Add a note">${ic('plus',15)}</a>`:''}</div>${scBullets(p,e,s,ce,stage)}</div>`};
+const scGet=(pid,k)=>{const p=P(pid);if(!p)return null;p.scNotes=p.scNotes||{};if(!p.scNotes[k]){let seed=null;(p.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(scKey(e,s)===k)seed=s}));p.scNotes[k]=seed&&seed.note?[{id:'n0',t:seed.note,to:'all'}]:[]}return p};
 const scFocus=(pid,k)=>setTimeout(()=>{const l=[...document.querySelectorAll('.scn-in')].filter(x=>(x.getAttribute('data-arg')||'').startsWith(pid+'|'+k+'|'));const i=l[l.length-1];if(i)i.focus()},80);
-ACT.snAdd=a=>{const[pid,k]=a.split('|');const p=scGet(pid,k);if(!p||!scCan(p))return;p.scNotes[k].push({id:uid('nt'),t:''});save();render();scFocus(pid,k)};
+ACT.snAdd=a=>{const[pid,k,stage]=a.split('|');const p=scGet(pid,k);if(!p||!scCan(p))return;p.scNotes[k].push({id:uid('nt'),t:'',to:stage&&stage!=='undefined'?stage:'all'});save();render();scFocus(pid,k)};
+ACT.snAllTog=()=>{V.scAll=!V.scAll;render()};
 CHG.snEdit=(a,el)=>{const[pid,k,id]=a.split('|');const p=scGet(pid,k);const n=p&&p.scNotes[k].find(x=>x.id===id);if(!n||!scCan(p))return;n.t=el.value;save()};
+CHG.snTo=(a,el)=>{const[pid,k,id]=a.split('|');const p=scGet(pid,k);const n=p&&p.scNotes[k].find(x=>x.id===id);if(!n||!scCan(p))return;n.to=el.value||'all';save();render()};
 ACT.snDel=a=>{const[pid,k,id]=a.split('|');const p=scGet(pid,k);if(!p||!scCan(p))return;p.scNotes[k]=p.scNotes[k].filter(x=>x.id!==id);save();render()};
-CHG.snPick=(a,el)=>{const[pid,en]=a.split('|');const p=P(pid);const e=p&&(p.episodes||[]).find(x=>String(x.n)===en);const s=e&&(e.scenes||[]).find(x=>scKey(e,x)===el.value);if(!s||!scCan(p))return;const k=scKey(e,s);scGet(pid,k);if(!p.scNotes[k].length||true)p.scNotes[k].push({id:uid('nt'),t:''});save();render();scFocus(pid,k)};
-/* Footage + Edit: the scene detail */
-{const _sd=sceneDetail;sceneDetail=function(p,e,s,ce,mg){let h=_sd(p,e,s,ce,mg);const blk=scNotesHTML(p,e,s,ce);const re=/<label class="full">[^<]*notes<[\s\S]*?<\/label>/;if(re.test(h))return h.replace(re,()=>blk);return blk?h.replace('<div class="formgrid mini">',()=>'<div class="formgrid mini">'+blk):h}}
-{const _scR=scRow;scRow=function(p,e,s,ctx,d){const h=_scR(p,e,s,ctx,d);const blk=scNotesHTML(p,e,s,scCan(P(p.id)||p));const re=/<label class="scfull">(?:Scene|Segment) notes[\s\S]*?<\/label>/;return re.test(h)?h.replace(re,()=>blk):h}}
-{const _sr=sceneRow;sceneRow=function(p,e,s,ce,mg){let h=_sr(p,e,s,ce,mg);const L=scList(p,e,s).map(n=>n.t).filter(Boolean);const re=/<div class="tiny faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px">[\s\S]*?<\/div>/;const line=L.length?`<div class="tiny faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px">${esc(L.map(t=>'• '+t).join('  '))}</div>`:'';return re.test(h)?h.replace(re,line):(line?h.replace(/(<td class="tiny">[\s\S]*?)(<\/td>)/,'$1'+line.replace(/\$/g,'$$$$')+'$2'):h)}}
-/* Grading / VFX / Sound: the episode card lists its scenes' notes */
-{const _db=dpBlock;dpBlock=function(p,e,k,canE,eIn){const h=_db(p,e,k,canE,eIn);if(!/class="ep-body"/.test(h))return h;const ce=canE&&scCan(P(p.id)||p);const sc=(e.scenes||[]);const withN=sc.filter(s=>scList(p,e,s).length);
+CHG.snPick=(a,el)=>{const[pid,en,stage]=a.split('|');const p=P(pid);const e=p&&(p.episodes||[]).find(x=>String(x.n)===en);const s=e&&(e.scenes||[]).find(x=>scKey(e,x)===el.value);if(!s||!scCan(p))return;const k=scKey(e,s);scGet(pid,k);p.scNotes[k].push({id:uid('nt'),t:'',to:stage||'all'});save();render();scFocus(pid,k)};
+/* Footage + Edit scene cards */
+{const _sd=sceneDetail;sceneDetail=function(p,e,s,ce,mg){let h=_sd(p,e,s,ce,mg);const blk=scNotesHTML(p,e,s,ce,V.dayCtx?'footage':'edit');const re=/<label class="full">[^<]*notes<[\s\S]*?<\/label>/;if(re.test(h))return h.replace(re,()=>blk);return blk?h.replace('<div class="formgrid mini">',()=>'<div class="formgrid mini">'+blk):h}}
+{const _sr=sceneRow;sceneRow=function(p,e,s,ce,mg){let h=_sr(p,e,s,ce,mg);const L=scSee(p,e,s,V.dayCtx?'footage':'edit').map(n=>n.t).filter(Boolean);const re=/<div class="tiny faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px">[\s\S]*?<\/div>/;const line=L.length?`<div class="tiny faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px">${esc(L.map(t=>'• '+t).join('  '))}</div>`:'';return re.test(h)?h.replace(re,()=>line):(line?h.replace(/(<td class="tiny">[\s\S]*?)(<\/td>)/,(m,x,y)=>x+line+y):h)}}
+{const _scR=scRow;scRow=function(p,e,s,ctx,d){const h=_scR(p,e,s,ctx,d);const blk=scNotesHTML(p,e,s,scCan(P(p.id)||p),ctx==='day'?'footage':'edit');const re=/<label class="scfull">(?:Scene|Segment) notes[\s\S]*?<\/label>/;return re.test(h)?h.replace(re,()=>blk):h}}
+/* Grading / VFX / Sound episode cards */
+{const _db=dpBlock;dpBlock=function(p,e,k,canE,eIn){const h=_db(p,e,k,canE,eIn);if(!/class="ep-body"/.test(h))return h;const ce=canE&&scCan(P(p.id)||p);const sc=(e.scenes||[]);const withN=sc.filter(s=>scSee(p,e,s,k).length);
   if(!withN.length&&!ce)return h;const u=TYPES[p.type].unit;
-  const pick=ce?`<select class="scn-pick" data-change="snPick" data-arg="${p.id}|${e.n}" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${sc.map(s=>`<option value="${esc(scKey(e,s))}">${esc(u)} ${esc(s.n)}</option>`).join('')}</select>`:'';
-  const blk=`<div class="card scnotes-card"><div class="eyebrow" style="margin-bottom:8px">${esc(u)} notes</div>${withN.length?withN.map(s=>`<div class="scn-sc"><b>${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(p,e,s,ce)}</div>`).join(''):'<div class="tiny faint">No notes yet.</div>'}${pick}</div>`;
+  const pick=ce?`<select class="scn-pick" data-change="snPick" data-arg="${p.id}|${e.n}|${k}" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${sc.map(s=>`<option value="${esc(scKey(e,s))}">${esc(u)} ${esc(s.n)}</option>`).join('')}</select>`:'';
+  const blk=`<div class="card scnotes-card"><div class="row" style="align-items:center"><div class="eyebrow grow">${esc(u)} notes</div><a class="scn-all" role="button" data-act="snAllTog">${V.scAll?'This stage only':'All stages'}</a></div>${withN.length?withN.map(s=>`<div class="scn-sc"><b>${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(p,e,s,ce,k)}</div>`).join(''):'<div class="tiny faint">No notes for this stage yet.</div>'}${pick}</div>`;
   return h.slice(0,-12)+blk+h.slice(-12)}}
 }catch(e){console.error('[hub] scene notes',e)}
 
@@ -8868,6 +8873,10 @@ html body .content .ovsum60 .bothk>.bdg{min-width:0;margin:0!important}
 .scn-x{cursor:pointer;color:var(--muted);font-size:12px;padding:2px 6px}.scn-x:hover{color:var(--text)}
 .scn-plus{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(145deg,#f0c46a,#d6a03d);color:#1a1205;cursor:pointer;flex:none}
 .scnotes-card{margin-top:10px}.scn-sc{margin:6px 0 10px}.scn-sc b{font-weight:600}.scn-pick{width:100%;margin-top:6px}
+
+.scn-to{width:auto!important;max-width:104px;font-size:11.5px!important;padding:3px 6px!important;flex:none}
+.scn-all{font-size:11.5px;color:var(--muted);cursor:pointer;text-decoration:underline;white-space:nowrap}
+.scn-chip{font-size:10.5px}
 </style>
 </body>
 </html>
