@@ -8975,6 +8975,9 @@ html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.
 html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.tiny>div:last-child a{color:var(--muted);text-decoration:none}
 @media (min-width:1100px){html body .content .card:has(>.list>.item[data-act=profile])>.list{grid-template-columns:1fr 1fr}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]:nth-child(2){border-top:0!important}}
 @media (max-width:760px){html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]{grid-template-columns:30px minmax(0,1fr)}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.chip{grid-column:2;justify-self:start;max-width:100%}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .av{width:30px!important;height:30px!important}}
+
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]:only-child{grid-column:1/-1}
+@media (min-width:1100px){html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]:only-child{grid-template-columns:34px minmax(0,1fr) auto}}
 </style>
 </body>
 </html>
