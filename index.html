@@ -8689,6 +8689,27 @@ html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 .tmlist .tm-cl{background:rgba(214,160,61,.11);box-shadow:inset 3px 0 0 var(--gold,#d6a03d)}
 .tmlist .tm-cr{background:rgba(255,255,255,.035)}
 .tmlist .tmgh{margin:10px 0 4px}
+
+/* project cards: smaller, clear type; nothing cut off with ellipsis */
+.pgrid .pcard2{min-width:0}
+.pgrid .pcard2 .art{height:104px}
+.pgrid .pcard2 .art span{font-size:24px}
+.pgrid .pcard2 .pb{padding:10px 12px 8px;gap:4px}
+.pgrid .pcard2 .pbtop{gap:8px;align-items:center;flex-wrap:wrap}
+.pgrid .pcard2 .pco,.pgrid .pcard2 .am{font-size:11.5px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
+.pgrid .pcard2 .pst,.pgrid .pcard2 .chip{font-size:10.5px;padding:2px 8px}
+.pgrid .pcard2 h3{font-size:14px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip;margin:2px 0 0;font-weight:600}
+.pgrid .pcard2 .pf{font-size:11.5px;padding:8px 12px 10px;margin:0 12px;gap:8px;flex-wrap:wrap}
+.pgrid .pcard2 .pf b{font-size:11.5px;white-space:normal;line-height:1.3}
+.pgrid .pcard2 .typeb,.pgrid .pcard2 .lockb{font-size:9.5px;padding:1px 7px}
+.pgrid .pcard2 .ukdots{font-size:14px;padding:0 4px}
+.pgrid .addtile b{font-size:13px}
+@media (max-width:760px){
+  html body .pgrid .pcard2 .art{height:86px}
+  html body .pgrid .pcard2 h3{font-size:13px}
+  html body .pgrid .pcard2 .pco,html body .pgrid .pcard2 .am{font-size:10.5px}
+  html body .pgrid .pcard2 .pf,html body .pgrid .pcard2 .pf b{font-size:10.5px}
+}
 </style>
 </body>
 </html>
