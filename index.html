@@ -3322,8 +3322,9 @@ VIEWS.projects=(()=>{const _old=VIEWS.projects;return()=>{const u=me();if(u.role
  const all=visibleProjects();const ps=all.filter(projInPer);const grp=st=>ps.filter(p=>(p.status||'active')===st);const G={active:grp('active').sort((a,b)=>(a.due||9e15)-(b.due||9e15)),onhold:grp('onhold'),pitching:grp('pitching'),done:grp('done').sort((a,b)=>(b.due||0)-(a.due||0)),cancelled:grp('cancelled').sort((a,b)=>(b.closedAt||b.due||0)-(a.closedAt||a.due||0))};
  const tab=V.ptab&&G[V.ptab]?V.ptab:'active';const q=(V.pq||'').trim().toLowerCase();let list=G[tab];if(q)list=list.filter(p=>(p.name+' '+((U(p.client)||{}).company||'')+' '+TYPES[p.type].label).toLowerCase().includes(q));
  const L={active:'Active',pitching:'Pitching',onhold:'On hold',done:'Delivered',cancelled:'Cancelled'};
- return`<div class="row wrap" style="gap:10px;margin-bottom:4px"><div class="ptabs grow">${Object.keys(L).map(k=>`<a class="${tab===k?'on':''}" data-act="ptab" data-arg="${k}">${L[k]} <span>${G[k].length}</span></a>`).join('')}</div><input class="psearch" placeholder="Search projects" value="${esc(V.pq||'')}" data-change="pq" style="width:220px">${perSel()}${can('proj.create')?`<a class="btn pri" data-act="newProject">${ic('plus',16)}New project</a>`:''}</div>
- <div class="pgrid" style="margin-top:16px">${list.map(p=>pcardHTML(p)).join('')||`<div class="card empty" style="grid-column:1/-1">${q?`No projects match “${esc(V.pq)}”. <a class="btn sm" data-act="pqClear">Clear search</a>`:`No ${L[tab].toLowerCase()} projects in ${perLabel()}`}</div>`}</div>
+ const addT=can('proj.create')?`<a class="pcard2 addtile" data-act="newProject" role="button" title="New project"><span class="plusb">${ic('plus',26)}</span><b>New project</b><i>Request a project</i></a>`:'';
+ return`<div class="row wrap pbar" style="gap:10px;margin-bottom:4px;align-items:center"><div class="ptabs grow">${Object.keys(L).map(k=>`<a class="${tab===k?'on':''}" data-act="ptab" data-arg="${k}">${L[k]} <span>${G[k].length}</span></a>`).join('')}</div><input class="psearch" placeholder="Search projects" value="${esc(V.pq||'')}" data-change="pq" style="width:220px">${perSel()}</div>
+ <div class="pgrid" style="margin-top:16px">${addT}${list.map(p=>pcardHTML(p)).join('')||`<div class="card empty" style="grid-column:1/-1">${q?`No projects match “${esc(V.pq)}”. <a class="btn sm" data-act="pqClear">Clear search</a>`:`No ${L[tab].toLowerCase()} projects in ${perLabel()}`}</div>`}</div>
  <div class="tiny faint" style="margin-top:10px">Showing ${list.length} of ${G[tab].length} ${L[tab].toLowerCase()} project${G[tab].length!==1?'s':''} · ${perLabel()}${ps.length<all.length?` · ${all.length-ps.length} outside this period`:''}</div>
  `}})();
 ACT.ptab=k=>{V.ptab=k;render()};CHG.pq=(a,el)=>{V.pq=el.value;render()};ACT.pqClear=()=>{V.pq='';render()};
@@ -8632,6 +8633,23 @@ html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 .mgrp.gbox .gbf{padding:6px 10px}
 .gchat .composer{padding:6px;gap:6px}
 .gchat .composer input{height:36px}
+
+/* projects page: toolbar aligned, add tile in the grid (2 per row on phones), overview badges in one line */
+.row.pbar{align-items:center!important}
+.row.pbar>.ptabs{align-self:center}
+.pgrid .addtile{align-items:center;justify-content:center;text-align:center;gap:6px;border:1.5px dashed var(--gold,#d6a03d);background:rgba(214,160,61,.06);min-height:206px;padding:14px;color:var(--text)}
+.pgrid .addtile .plusb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f0c46a,#d6a03d);color:#1a1205}
+.pgrid .addtile b{font-weight:600;font-size:14px}.pgrid .addtile i{font-style:normal;font-size:12px;color:var(--muted)}
+.ovsum60 .bothk{display:flex!important;flex-wrap:wrap;gap:12px;align-items:stretch}
+.ovsum60 .bothk>.card{flex:1 1 240px;margin:0!important;min-width:0}
+@media (max-width:760px){
+  html body .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body .pgrid .pcard2 h3{font-size:14px}
+  html body .pgrid .pcard2 .art{height:96px}
+  html body .pgrid .pcard2 .pf{font-size:12px}
+  html body .pgrid .addtile{min-height:0;aspect-ratio:auto}
+  html body .row.pbar{flex-wrap:wrap}
+}
 </style>
 </body>
 </html>
