@@ -3703,7 +3703,7 @@ VIEWS.group=()=>{const u=me();if(!inGroup(u))return'<div class="card empty">SCEN
   return`${dv}<div class="msg ${mine?'me':''}">${mine?'':av(a,30)}<div><div class="tiny faint">${mine?'':esc(first(a))+' · '}${new Date(m.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div><div class="bubble">${esc(m.text||'')}</div>${isOwner()?`<a class="msgdel" data-act="msgDel" data-arg="${m.id}" title="Delete this message">Delete</a>`:''}</div></div>`}).join('');
  return`<div class="card chat"><div class="row" style="padding:4px 4px 10px;border-bottom:1px solid var(--line)"><b style="font-weight:500">SCENEDROME Chat</b><span class="tiny faint">${mem.length} member${mem.length!==1?'s':''}</span><div class="stack right">${mem.slice(0,8).map(x=>av(x,26)).join('')}</div></div>
  <div class="chat-scroll">${body||'<div class="empty">Say hi to the team 👋</div>'}</div>
- <form data-form="groupSend"><div class="aud int">SCENEDROME Chat · in-house team${S.users.some(x=>x.groupChat&&inGroup(x)&&!inhouse(x))?' and invited freelancers':''} — clients can’t see this</div><div class="composer"><input name="text" placeholder="Message SCENEDROME Chat…" autocomplete="off" required><button class="btn pri" type="submit">${ic('send',16)}</button></div></form></div>`};
+ <form data-form="groupSend"><div class="aud int">SCENEDROME Chat · in-house team${S.users.some(x=>x.groupChat&&inGroup(x)&&!inhouse(x))?' and invited freelancers':''} — clients can’t see this</div><div class="composer"><input name="text" placeholder="Message" autocomplete="off" required><button class="btn pri" type="submit">${ic('send',16)}</button></div></form></div>`};
 FORM.groupSend=fd=>{const u=me();if(!inGroup(u))return;const t=String(fd.get('text')||'').trim();if(!t)return;S.msgs.push({id:uid('m'),project:GP,ch:GC,user:u.id,text:t,ts:Date.now(),att:[]});u.reads=u.reads||{};u.readsInit=u.readsInit||Date.now();u.reads[GP+'|'+GC]=Date.now();save();render();setTimeout(()=>{const c=document.querySelector('.chat-scroll');if(c)c.scrollTop=c.scrollHeight;const i=document.querySelector('form[data-form=groupSend] input[name=text]');if(i){i.value='';i.focus()}},30)};
 ACT.openGroup=()=>go('group');
 const _rd49=render;render=function(){_rd49();const u=me();if(u&&V.v==='group'&&inGroup(u)){u.readsInit=u.readsInit||Date.now();u.reads=u.reads||{};const last=groupMsgs().reduce((a,m)=>Math.max(a,m.ts||0),0);if((u.reads[GP+'|'+GC]||0)<last){u.reads[GP+'|'+GC]=last;save()}const c=document.querySelector('.chat-scroll');if(c&&!c.dataset.sc){c.dataset.sc=1;c.scrollTop=c.scrollHeight}}};
@@ -3750,7 +3750,7 @@ const _vg50=VIEWS.group;VIEWS.group=()=>{let h=_vg50();if(!inGroup(me()))return 
  const media=m=>(m.att||[]).map(f=>{const k=freg(Object.assign({},f,{project:null}));return f.kind==='video'?`<a class="cmedia vid" data-act="fview" data-arg="${k}" title="${esc(f.name)}">${f.thumb?`<img src="${f.thumb}" alt="">`:'<span class="vph"></span>'}<i>▶</i></a>`:f.kind==='image'?`<a class="cmedia" data-act="fview" data-arg="${k}"><img src="${f.thumb||f.data||''}" alt="${esc(f.name)}"></a>`:`<a class="file" data-act="fview" data-arg="${k}">${ic('doc',14)} ${esc(f.name)}</a>`}).join('');
  const ms=groupMsgs();let i=0;h=h.replace(/<div class="msg (me)?">([\s\S]*?)<div class="bubble">([\s\S]*?)<\/div><\/div><\/div>/g,(m0,me_,pre,txt)=>{const m=ms[i++];if(!m)return m0;
   const inner=m.sticker?`<div class="sticker">${esc(m.sticker)}</div>`:`${(m.att||[]).length?`<div class="cmedias">${media(m)}</div>`:''}${m.text?`<div class="bubble">${txt}</div>`:''}`;return`<div class="msg ${me_||''}">${pre}${inner}</div></div>`});
- return h.replace('<div class="composer"><input name="text" placeholder="Message SCENEDROME Chat…" autocomplete="off" required>',`${chatPanelHTML()}<div class="pend" id="pend"></div><div class="composer"><label class="iconbtn" title="Photos and videos (videos are compressed to fit 10 MB)">${ic('img',17)}<input type="file" hidden multiple accept="image/*,video/*" data-change="attachChat"></label><a class="iconbtn" data-act="chatPanel" data-arg="emoji" title="Emoji">😊</a><a class="iconbtn" data-act="chatPanel" data-arg="sticker" title="Stickers">${ic('star',16)}</a><input name="text" placeholder="Message SCENEDROME Chat…" autocomplete="off">`)};
+ return h.replace('<div class="composer"><input name="text" placeholder="Message" autocomplete="off" required>',`${chatPanelHTML()}<div class="pend" id="pend"></div><div class="composer"><label class="iconbtn" title="Photos and videos (videos are compressed to fit 10 MB)">${ic('img',17)}<input type="file" hidden multiple accept="image/*,video/*" data-change="attachChat"></label><a class="iconbtn" data-act="chatPanel" data-arg="emoji" title="Emoji">😊</a><a class="iconbtn" data-act="chatPanel" data-arg="sticker" title="Stickers">${ic('star',16)}</a><input name="text" placeholder="Message" autocomplete="off">`)};
 FORM.groupSend=fd=>{const u=me();if(!inGroup(u))return;const t=String(fd.get('text')||'').trim();if(!t&&!pending.length)return;
  S.msgs.push({id:uid('m'),project:GP,ch:GC,user:u.id,text:t,ts:Date.now(),att:pending.map(f=>({name:f.name,kind:f.kind,size:f.size,path:f.path,mime:f.mime,thumb:f.kind==='image'?(f.thumb||f.data):f.thumb,data:!LIVE?(f.data||undefined):undefined}))});pending=[];CHAT_PANEL='';
  u.reads=u.reads||{};u.readsInit=u.readsInit||Date.now();u.reads[GP+'|'+GC]=Date.now();save();render();setTimeout(()=>{const c=document.querySelector('.chat-scroll');if(c)c.scrollTop=c.scrollHeight;const i=document.querySelector('form[data-form=groupSend] input[name=text]');if(i){i.value='';i.focus()}},30)};
@@ -5312,7 +5312,7 @@ const _blN=bellListHTML;bellListHTML=function(u){const h=_blN(u);const t=documen
 const _vgC=VIEWS.group;VIEWS.group=function(){return _vgC().replace('<div class="card chat"','<div class="card chat gchat"')};
 const _vmC=VIEWS.messages;VIEWS.messages=function(){const h=_vmC();const u=me();if(!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const old=t.content.querySelector('.mgrp');if(!old)return h;const ms=groupMsgs();const n=groupUnread();const mem=S.users.filter(x=>inGroup(x));
  const prev=ms.slice(-3).map(m=>{const a=U(m.user)||{name:'?'};const mine=m.user===u.id;return`<div class="gpm ${mine?'me':''}">${mine?'':av(a,30)}<div><i>${mine?'You':esc(first(a))} · ${ago(m.ts)}</i><span>${esc(m.text||'')}</span></div></div>`}).join('')||'<div class="tiny faint" style="text-align:center;padding:10px">Say hi to the team 👋</div>';
- const card=`<div class="card mgrp gbox" data-act="openGroup"><div class="gbh">${ic('users',20)}<b>SCENEDROME Chat</b><span>${mem.length} members</span>${n?`<span class="nbadge" style="margin:0">${n} new</span>`:''}<div class="stack right">${mem.slice(0,6).map(x=>av(x,26)).join('')}</div></div><div class="gbb">${prev}</div><div class="gbf"><span>Message SCENEDROME Chat…</span><b>${ic('send',16)}</b></div></div>`;
+ const card=`<div class="card mgrp gbox" data-act="openGroup"><div class="gbh">${ic('users',20)}<b>SCENEDROME Chat</b><span>${mem.length} members</span>${n?`<span class="nbadge" style="margin:0">${n} new</span>`:''}<div class="stack right">${mem.slice(0,6).map(x=>av(x,26)).join('')}</div></div><div class="gbb">${prev}</div><div class="gbf"><span>Message</span><b>${ic('send',16)}</b></div></div>`;
  {const c=document.createElement('template');c.innerHTML=card;old.replaceWith(c.content)}return t.innerHTML};
 /* ---- safe edits: a project edit only changes what its form actually shows (P05) ---- */
 (function(){const MAP={genre:['genre'],format:['format'],brief:['brief'],client:['client'],private:['private'],producer:['producer'],start:['start'],due:['due'],poster:['poster'],director:['director_id','director_name'],showProducers:['show_id','show_name'],team:['crew'],roles:['crew'],partners:['partner'],outFormats:['fmt'],outCustom:['fmtx'],prodHouse:['prodHouse'],epDur:['dur'],duration:['dur'],type:['type']};
@@ -6601,7 +6601,7 @@ const qcBubbles=(ms,u)=>ms.slice(-40).map(m=>{const mine=m.user===u.id;const a=U
 function qcBody(u){
  if(QC.view==='pick'){const ps=dmPeople().filter(qcVis);return`<div class="qcl">${ps.map(x=>`<a class="qci" data-act="qcOpen" data-arg="dm|${x.id}">${av(x,30)}<span class="grow"><b>${esc(x.name)}</b><span class="tiny faint">${esc(x.company||x.title||'')}</span></span></a>`).join('')||'<div class="tiny faint" style="padding:18px">No one to message yet.</div>'}</div>`}
  if(QC.view==='dm'&&QC.who&&U(QC.who)){return`<div class="qcms" id="qcms">${qcBubbles(qcDmMsgs(QC.who),u)}</div><form class="qcf" data-form="qcDm" data-arg="${esc(QC.who)}" data-nolock="1"><input name="text" placeholder="Message ${esc(first(U(QC.who)))}…" autocomplete="off" maxlength="2000"><button class="qcsend" type="submit" aria-label="Send">${ic('send',16)}</button></form>`}
- if(QC.view==='group'&&inGroup(u)){return`<div class="qcms" id="qcms">${qcBubbles(groupMsgs(),u)}</div><form class="qcf" data-form="qcGroup" data-nolock="1"><input name="text" placeholder="Message SCENEDROME Chat…" autocomplete="off" maxlength="2000"><button class="qcsend" type="submit" aria-label="Send">${ic('send',16)}</button></form>`}
+ if(QC.view==='group'&&inGroup(u)){return`<div class="qcms" id="qcms">${qcBubbles(groupMsgs(),u)}</div><form class="qcf" data-form="qcGroup" data-nolock="1"><input name="text" placeholder="Message" autocomplete="off" maxlength="2000"><button class="qcsend" type="submit" aria-label="Send">${ic('send',16)}</button></form>`}
  const ds=dmsFor().filter(t=>qcVis(U(t.o)));const gl=groupMsgs().slice(-1)[0];
  const g=inGroup(u)?`<a class="qci" data-act="qcOpen" data-arg="group"><span class="qcav">${ic('users',16)}</span><span class="grow"><b>SCENEDROME Chat</b><span class="tiny faint qcpv">${gl?esc((gl.user===u.id?'You: ':'')+(gl.text||'📎 attachment')):'In-house team'}</span></span>${groupUnread()?`<span class="qcbd">${groupUnread()}</span>`:''}</a>`:'';
  return`<div class="qcl">${g}${ds.map(t=>{const o=U(t.o);return`<a class="qci" data-act="qcOpen" data-arg="dm|${o.id}">${av(o,30)}<span class="grow"><b>${esc(o.name)}</b><span class="tiny faint qcpv">${esc((t.last.user===u.id?'You: ':'')+(t.last.text||'📎 attachment'))}</span></span>${t.unread?`<span class="qcbd">${t.unread}</span>`:''}</a>`}).join('')}${!g&&!ds.length?'<div class="tiny faint" style="padding:22px;text-align:center">No conversations yet. Start one with the + button.</div>':''}</div>`}
@@ -8486,6 +8486,9 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('.chat-scroll .msg.sd-on').forEach(function(x){if(x!==m)x.classList.remove('sd-on');});
   if(m)m.classList.toggle('sd-on');
 });
+
+/* ===== Messages: SCENEDROME Chat sits at the top, compact ===== */
+{const _vmTop=VIEWS.messages;VIEWS.messages=function(){const h=_vmTop();const u=me();if(typeof h!=='string'||!u||!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const g=t.content.querySelector('.mgrp');if(!g)return h;const card=g.outerHTML;g.remove();return '<div class="mgtop">'+card+'</div>'+t.innerHTML}}
 </script>
 <style id="sd-details">
 /* ===== Project Details: shorter, tag based ===== */
@@ -8622,6 +8625,13 @@ html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 .stkpop{position:relative;background:var(--sc);border-radius:4px 18px 4px 18px;padding:10px 10px 6px;box-shadow:2px 3px 8px rgba(0,0,0,.25)}
 .stkpop textarea{width:100%;background:transparent;border:0;color:#2a2208;resize:vertical;font:inherit}
 .stkpop .x{position:absolute;top:4px;right:8px;color:#2a2208;cursor:pointer}
+/* compact SCENEDROME Chat: top of Messages and in the chat page */
+.mgtop{margin-bottom:12px}
+.mgrp.gbox{padding:10px 12px}
+.mgrp.gbox .gbb{max-height:96px;overflow:hidden}
+.mgrp.gbox .gbf{padding:6px 10px}
+.gchat .composer{padding:6px;gap:6px}
+.gchat .composer input{height:36px}
 </style>
 </body>
 </html>
