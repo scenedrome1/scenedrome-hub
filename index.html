@@ -8954,6 +8954,27 @@ html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.
 html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.tiny>div:last-child a{color:inherit}
 html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.chip{font-size:9.5px!important;padding:2px 8px!important;flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 @media (max-width:760px){html body .content .card:has(>.list>.item[data-act=profile])>.list{grid-template-columns:1fr}html body .content .card:has(>.list>.item[data-act=profile]){padding:10px 12px 4px!important}}
+
+/* clients page v3: company card + person rows */
+html body .content .card:has(>.list>.item[data-act=profile]){padding:12px 14px 6px!important;border-radius:14px;margin-bottom:10px!important}
+html body .content .card:has(>.list>.item[data-act=profile])>.row{padding:0 0 8px;margin:0!important;border-bottom:1px solid var(--line)}
+html body .content .card:has(>.list>.item[data-act=profile])>.list{display:grid;grid-template-columns:1fr;column-gap:22px}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]{display:grid!important;grid-template-columns:34px minmax(0,1fr) auto;align-items:start;gap:4px 12px;padding:10px 4px!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0;background:transparent!important;box-shadow:none!important}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]:first-child{border-top:0!important}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .av{width:34px!important;height:34px!important;font-size:12px!important;grid-row:1}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow{min-width:0;display:flex;flex-direction:column;gap:5px}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>div:first-child{font-size:14px;font-weight:600;line-height:1.2}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.chip{align-self:start;font-size:10.5px!important;padding:2px 9px!important;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.tiny{display:flex;flex-direction:column;gap:5px;font-size:11.5px;margin:0}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .row.wrap{gap:5px!important;margin:0!important;align-items:center}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .ptag61{font-size:10.5px!important;padding:2px 9px!important;line-height:1.3;border-radius:99px}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .iconbtn.sm{width:22px!important;height:22px!important;border:0!important;background:transparent!important;color:var(--muted);opacity:.75}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .iconbtn.sm:hover{opacity:1;background:rgba(255,255,255,.08)!important;color:var(--text)}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .iconbtn.sm.pen:first-of-type{margin-left:auto}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.tiny>div:last-child{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11px;color:var(--muted);margin:0!important}
+html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.grow>.tiny>div:last-child a{color:var(--muted);text-decoration:none}
+@media (min-width:1100px){html body .content .card:has(>.list>.item[data-act=profile])>.list{grid-template-columns:1fr 1fr}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]:nth-child(2){border-top:0!important}}
+@media (max-width:760px){html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-act=profile]{grid-template-columns:30px minmax(0,1fr)}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item>.chip{grid-column:2;justify-self:start;max-width:100%}html body .content .card:has(>.list>.item[data-act=profile])>.list>.item .av{width:30px!important;height:30px!important}}
 </style>
 </body>
 </html>
