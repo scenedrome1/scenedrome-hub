@@ -4939,7 +4939,7 @@ const _ovI=TABS.overview;TABS.overview=p=>{let h=_ovI(p);return h.replace(/(<h3 
 const _ccR=clientsCard61;clientsCard61=function(p){let h=_ccR(p);if(!h)return h;
  const t=document.createElement('template');t.innerHTML=h;const card=t.content.querySelector('.crewc.clic');if(!card)return h;
  const hd=card.querySelector(':scope>h3.crewh');
- if(hd)[...hd.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.includes('Crew'))n.textContent=n.textContent.replace('Crew','Crew Members')});
+ if(hd)[...hd.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.includes('Crew'))n.textContent=n.textContent.replace(/Crew( Members)?/,'Crew')});
  card.querySelectorAll('.clirow').forEach(r=>{const sub=r.querySelector('.grow>div:last-child');if(!sub)return;
   const labels=[...sub.querySelectorAll('.chip')].map(c=>c.textContent.trim()).filter(Boolean);if(!labels.length)return;
   sub.querySelectorAll('.chip').forEach(c=>c.remove());sub.querySelectorAll('div:empty').forEach(d=>d.remove());
@@ -8528,8 +8528,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  return t.innerHTML}}
 
 /* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
-{const _vpTC=VIEWS.project;VIEWS.project=function(){const h=_vpTC.apply(this,arguments);const p=P(V.p);if(typeof h!=='string'||!p||V.tab!=='overview'||!isStaff())return h;
- const t=document.createElement('template');t.innerHTML=h;const team=t.content.querySelector('.crewc.tm-team'),crew=t.content.querySelector('.crewc.tm-crew');if(!team&&!crew)return h;
+function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
  const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];
  const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
  const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
@@ -8538,7 +8537,9 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
- return t.innerHTML}}
+ return true}
+{const _vpTC=VIEWS.project;VIEWS.project=function(){const h=_vpTC.apply(this,arguments);const p=P(V.p);if(typeof h!=='string'||!p||V.tab!=='overview'||!isStaff())return h;const t=document.createElement('template');t.innerHTML=h;if(!tcRun(t.content,p))return h;return t.innerHTML}}
+{const _rTC=render;render=function(){_rTC();try{if(V.v==='project'&&V.tab==='overview'&&isStaff()){const p=P(V.p),r=document.querySelector('.ovteam');if(p&&r&&!r.querySelector('.tmrow'))tcRun(r.parentElement||document,p)}}catch(e){console.error('[hub] team/crew',e)}}}
 
 </script>
 <style id="sd-details">
@@ -8817,6 +8818,11 @@ html body .content .row.wrap.pbar.pbar:has(>.ptabs)>.ptabs.ptabs{flex:1 1 0px!im
 }
 
 html[data-ui-subnav] body .content .row.wrap.pbar::after,html body .content .row.wrap.pbar::after{display:none!important;content:none!important;flex:none!important;width:0!important}
+
+@media (max-width:760px){
+html body .content .ovsum60 .grid.g2.bothk{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html body .content .ovsum60 .bothk>.bdg{min-width:0;margin:0!important}
+}
 </style>
 </body>
 </html>
