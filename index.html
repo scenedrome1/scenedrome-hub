@@ -7060,12 +7060,14 @@ CHG.snPick=(a,el)=>{const[pid,en,stage]=a.split('|');const p=P(pid);const e=p&&(
 
 /* Creative: notes written for Creative (and General notes) listed by scene, as a drop-down at the bottom */
 CHG.snPickAny=(a,el)=>{const[pid,stage]=a.split('|');const p=P(pid);if(!p||!el.value||!scCan(p))return;const[en,k]=el.value.split('~');scGet(pid,k);p.scNotes[k].push({id:uid('nt'),t:'',to:stage||'all'});save();render();scFocus(pid,k)};
-{const _cv=creativeView;creativeView=function(p,canE){const h=_cv(p,canE);const rp=P(p.id)||p;const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episodes||[]).length)return h;const ce=!!canE&&scCan(rp);const rows=[];
-  (rp.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(scSee(rp,e,s,'creative').length)rows.push([e,s])}));
-  const key='scnCr'+rp.id;const open=V.open[key]===true;const n=rows.reduce((a,[e,s])=>a+scSee(rp,e,s,'creative').length,0);const u=T.unit;
-  const pick=ce?`<select class="scn-pick" data-change="snPickAny" data-arg="${rp.id}|creative" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${(rp.episodes||[]).flatMap(e=>(e.scenes||[]).map(s=>`<option value="${e.n}~${esc(scKey(e,s))}">${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</option>`)).join('')}</select>`:'';
-  const body=rows.length?rows.map(([e,s])=>`<div class="scn-sc"><b>${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(rp,e,s,ce,'creative')}</div>`).join(''):`<div class="tiny faint">No ${esc(u.toLowerCase())} notes for Creative yet — usable ${esc(u.toLowerCase())}s for posters, trailers and key art show here.</div>`;
-  return h+`<div class="ep ${open?'open':''}" style="margin-top:12px"><div class="ep-row dyrow" data-act="tog" data-arg="${key}|0"><b style="font-family:var(--display)">${esc(u)} notes</b><span class="tiny grow">${n} note${n===1?'':'s'} for Creative</span><span class="faint">${open?'▾':'▸'}</span></div>${open?`<div class="ep-body">${body}${pick}</div>`:''}</div>`}}
+const stageNotes=(rp,k)=>{const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episodes||[]).length)return'';const ce=scCan(rp);const rows=[];
+  (rp.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(scSee(rp,e,s,k).length)rows.push([e,s])}));
+  const key='scn'+k+rp.id;const open=V.open[key]===true;const n=rows.reduce((t,[e,s])=>t+scSee(rp,e,s,k).length,0);const u=T.unit;const nm=sxName(k);
+  const pick=ce?`<select class="scn-pick" data-change="snPickAny" data-arg="${rp.id}|${k}" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${(rp.episodes||[]).flatMap(e=>(e.scenes||[]).map(s=>`<option value="${e.n}~${esc(scKey(e,s))}">${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</option>`)).join('')}</select>`:'';
+  const body=rows.length?rows.map(([e,s])=>`<div class="scn-sc"><b>${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(rp,e,s,ce,k)}</div>`).join(''):`<div class="tiny faint">No ${esc(u.toLowerCase())} notes for ${esc(nm)} yet — add one below, or choose ${esc(nm)} on a ${esc(u.toLowerCase())} note in any stage.</div>`;
+  return`<div class="ep ${open?'open':''}" style="margin-top:12px"><div class="ep-row dyrow" data-act="tog" data-arg="${key}|0"><b style="font-family:var(--display)">${esc(u)} notes</b><span class="tiny grow">${n} note${n===1?'':'s'} for ${esc(nm)}</span><span class="faint">${open?'▾':'▸'}</span></div>${open?`<div class="ep-body">${body}${pick}</div>`:''}</div>`};
+/* Creative, Mastering and any other service without its own episode cards: a notes drop-down at the bottom */
+{const _sv=svcView;svcView=function(p,k){const h=_sv(p,k);if(k==='footage'||k==='edit'||k==='storage'||(typeof DPX==='object'&&DPX&&DPX[k]))return h;try{return h+stageNotes(P(p.id)||p,k)}catch(e){console.error('[hub] stage notes',e);return h}}}
 }catch(e){console.error('[hub] scene notes',e)}
 
 })();
