@@ -2747,7 +2747,7 @@ Object.assign(PROJ_ROLES,{prod:'Producer',aprod:'Asst. Producer'});
 const ALLOW=[['manage','Manage project','Crew, details, statuses, delivery'],['tasks','Tasks','Create and assign tasks'],['breakdown','Episodes & scenes','Scenes, versions, VFX shots, sound'],['storage','Storage & drives','Drives, folders, in & out log'],['approve','Approve VFX','Approve or reject VFX shots'],['previews','Previews','Share previews'],['client','Client thread','Talk with the client'],['money','Project money','Fill in money — only for people on the finance list']];
 const ROLE_ALLOW={prod:['manage','tasks','breakdown','storage','approve','previews','client','money'],aprod:['tasks','breakdown','storage','previews','client'],main:['tasks','breakdown','storage','previews'],sr:['breakdown','storage'],a1:['tasks','breakdown','storage'],asst:['breakdown','storage'],dit:['breakdown','storage'],vfx:['breakdown','approve'],color:[],sound:[],crew:[]};
 function roleAllow(p,r){if(!r)return[];const o=p&&p.roleAllow&&p.roleAllow[r];return Array.isArray(o)?o:(ROLE_ALLOW[r]||[])}
-function pAllow(p,k,u){u=u||me();if(!p||!u||!isStaff(u))return false;if(isMgr(u)||p.producer===u.id)return true;if(!onProject(p,u))return false;return roleAllow(p,pRole(p,u.id)).includes(k)}
+function pAllow(p,k,u){u=u||me();if(!p||!u||!isStaff(u))return false;if(isMgr(u)||p.producer===u.id)return true;if(!onProject(p,u))return false;const ma=p.memberAllow&&p.memberAllow[u.id];return (Array.isArray(ma)?ma:roleAllow(p,pRole(p,u.id))).includes(k)}
 const _cm20=canManage;canManage=function(p){return _cm20(p)||pAllow(p,'manage')};
 const _et20=editTeam;editTeam=function(p){return _et20(p)||pAllow(p,'breakdown')};
 const _cs20=canStorage;canStorage=function(p){return _cs20(p)||pAllow(p,'storage')};
@@ -6978,24 +6978,27 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
  const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
- const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
- const chk=`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">Access on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b></span></label>`).join('')}</div></div>`;
+ const staffM=isStaff(x);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
+ const curA=(p.memberAllow&&Array.isArray(p.memberAllow[id]))?p.memberAllow[id]:roleAllow(p,r);const roleNm=PROJ_ROLES[r]||teamTitle(x)||'Team member';
+ const chk=staffM?`<div class="full"><div class="eyebrow" style="margin:6px 0 4px">Access Management</div><div class="accrole"><b>${esc(roleNm)}</b><span class="tiny faint">${curA.length} of ${ALLOW.length}</span></div><div class="acc-chips">${ALLOW.map(([k,l,d])=>`<label class="acc-chip" title="${esc(d)}"><input type="checkbox" name="allow" value="${k}" ${curA.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></div>`:`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">Access on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b></span></label>`).join('')}</div></div>`;
  modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
   <div class="full">${c&&!isMain?ctPick(c.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
   ${roleSel}
-  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b></span></label></div></div>
+  <div class="full"><div class="jobpick" style="max-height:none">${staffM?`<label class="jp"><input type="checkbox" name="alsocrew" ${(p.alsoCrew&&p.alsoCrew[id])?'checked':''}><span><b>Crew</b></span></label>`:`<label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b></span></label>`}<label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b></span></label></div></div>
   ${chk}
   ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b></span></label></div>`:''}
   <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${c?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
-FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
+FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;const staffM=isStaff(x);
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
  if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
- p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const perms=permsRead(fd);const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
- if(isMain){if(wantCl)delete p.asCrew[id];else p.asCrew[id]=true;p.mainPerms=perms}
- else if(wantCl){delete p.asCrew[id];const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});p.partners=(p.partners||[]).filter(z=>z!==id)}
- else{if(ex){p.clientCrew=p.clientCrew.filter(z=>z.id!==id);p.partners=[...new Set([...(p.partners||[]),id])]}
-  if(id!==p.producer){p.memberPerms=Object.assign({},p.memberPerms||{});p.memberPerms[id]=perms;const v=ccAcc(perms);const en=attnOf(p,id);if(en)en.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}}
- if(!wantCl&&!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
+ p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!staffM&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
+ if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
+  const got=fd.getAll('allow').map(String);const def=roleAllow(p,pRole(p,id));const same=got.length===def.length&&got.every(g=>def.includes(g));p.memberAllow=Object.assign({},p.memberAllow||{});if(same)delete p.memberAllow[id];else p.memberAllow[id]=got}
+ else{const perms=permsRead(fd);
+  if(isMain){if(wantCl)delete p.asCrew[id];else p.asCrew[id]=true;p.mainPerms=perms}
+  else if(wantCl){delete p.asCrew[id];const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});p.partners=(p.partners||[]).filter(z=>z!==id)}
+  else if(ex){p.clientCrew=p.clientCrew.filter(z=>z.id!==id);p.partners=[...new Set([...(p.partners||[]),id])]}}
+ if(staffM&&!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.producer){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
  const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
@@ -7016,7 +7019,7 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
   [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
  const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
- const partnerIds=[...new Set([...(p.partners||[]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ const partnerIds=[...new Set([...(p.partners||[]),...Object.keys(p.alsoCrew||{}).filter(i=>p.alsoCrew[i]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
  return true}
@@ -7054,6 +7057,15 @@ CHG.snPick=(a,el)=>{const[pid,en,stage]=a.split('|');const p=P(pid);const e=p&&(
   const pick=ce?`<select class="scn-pick" data-change="snPick" data-arg="${p.id}|${e.n}|${k}" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${sc.map(s=>`<option value="${esc(scKey(e,s))}">${esc(u)} ${esc(s.n)}</option>`).join('')}</select>`:'';
   const blk=`<div class="card scnotes-card"><div class="row" style="align-items:center"><div class="eyebrow grow">${esc(u)} notes</div><a class="scn-all" role="button" data-act="snAllTog">${V.scAll?'This stage only':'All stages'}</a></div>${withN.length?withN.map(s=>`<div class="scn-sc"><b>${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(p,e,s,ce,k)}</div>`).join(''):'<div class="tiny faint">No notes for this stage yet.</div>'}${pick}</div>`;
   return h.slice(0,-12)+blk+h.slice(-12)}}
+
+/* Creative: notes written for Creative (and General notes) listed by scene, as a drop-down at the bottom */
+CHG.snPickAny=(a,el)=>{const[pid,stage]=a.split('|');const p=P(pid);if(!p||!el.value||!scCan(p))return;const[en,k]=el.value.split('~');scGet(pid,k);p.scNotes[k].push({id:uid('nt'),t:'',to:stage||'all'});save();render();scFocus(pid,k)};
+{const _cv=creativeView;creativeView=function(p,canE){const h=_cv(p,canE);const rp=P(p.id)||p;const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episodes||[]).length)return h;const ce=!!canE&&scCan(rp);const rows=[];
+  (rp.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(scSee(rp,e,s,'creative').length)rows.push([e,s])}));
+  const key='scnCr'+rp.id;const open=V.open[key]===true;const n=rows.reduce((a,[e,s])=>a+scSee(rp,e,s,'creative').length,0);const u=T.unit;
+  const pick=ce?`<select class="scn-pick" data-change="snPickAny" data-arg="${rp.id}|creative" aria-label="Add a note to a ${esc(u.toLowerCase())}"><option value="">＋ Add a note to a ${esc(u.toLowerCase())}…</option>${(rp.episodes||[]).flatMap(e=>(e.scenes||[]).map(s=>`<option value="${e.n}~${esc(scKey(e,s))}">${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</option>`)).join('')}</select>`:'';
+  const body=rows.length?rows.map(([e,s])=>`<div class="scn-sc"><b>${esc(epL(e.n))} · ${esc(u)} ${esc(s.n)}</b>${s.loc?`<span class="tiny faint"> · ${esc(s.loc)}</span>`:''}${scBullets(rp,e,s,ce,'creative')}</div>`).join(''):`<div class="tiny faint">No ${esc(u.toLowerCase())} notes for Creative yet — usable ${esc(u.toLowerCase())}s for posters, trailers and key art show here.</div>`;
+  return h+`<div class="ep ${open?'open':''}" style="margin-top:12px"><div class="ep-row dyrow" data-act="tog" data-arg="${key}|0"><b style="font-family:var(--display)">${esc(u)} notes</b><span class="tiny grow">${n} note${n===1?'':'s'} for Creative</span><span class="faint">${open?'▾':'▸'}</span></div>${open?`<div class="ep-body">${body}${pick}</div>`:''}</div>`}}
 }catch(e){console.error('[hub] scene notes',e)}
 
 })();
@@ -8877,6 +8889,12 @@ html body .content .ovsum60 .bothk>.bdg{min-width:0;margin:0!important}
 .scn-to{width:auto!important;max-width:104px;font-size:11.5px!important;padding:3px 6px!important;flex:none}
 .scn-all{font-size:11.5px;color:var(--muted);cursor:pointer;text-decoration:underline;white-space:nowrap}
 .scn-chip{font-size:10.5px}
+
+.accrole{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 8px}
+.acc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.acc-chip{cursor:pointer}.acc-chip input{position:absolute;opacity:0;pointer-events:none}
+.acc-chip span{display:inline-block;padding:7px 13px;border-radius:99px;border:1px solid var(--line2);font-size:13px;color:var(--muted);background:transparent}
+.acc-chip input:checked+span{border-color:var(--gold,#d6a03d);background:rgba(214,160,61,.16);color:var(--gold2,#f0c46a);font-weight:600}
 </style>
 </body>
 </html>
