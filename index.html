@@ -4147,8 +4147,12 @@ FORM.ccAdd=(fd,pid)=>{const p=P(pid);if(!ccEditor(p))return;const t=ctRead(fd);c
  if(!t){toast('Add their title','bad');return}
  if(id){const x=U(id);p.clientCrew=p.clientCrew||[];if(!ccOf(p,id))p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});if(x&&(!x.title||x.title==='Client contact'))x.title=t;V.open['cli'+pid]=true;
   notify([id],`${me().name} added you to ${p.name}`,{v:'project',p:p.id});save();closeModal();render();toast(`${x?x.name:'Added'} added to ${p.name}`,'ok');return}
+ {const em=String(fd.get('email')||'').trim().toLowerCase();const ex=em&&S.users.find(u=>String(u.email||'').toLowerCase()===em);
+  if(ex){if(ex.role!=='client'){toast(`${em} is already a ${ex.role==='partner'?'partner':'team'} account — pick a different email`,'bad');return}
+   p.clientCrew=p.clientCrew||[];if(!ccOf(p,ex.id)&&ex.id!==p.client)p.clientCrew.push({id:ex.id,title:t,perms,access:ccAcc(perms)});if(!ex.title||ex.title==='Client contact')ex.title=t;V.open['cli'+pid]=true;
+   notify([ex.id],`${me().name} added you to ${p.name}`,{v:'project',p:p.id});save();closeModal();render();toast(`${ex.name} already had an account — added to ${p.name}`,'ok');return}}
  const f2=new FormData();f2.set('name',nm);['email','company','pwd','phone'].forEach(k=>f2.set(k,String(fd.get(k)||'').trim()));f2.set('job','client');f2.set('ctitle',t);
- CCPEND={pid,email:String(fd.get('email')||'').trim().toLowerCase(),title:t,perms,until:Date.now()+30000};FORM.user(f2);ccPoll()};
+ CCPEND={pid,email:String(fd.get('email')||'').trim().toLowerCase(),title:t,perms,until:Date.now()+120000};FORM.user(f2);ccPoll()};
 FORM.ccEdit=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);if(!ccEditor(p)||!c)return;const t=ctRead(fd);if(t)c.title=t;
  const perms=permsRead(fd);c.perms=perms;c.access=ccAcc(perms);
  const x=U(id);if(x&&t&&!x.title)x.title=t;save();closeModal();render();toast('Saved','ok')};
