@@ -5159,10 +5159,10 @@ function hdFix(p,x){if(!x.classList.contains('phead'))return x;let h=x.innerHTML
  const d=document.createElement('div');d.className=x.className;d.innerHTML=h;return d}
 function sharedProjectSummary(p){const days=pDays(p),cs=days.map(d=>dayCalc(p,d)),eps=p.episodes||[],units=eps.flatMap(e=>e.scenes||[]),items=p.deliv||[],tasks=S.tasks.filter(t=>t.project===p.id),done=p.status==='done'?STG(p).length:Math.min(STG(p).length,p.stage||0),u=TYPES[p.type]?.unit||'Item';const cell=(v,l)=>`<div class="bc"><b>${v}</b><span>${l}</span></div>`;
  const ep=Array.isArray(p.episodes);const cpy=!!TYPES[p.type]?.copies;const first=ep?cell(eps.length,EPL(p))+(cpy?cell(eps.reduce((a,e)=>a+(e.cutdowns||[]).length,0),'Cutdowns'):cell(units.length,u+'s'))+cell(mmss(eps.reduce((a,e)=>a+(cpy?(e.target||0):epRun(e)),0)),cpy?'Total length':'Runtime')+cell(eps.filter(epDone).length,'Delivered'):cell(STG(p).length,'Stages')+cell(done,'Completed')+cell(items.length,'Deliverables')+cell(tasks.length,'Tasks');
- const noShoot=['branding','design','aivfx'].includes(p.type);return`<div class="ovsum60"><div class="grid g2 bothk"${noShoot?' style="grid-template-columns:1fr"':''}><div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${ep?EPL(p):'Production'}</div><div class="bdr">${first}</div></div>${noShoot?'':`<div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting days</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(ep?unsched(p).length:days.filter(d=>!d.date).length,'Unscheduled')}</div></div>`}</div>${kpis(ep?[['Show progress',projProg(p)+'%'],[EPL(p)+' delivered',eps.filter(epDone).length+'/'+eps.length],[u+'s locked',units.filter(s=>s.locked).length+'/'+units.length],['VFX shots',eps.flatMap(shotsOf).length||'None']]:[['Project progress',projProg(p)+'%'],['Stages completed',done+'/'+STG(p).length],['Tasks completed',tasks.filter(t=>t.status==='done').length+'/'+tasks.length],['Deliverables',items.length]])}</div>`}
+ const noShoot=['branding','design','aivfx'].includes(p.type);return`<div class="ovsum60"><div class="grid g2 bothk"${noShoot?' style="grid-template-columns:1fr"':''}><div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${ep?EPL(p):'Production'}</div><div class="bdr">${first}</div></div>${noShoot?'':`<div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(ep?unsched(p).length:days.filter(d=>!d.date).length,'Unscheduled')}</div></div>`}</div>${kpis(ep?[['Show progress',projProg(p)+'%'],[EPL(p)+' delivered',eps.filter(epDone).length+'/'+eps.length],[u+'s locked',units.filter(s=>s.locked).length+'/'+units.length],['VFX shots',eps.flatMap(shotsOf).length||'None']]:[['Project progress',projProg(p)+'%'],['Stages completed',done+'/'+STG(p).length],['Tasks completed',tasks.filter(t=>t.status==='done').length+'/'+tasks.length],['Deliverables',items.length]])}</div>`}
 function badgeFix(p,ovs){const b=ovs.querySelector('.bothk');if(!b){const t=document.createElement('template');t.innerHTML=sharedProjectSummary(p);const badges=t.content.querySelector('.bothk');if(badges)ovs.prepend(badges);return}const days=pDays(p);const cs=days.map(d=>dayCalc(p,d));const sc=(p.episodes||[]).flatMap(e=>e.scenes||[]);const tot=[...(p.episodes||[]),...(p.epX?[p.epX]:[])].reduce((a,e)=>a+epRun(e),0);const un=unsched(p).length;
  const cell=(v,l)=>`<div class="bc"><b>${v}</b><span>${l}</span></div>`;
- b.innerHTML=`<div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${EPL(p)}</div><div class="bdr">${cell(p.episodes.length,EPL(p))}${cell(sc.length,(TYPES[p.type].unit||'Scene')+'s')}${cell(mmss(tot),'Runtime')}${cell(p.episodes.filter(epDone).length,'Delivered')}</div></div><div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting days</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(un,'Unscheduled')}</div></div>`}
+ b.innerHTML=`<div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${EPL(p)}</div><div class="bdr">${cell(p.episodes.length,EPL(p))}${cell(sc.length,(TYPES[p.type].unit||'Scene')+'s')}${cell(mmss(tot),'Runtime')}${cell(p.episodes.filter(epDone).length,'Delivered')}</div></div><div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(un,'Unscheduled')}</div></div>`}
 function crFix(x){let h=x.innerHTML;const team=/Inhouse Team/.test(h);h=h.replace('Inhouse Team','Team');const d=document.createElement('div');d.className=x.className+(team?' tm-team':' tm-crew');d.innerHTML=h.replace(/(<span class="faint">[▾▸]<\/span>)/,'$1 '+ic(team?'users':'brief',17));return d}
 function prevWrap(rest){const out=[];let i=0;while(i<rest.length){const x=rest[i];if(x.classList&&x.classList.contains('sec-title')&&/Previews/.test(x.textContent)){const g=rest[i+1];out.push(`<div class="prevwrap">${x.outerHTML}${g?g.outerHTML:''}</div>`);i+=2;continue}out.push(x.outerHTML);i++}return out}
 
@@ -8501,6 +8501,7 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
   ${roleSel}
   <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
   ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
+  ${(()=>{const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);return (e||(!isCl&&id!==p.producer&&id!==p.client))?`<label class="full">Hub access on this project<select name="hubacc" style="width:100%">${Object.entries(CR_ACC).map(([k,v])=>`<option value="${k}" ${((e&&e.access)||'credit')===k?'selected':''}>${esc(v[0])} — ${esc(v[1])}</option>`).join('')}</select></label>`:''})()}
   ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
   <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
@@ -8510,6 +8511,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
   if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
   else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
+ if(fd.has('hubacc')){const v=String(fd.get('hubacc')||'credit');const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);if(e)e.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}
  if(!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.client&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
@@ -8534,7 +8536,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
- if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
+ if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
  return t.innerHTML}}
 </script>
 <style id="sd-details">
@@ -8745,6 +8747,33 @@ html body .content .ovteam .tmrow .tiny{white-space:normal;line-height:1.25}
 html body .content .ovteam .tmrow b{font-size:12.5px;word-break:break-word}
 html body .content .ovteam .crewh{min-height:0}
 html body .content .ovteam .tmadd select,html body .content .ovteam .tmadd .btn{width:100%;font-size:12px}
+
+/* projects toolbar: tabs on the same line as the Period filter (phones too) */
+html body .row.pbar{flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
+html body .row.pbar>.ptabs{order:0!important;flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;margin:0!important;flex-wrap:nowrap!important;overflow-x:auto!important}
+html body .row.pbar>.persel{order:2!important;flex:0 0 auto!important;margin:0!important}
+html body .row.pbar>.psearch{order:1!important;flex:0 0 220px!important}
+@media (max-width:760px){html body .row.pbar>.psearch{order:3!important;flex:1 1 100%!important;width:100%!important}}
+/* review-list access now lives in each person's control window */
+#modal select[name=att_acc],#modal select.pd-acc{display:none!important}
+/* phone project cards: smaller text and titles */
+@media (max-width:760px){
+ html body .pgrid .pcard2 h3{font-size:11.5px!important;line-height:1.25!important}
+ html body .pgrid .pcard2 .pco,html body .pgrid .pcard2 .am{font-size:9.5px!important}
+ html body .pgrid .pcard2 .pst,html body .pgrid .pcard2 .chip{font-size:9px!important;padding:1px 6px!important}
+ html body .pgrid .pcard2 .pf,html body .pgrid .pcard2 .pf b{font-size:9.5px!important}
+ html body .pgrid .pcard2 .typeb,html body .pgrid .pcard2 .lockb{font-size:8.5px!important}
+ html body .pgrid .pcard2 .art{height:78px!important}
+ html body .pgrid .pcard2 .pb{padding:8px 9px 6px!important}
+ html body .pgrid .pcard2 .pf{margin:0 9px!important;padding:6px 0 8px!important}
+ html body .pgrid .addtile b{font-size:11.5px}html body .pgrid .addtile i{font-size:9.5px}
+ html body .content .ovsum60 .bothk .bdh{font-size:10.5px!important}
+ html body .content .ovsum60 .bothk .bc b{font-size:13px!important}
+ html body .content .ovsum60 .bothk .bc span{font-size:8px!important}
+}
+
+/* phones: no profile pictures in the Team / Crew lists */
+@media (max-width:760px){html body .content .ovteam .tmrow .av{display:none!important}}
 </style>
 </body>
 </html>
