@@ -3322,8 +3322,9 @@ VIEWS.projects=(()=>{const _old=VIEWS.projects;return()=>{const u=me();if(u.role
  const all=visibleProjects();const ps=all.filter(projInPer);const grp=st=>ps.filter(p=>(p.status||'active')===st);const G={active:grp('active').sort((a,b)=>(a.due||9e15)-(b.due||9e15)),onhold:grp('onhold'),pitching:grp('pitching'),done:grp('done').sort((a,b)=>(b.due||0)-(a.due||0)),cancelled:grp('cancelled').sort((a,b)=>(b.closedAt||b.due||0)-(a.closedAt||a.due||0))};
  const tab=V.ptab&&G[V.ptab]?V.ptab:'active';const q=(V.pq||'').trim().toLowerCase();let list=G[tab];if(q)list=list.filter(p=>(p.name+' '+((U(p.client)||{}).company||'')+' '+TYPES[p.type].label).toLowerCase().includes(q));
  const L={active:'Active',pitching:'Pitching',onhold:'On hold',done:'Delivered',cancelled:'Cancelled'};
- return`<div class="row wrap" style="gap:10px;margin-bottom:4px"><div class="ptabs grow">${Object.keys(L).map(k=>`<a class="${tab===k?'on':''}" data-act="ptab" data-arg="${k}">${L[k]} <span>${G[k].length}</span></a>`).join('')}</div><input class="psearch" placeholder="Search projects" value="${esc(V.pq||'')}" data-change="pq" style="width:220px">${perSel()}${can('proj.create')?`<a class="btn pri" data-act="newProject">${ic('plus',16)}New project</a>`:''}</div>
- <div class="pgrid" style="margin-top:16px">${list.map(p=>pcardHTML(p)).join('')||`<div class="card empty" style="grid-column:1/-1">${q?`No projects match “${esc(V.pq)}”. <a class="btn sm" data-act="pqClear">Clear search</a>`:`No ${L[tab].toLowerCase()} projects in ${perLabel()}`}</div>`}</div>
+ const addT=can('proj.create')?`<a class="pcard2 addtile" data-act="newProject" role="button" title="New project"><span class="plusb">${ic('plus',26)}</span><b>New project</b><i>Request a project</i></a>`:'';
+ return`<div class="row wrap pbar" style="gap:10px;margin-bottom:4px;align-items:center"><div class="ptabs grow">${Object.keys(L).map(k=>`<a class="${tab===k?'on':''}" data-act="ptab" data-arg="${k}">${L[k]} <span>${G[k].length}</span></a>`).join('')}</div><input class="psearch" placeholder="Search projects" value="${esc(V.pq||'')}" data-change="pq" style="width:220px">${perSel()}</div>
+ <div class="pgrid" style="margin-top:16px">${addT}${list.map(p=>pcardHTML(p)).join('')||`<div class="card empty" style="grid-column:1/-1">${q?`No projects match “${esc(V.pq)}”. <a class="btn sm" data-act="pqClear">Clear search</a>`:`No ${L[tab].toLowerCase()} projects in ${perLabel()}`}</div>`}</div>
  <div class="tiny faint" style="margin-top:10px">Showing ${list.length} of ${G[tab].length} ${L[tab].toLowerCase()} project${G[tab].length!==1?'s':''} · ${perLabel()}${ps.length<all.length?` · ${all.length-ps.length} outside this period`:''}</div>
  `}})();
 ACT.ptab=k=>{V.ptab=k;render()};CHG.pq=(a,el)=>{V.pq=el.value;render()};ACT.pqClear=()=>{V.pq='';render()};
@@ -8489,6 +8490,39 @@ document.addEventListener('click',function(e){
 
 /* ===== Messages: SCENEDROME Chat sits at the top, compact ===== */
 {const _vmTop=VIEWS.messages;VIEWS.messages=function(){const h=_vmTop();const u=me();if(typeof h!=='string'||!u||!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const g=t.content.querySelector('.mgrp');if(!g)return h;const card=g.outerHTML;g.remove();return '<div class="mgtop">'+card+'</div>'+t.innerHTML}}
+
+/* ===== Team & crew on a project: clients first, then crew (tinted apart). Click a person: title, project role, Client and Deal & money ticks. ===== */
+const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
+ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const isCl=isMain||!!c;const r=pRole(p,id);
+ const ttl=isMain?'Main contact':isCl?((c&&c.title)||x.title||''):teamTitle(x);
+ const dealChk=x.deal===true||(x.deal==null&&isMain);
+ if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
+ const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
+ modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
+  <div class="full">${isCl&&!isMain?ctPick(c?c.title:x.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
+  ${roleSel}
+  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
+  ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
+  <div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)};
+FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
+ x.deal=fd.has('dealpick');
+ if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
+ p.clientCrew=p.clientCrew||[];
+ if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
+  if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
+  else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
+ save();closeModal();render();toast('Saved','ok')};
+{const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
+ const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
+ cards.forEach(c=>{if(/^Roles on this project/.test(hd(c)))c.remove()});
+ const crewC=cards.find(c=>/^Crew\b/.test(hd(c))&&!c.classList.contains('clic'));const cliC=cards.find(c=>/^Clients\b/.test(hd(c)));
+ if(crewC){const cl=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];const cr=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!cl.includes(i)))];
+  const row=(id,isCl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=isCl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${isCl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,32)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${statusChip(x)}</div>`};
+  const addCl=cliC&&ccEditor(p)?(cliC.querySelector('[data-act=ccAdd]')||{outerHTML:''}).outerHTML:'';
+  const list=`<div class="list tmlist">${cl.length?'<div class="eyebrow tmgh">Clients</div>'+cl.map(i=>row(i,true)).join(''):''}${cr.length?'<div class="eyebrow tmgh">Crew</div>'+cr.map(i=>row(i,false)).join(''):''}${(!cl.length&&!cr.length)?'<div class="empty tiny">No one on this project yet</div>':''}</div>${addCl?`<div class="row wrap" style="gap:8px;margin:10px 0 4px">${addCl}</div>`:''}`;
+  const old=crewC.querySelector(':scope>.list');if(old){const tp=document.createElement('template');tp.innerHTML=list;old.replaceWith(tp.content)}}
+ if(cliC)cliC.remove();
+ return t.innerHTML}}
 </script>
 <style id="sd-details">
 /* ===== Project Details: shorter, tag based ===== */
@@ -8632,6 +8666,29 @@ html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 .mgrp.gbox .gbf{padding:6px 10px}
 .gchat .composer{padding:6px;gap:6px}
 .gchat .composer input{height:36px}
+
+/* projects page: toolbar aligned, add tile in the grid (2 per row on phones), overview badges in one line */
+.row.pbar{align-items:center!important}
+.row.pbar>.ptabs{align-self:center}
+.pgrid .addtile{align-items:center;justify-content:center;text-align:center;gap:6px;border:1.5px dashed var(--gold,#d6a03d);background:rgba(214,160,61,.06);min-height:206px;padding:14px;color:var(--text)}
+.pgrid .addtile .plusb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f0c46a,#d6a03d);color:#1a1205}
+.pgrid .addtile b{font-weight:600;font-size:14px}.pgrid .addtile i{font-style:normal;font-size:12px;color:var(--muted)}
+.ovsum60 .bothk{display:flex!important;flex-wrap:wrap;gap:12px;align-items:stretch}
+.ovsum60 .bothk>.card{flex:1 1 240px;margin:0!important;min-width:0}
+@media (max-width:760px){
+  html body .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body .pgrid .pcard2 h3{font-size:14px}
+  html body .pgrid .pcard2 .art{height:96px}
+  html body .pgrid .pcard2 .pf{font-size:12px}
+  html body .pgrid .addtile{min-height:0;aspect-ratio:auto}
+  html body .row.pbar{flex-wrap:wrap}
+}
+
+/* team & crew: clients first, crew tinted slightly apart */
+.tmlist .tmrow{margin:4px 0;padding:8px 10px;border-radius:10px;cursor:pointer}
+.tmlist .tm-cl{background:rgba(214,160,61,.11);box-shadow:inset 3px 0 0 var(--gold,#d6a03d)}
+.tmlist .tm-cr{background:rgba(255,255,255,.035)}
+.tmlist .tmgh{margin:10px 0 4px}
 </style>
 </body>
 </html>
