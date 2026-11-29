@@ -6971,28 +6971,31 @@ try{
 
 /* ===== Team & crew on a project: clients first, then crew (tinted apart). Click a person: title, project role, Client and Deal & money ticks. ===== */
 const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
-ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const isCl=isMain||!!c;const r=pRole(p,id);
- const ttl=isMain?'Main contact':isCl?((c&&c.title)||x.title||''):teamTitle(x);
+const accPerms=acc=>({status:acc!=='credit',previews:acc==='review'||acc==='approve',approve:acc==='approve',thread:acc==='review'||acc==='approve',files:acc==='review'||acc==='approve'});
+const attnOf=(p,id)=>[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);
+ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const asC=!!(p.asCrew&&p.asCrew[id]);const isCl=(isMain&&!asC)||!!c;const r=pRole(p,id);
+ const ttl=isMain?'Main contact':c?((c&&c.title)||x.title||''):teamTitle(x);
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
  const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
+ const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
+ const chk=`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">Access on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b></span></label>`).join('')}</div></div>`;
  modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
-  <div class="full">${isCl&&!isMain?ctPick(c?c.title:x.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
+  <div class="full">${c&&!isMain?ctPick(c.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
   ${roleSel}
-  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
-  ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
-  ${(()=>{const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);return (e||(!isCl&&id!==p.producer&&id!==p.client))?`<label class="full">Hub access on this project<select name="hubacc" style="width:100%">${Object.entries(CR_ACC).map(([k,v])=>`<option value="${k}" ${((e&&e.access)||'credit')===k?'selected':''}>${esc(v[0])} — ${esc(v[1])}</option>`).join('')}</select></label>`:''})()}
-  ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
-  <div class="full tiny faint">These settings apply to this project only — nothing changes elsewhere in the Hub.</div><div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
+  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b></span></label></div></div>
+  ${chk}
+  ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b></span></label></div>`:''}
+  <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${c?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
  if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
- p.clientCrew=p.clientCrew||[];
- if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
-  if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
-  else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
- if(fd.has('hubacc')){const v=String(fd.get('hubacc')||'credit');const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);if(e)e.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}
- if(!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.client&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
+ p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const perms=permsRead(fd);const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
+ if(isMain){if(wantCl)delete p.asCrew[id];else p.asCrew[id]=true;p.mainPerms=perms}
+ else if(wantCl){delete p.asCrew[id];const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});p.partners=(p.partners||[]).filter(z=>z!==id)}
+ else{if(ex){p.clientCrew=p.clientCrew.filter(z=>z.id!==id);p.partners=[...new Set([...(p.partners||[]),id])]}
+  if(id!==p.producer){p.memberPerms=Object.assign({},p.memberPerms||{});p.memberPerms[id]=perms;const v=ccAcc(perms);const en=attnOf(p,id);if(en)en.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}}
+ if(!wantCl&&!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
  const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
@@ -7008,12 +7011,12 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
 
 /* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
 function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
- const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];
+ const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)&&!(p.asCrew&&p.asCrew[i])))];
  const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
  const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
   [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
  const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
- const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ const partnerIds=[...new Set([...(p.partners||[]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
  return true}
