@@ -5879,6 +5879,9 @@ addEventListener('keydown',e=>{if(!document.getElementById('rvw'))return;const t
  if(e.key==='Escape'){if(RVS.nv){RVS.nv=null;paint()}else close();return}
  if(typing)return;const m=mediaEl();if(!m||m.tagName!=='VIDEO')return;
  if(e.key===' '){e.preventDefault();m.paused?m.play().catch(()=>{}):m.pause()}else if(e.key==='ArrowLeft'){m.currentTime=Math.max(0,m.currentTime-(e.shiftKey?10:2))}else if(e.key==='ArrowRight'){m.currentTime=m.currentTime+(e.shiftKey?10:2)}},true);
+function rvFit(){[0,120,400,900].forEach(ms=>setTimeout(()=>{if(document.getElementById('rvw'))fit()},ms))}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(document.getElementById('rvw'))rvFit()}));
+addEventListener('webkitbeginfullscreen',()=>rvFit(),true);addEventListener('webkitendfullscreen',()=>rvFit(),true);
 addEventListener('resize',()=>{if(document.getElementById('rvw'))fit()});addEventListener('orientationchange',()=>{[150,500].forEach(ms=>setTimeout(()=>{if(document.getElementById('rvw'))fit()},ms))});
 
 Object.assign(ACT,{
@@ -5887,7 +5890,12 @@ Object.assign(ACT,{
  rvRefresh:async(pid,gid)=>{if(!document.getElementById('rvw')||RVS.p!==pid)return;const{v}=cur();if(!v||v.gid!==gid)return;try{await prefetch(v)}catch(e){}RVS.ver=vers(v).slice(-1)[0].id;paint()},
  rvVer:id=>{RVS.ver=id;RVS.cmp=null;RVS.sel=null;RVS.strokes=[];RVS.tool=false;RVS.reply=null;RVS.chg=false;RVS.dur=0;paint()},
  rvPlay:()=>{const m=mediaEl();if(!m||m.tagName!=='VIDEO')return;m.paused?m.play().catch(()=>{}):m.pause()},
- rvFs:()=>{const r=document.getElementById('rvw');if(!r)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(r.requestFullscreen)r.requestFullscreen().then(()=>setTimeout(fit,200)).catch(()=>{})},
+ rvFs:()=>{const r=document.getElementById('rvw');if(!r)return;const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fsEl){(document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(document)?.catch?.(()=>{});return}
+  const req=r.requestFullscreen||r.webkitRequestFullscreen;
+  if(req){const p=req.call(r);(p&&p.catch?p:Promise.resolve()).then(()=>rvFit()).catch(()=>{toast('Full screen isn’t available on this device','bad')});return}
+  /* iPhone Safari: only the video itself can go full screen, so use the native player */
+  const m=mediaEl();if(m&&m.tagName==='VIDEO'&&m.webkitEnterFullscreen){try{m.webkitEnterFullscreen()}catch(e){toast('Full screen isn’t available on this device','bad')}}else toast('Full screen isn’t available on this device','bad')},
  rvT:()=>{RVS.useT=!RVS.useT;paintBar()},
  rvDraw:()=>{RVS.tool=!RVS.tool;if(RVS.tool){const m=mediaEl();if(m&&m.tagName==='VIDEO')m.pause()}paintTools()},
  rvCol:c=>{RVS.col=c;paintTools()},
