@@ -8805,6 +8805,12 @@ html body .pcard2.pcs .pf .plock+.ukdots{margin-left:0!important}
 html body .row.pbar{flex-wrap:nowrap!important;gap:8px!important}
 html body .row.pbar>.ptabs{flex:1 1 0!important;min-width:0!important;gap:16px}
 html body .row.pbar>.ukfbtn{order:5;flex:none;margin-left:0}
+
+@media (max-width:760px){
+html body .row.wrap.pbar:has(>.ptabs){flex-wrap:nowrap!important;gap:8px!important;align-items:center!important}
+html body .row.wrap.pbar:has(>.ptabs)>.ptabs{order:1!important;flex:1 1 0!important;width:auto!important;min-width:0!important}
+html body .row.wrap.pbar:has(>.ptabs)>.ukfbtn{order:2!important;margin-left:0!important;flex:none!important}
+}
 </style>
 </body>
 </html>
