@@ -8490,6 +8490,30 @@ document.addEventListener('click',function(e){
 
 /* ===== Messages: SCENEDROME Chat sits at the top, compact ===== */
 {const _vmTop=VIEWS.messages;VIEWS.messages=function(){const h=_vmTop();const u=me();if(typeof h!=='string'||!u||!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const g=t.content.querySelector('.mgrp');if(!g)return h;const card=g.outerHTML;g.remove();return '<div class="mgtop">'+card+'</div>'+t.innerHTML}}
+
+/* ===== Team & crew on a project: names with job titles; a click opens a control page (title + access). Deal & money tick on the crew edit page. ===== */
+const _ccEditOld=ACT.ccEdit;
+ACT.ccEdit=a=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);const x=U(id);if(!ccEditor(p)||!c||!x)return;
+  modal(esc(x.name)+' · '+esc(p.name),`<form data-form="ccEdit" data-arg="${pid}|${id}" class="formgrid">${ctPick(c.title||x.title,'Title on this project')}${permBoxes(c.perms||{})}<div class="full"><label class="jp"><input type="checkbox" name="dealpick" value="1" ${x.deal===true?'checked':''}><span><b>Deal & money</b><i>Can see the quotation and payments on the projects they are on</i></span></label></div><div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)};
+const _ccEditF=FORM.ccEdit;
+FORM.ccEdit=(fd,a)=>{const[,id]=a.split('|');const x=U(id);if(x&&fd.has('dealpick')!==undefined&&x.role==='client'){x.deal=fd.has('dealpick')}return _ccEditF(fd,a)};
+const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
+ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const r=pRole(p,id);
+  modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(teamTitle(x)||'—')}</b></div></div><div class="full"><div class="eyebrow" style="margin-bottom:6px">Access on this project</div>${ed?`<select data-change="projRole" data-arg="${p.id}|${id}" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="tiny faint" style="margin-top:8px">The editing team (Main Editor, Sr Editor, 1st Asst. Editor, Asst Editor, DIT) can edit scenes, VFX shots and storage data here.</div>`:`<span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span>`}</div><div class="full row"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a></div></div>`)};
+{const _ovFinal=TABS.overview;TABS.overview=p=>{const h=_ovFinal(p);const u=me();if(!u)return h;const t=document.createElement('template');t.innerHTML=h;
+ const cards=[...t.content.querySelectorAll('.card')];
+ /* Roles card moves into the team control page */
+ cards.forEach(c=>{const hh=c.querySelector(':scope>h3');if(hh&&/^Roles on this project$/.test(hh.textContent.trim()))c.remove()});
+ /* team / crew list: name + job title; click opens control page */
+ cards.forEach(c=>{const hh=c.querySelector(':scope>h3');if(!hh)return;const tt=hh.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim();
+  if(isStaff()&&/^Crew\b/.test(tt)&&!c.classList.contains('clic')){c.querySelectorAll(':scope .list>.item[data-act=profile]').forEach(it=>{const id=it.dataset.arg;const x=U(id);if(!x)return;const sub=it.querySelector('.grow>.tiny.faint');if(sub)sub.textContent=teamTitle(x);it.dataset.act='teamCtl';it.dataset.arg=p.id+'|'+id;it.style.cursor='pointer'})}
+  /* crew members (clients card): name + job title open the control page; no access button, no remove icon */
+  if(isStaff()&&/^Clients\b/.test(tt)){c.querySelectorAll('.clirow').forEach(row=>{const nm=row.querySelector('b[data-act=profile]');const chip=row.querySelector('.chip.gold');const ed=row.querySelector('[data-act=ccEdit]');const arg=(ed&&ed.dataset.arg)||(nm&&nm.dataset.arg);
+    if(nm&&arg){nm.dataset.act='ccEdit';nm.dataset.arg=arg;nm.style.cursor='pointer'}
+    if(chip&&arg){chip.dataset.act='ccEdit';chip.dataset.arg=arg;chip.style.cursor='pointer'}
+    row.querySelectorAll('[data-act=ccDel]').forEach(x=>x.remove())});
+   c.querySelectorAll(':scope > div').forEach(d=>{if(/Team members clients can see/.test(d.textContent))d.remove()})}});
+ return t.innerHTML}}
 </script>
 <style id="sd-details">
 /* ===== Project Details: shorter, tag based ===== */
