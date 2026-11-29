@@ -6932,6 +6932,96 @@ let cuQ=0;new MutationObserver(()=>{if(!cuQ)cuQ=requestAnimationFrame(()=>{cuQ=0
 const _bm=ACT.bellMenu;ACT.bellMenu=function(){_bm.apply(this,arguments);try{if(!isOwner())return;const m=document.querySelector('#modal .row.wrap');if(m&&!m.querySelector('[data-act="cuRun"]'))m.insertAdjacentHTML('beforeend','<a class="btn sm pri" data-act="cuRun">Catch everyone up</a>')}catch(e){}};
 })();
 
+
+/* ===== late layer (moved into the app so it can see its internals) ===== */
+try{
+/* ===== client portal v2: owner-style project cards, Preview button, feedback as pop-ups, My projects with "+ New project" ===== */
+function cliPv(p){return(p.previews||[]).filter(v=>v.show!==false&&(((v.to||[]).includes(meId))||(v.gid&&typeof listedOn==='function'&&listedOn(p,v))))[0]||null}
+function cliCard(p){let h=pcardHTML(p).replace(/<span class="ukdots cf"[^>]*>[^<]*<\/span>/,'');const done=p.status==='done';
+ if(done)h=h.replace(/(<span class="chip [^"]*pst">)[^<]*(<\/span>)/,'$1Done together$2');
+ const pv=!done?cliPv(p):null;const pr=Math.round(projProg(p)||0);
+ const extra=(!done?`<span class="tiny faint" style="margin-right:8px">${pr}%</span>`:'')+(pv?`<span class="btn sm pri" role="button" data-act="rvOpen" data-arg="${p.id}|${pv.id}">${ic('film',14)}Preview</span>`:'');
+ return extra?h.replace(/(<div class="pf">[\s\S]*?<\/b>)([\s\S]*?)(<\/div><\/a>\s*$)/,`$1<span class="row" style="gap:0;align-items:center">${extra}</span>$3`):h}
+const _hcOld=homeClient;
+homeClient=function(){const u=me();if(!u||u.role!=='client')return _hcOld();
+ const ps=visibleProjects();const cur=ps.filter(p=>p.status==='active').sort((a,b)=>a.due-b.due);const past=ps.filter(p=>p.status==='done').sort((a,b)=>b.due-a.due);const off=rewardOffers(u);let n=0;const sec=t=>`<div class="sec-title"><span class="num">${++n}</span><h2>${t}</h2></div>`;
+ const asks=(u.asks||[]).filter(a=>!a.answer);
+ const top=asks.map(a=>`<div class="card" style="border-color:var(--gold);margin-bottom:12px"><div class="eyebrow" style="color:var(--gold2)">From your studio</div><h3 style="margin:6px 0">${esc(a.q)}</h3><form data-form="askReply" data-arg="${a.id}" class="formgrid mini"><label class="full">Your answer<textarea name="answer" rows="2" required placeholder="A new season, a campaign, an idea…"></textarea></label><label>Roughly when<select name="when"><option>Not sure yet</option><option>This month</option><option>Next 3 months</option><option>Later this year</option></select></label><div class="row" style="align-items:flex-end"><button class="btn pri right" type="submit">Send</button></div></form></div>`).join('');
+ return top+helloCard(cur.length?`Here’s where things stand with ${cur.length} project${cur.length>1?'s':''} in production.`:'Ready when you are for the next one.')+
+ (cur.length?sec('Now in production')+`<div class="pgrid">${cur.map(cliCard).join('')}</div>`:'')+
+ (past.length?sec('Done together')+`<div class="pgrid">${past.map(cliCard).join('')}</div>`:'')+
+ (off?sec('Just for you')+off:'')+
+ `<div class="sec-title"><h2>Your voice shapes the studio</h2></div><div class="row wrap" style="gap:10px"><a class="btn pri" data-act="voiceOpen">${ic('send',14)}Tell us anything</a><a class="btn" data-act="rateOpen">★ Rate your experience</a></div>`};
+Object.assign(ACT,{
+ voiceOpen:()=>{const u=me();modal('Tell us anything',`<form data-form="voice" class="col" style="gap:10px"><label>What is it?<select name="kind"><option value="suggestion">A suggestion</option><option value="comment">A comment</option><option value="wish">A service I’d love to see</option></select></label><label>Message<textarea name="text" rows="4" required></textarea></label><button class="btn pri" type="submit">${ic('send',14)}Send to the studio</button></form>${(u.voice||[]).length?`<div class="eyebrow" style="margin:14px 0 6px">What you told us</div><div class="list">${u.voice.slice(0,5).map(v=>`<div class="item"><div class="grow tiny">${v.stars?'★'.repeat(v.stars)+' · ':''}${esc(v.text||'')}</div><span class="chip ${v.status==='done'?'ok':v.status==='on'?'gold':''}" style="font-size:10.5px">${v.status==='done'?'Done ✓':v.status==='on'?'We’re on it':'Received'}</span></div>`).join('')}</div>`:''}`)},
+ rateOpen:()=>{const u=me();const todo=visibleProjects().filter(p=>p.status==='done'&&!(u.voice||[]).some(v=>v.kind==='rating'&&v.project===p.id)).slice(0,3);
+  modal('Rate your experience',todo.length?todo.map(p=>`<form data-form="rateProj" data-arg="${p.id}" class="col" style="gap:8px;margin-bottom:14px"><b style="font-weight:500">${esc(p.name)}</b><div class="stars">${[5,4,3,2,1].map(k=>`<input type="radio" name="stars" value="${k}" id="st${p.id}${k}" required><label for="st${p.id}${k}">★</label>`).join('')}</div><input name="text" placeholder="What did we do well? What should we improve?"><button class="btn sm pri" type="submit">Send rating</button></form>`).join(''):'<div class="tiny faint">Nothing to rate right now — thank you for every rating so far.</div>')}});
+['voice','rateProj'].forEach(k=>{const o=FORM[k];if(o)FORM[k]=function(){const r=o.apply(this,arguments);closeModal();return r}});
+const _vpOld=VIEWS.projects;
+VIEWS.projects=function(){const u=me();if(!u||u.role!=='client')return _vpOld();
+ const ps=visibleProjects();const act=ps.filter(p=>p.status==='active').sort((a,b)=>(a.due||9e15)-(b.due||9e15));const done=ps.filter(p=>p.status==='done').sort((a,b)=>(b.due||0)-(a.due||0));
+ return`<div class="row wrap" style="gap:10px;margin-bottom:6px"><div class="muted grow">${act.length} in production · ${done.length} done together</div><a class="btn pri" data-act="again" data-arg="new">${ic('plus',16)}New project</a></div>
+ <div class="sec-title"><h2>In production</h2></div>${act.length?`<div class="pgrid">${act.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing in production right now</div>'}
+ <div class="sec-title"><h2>Done together</h2></div>${done.length?`<div class="pgrid">${done.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing finished yet</div>'}`};
+
+}catch(e){console.error('[hub] client layer',e)}
+try{
+/* ===== Messages: SCENEDROME Chat sits at the top, compact ===== */
+{const _vmTop=VIEWS.messages;VIEWS.messages=function(){const h=_vmTop();const u=me();if(typeof h!=='string'||!u||!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const g=t.content.querySelector('.mgrp');if(!g)return h;const card=g.outerHTML;g.remove();return '<div class="mgtop">'+card+'</div>'+t.innerHTML}}
+
+/* ===== Team & crew on a project: clients first, then crew (tinted apart). Click a person: title, project role, Client and Deal & money ticks. ===== */
+const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
+ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const isCl=isMain||!!c;const r=pRole(p,id);
+ const ttl=isMain?'Main contact':isCl?((c&&c.title)||x.title||''):teamTitle(x);
+ const dealChk=dealOn(p,x);
+ if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
+ const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
+ modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
+  <div class="full">${isCl&&!isMain?ctPick(c?c.title:x.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
+  ${roleSel}
+  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
+  ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
+  ${(()=>{const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);return (e||(!isCl&&id!==p.producer&&id!==p.client))?`<label class="full">Hub access on this project<select name="hubacc" style="width:100%">${Object.entries(CR_ACC).map(([k,v])=>`<option value="${k}" ${((e&&e.access)||'credit')===k?'selected':''}>${esc(v[0])} — ${esc(v[1])}</option>`).join('')}</select></label>`:''})()}
+  ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
+  <div class="full tiny faint">These settings apply to this project only — nothing changes elsewhere in the Hub.</div><div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
+FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
+ p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
+ if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
+ p.clientCrew=p.clientCrew||[];
+ if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
+  if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
+  else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
+ if(fd.has('hubacc')){const v=String(fd.get('hubacc')||'credit');const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);if(e)e.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}
+ if(!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.client&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
+ save();closeModal();render();toast('Saved','ok')};
+{const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
+ const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
+ cards.forEach(c=>{if(/^Roles on this project/.test(hd(c)))c.remove()});
+ const crewC=cards.find(c=>/^Crew\b/.test(hd(c))&&!c.classList.contains('clic'));const cliC=cards.find(c=>/^Clients\b/.test(hd(c)));
+ if(crewC){const cl=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];const cr=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!cl.includes(i)))];
+  const row=(id,isCl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=isCl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${isCl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,32)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${statusChip(x)}</div>`};
+  const addCl=cliC&&ccEditor(p)?(cliC.querySelector('[data-act=ccAdd]')||{outerHTML:''}).outerHTML:'';
+  const list=`<div class="list tmlist">${cl.length?'<div class="eyebrow tmgh">Clients</div>'+cl.map(i=>row(i,true)).join(''):''}${cr.length?'<div class="eyebrow tmgh">Crew</div>'+cr.map(i=>row(i,false)).join(''):''}${(!cl.length&&!cr.length)?'<div class="empty tiny">No one on this project yet</div>':''}</div>${addCl?`<div class="row wrap" style="gap:8px;margin:10px 0 4px">${addCl}</div>`:''}`;
+  const old=crewC.querySelector(':scope>.list');if(old){const tp=document.createElement('template');tp.innerHTML=list;old.replaceWith(tp.content)}}
+ if(cliC)cliC.remove();
+ return t.innerHTML}}
+
+/* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
+function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
+ const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];
+ const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
+ const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
+  [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
+ const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
+ if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
+ return true}
+{const _vpTC=VIEWS.project;VIEWS.project=function(){const h=_vpTC.apply(this,arguments);const p=P(V.p);if(typeof h!=='string'||!p||V.tab!=='overview'||!isStaff())return h;const t=document.createElement('template');t.innerHTML=h;if(!tcRun(t.content,p))return h;return t.innerHTML}}
+{const _rTC=render;render=function(){_rTC();try{if(V.v==='project'&&V.tab==='overview'&&isStaff()){const p=P(V.p),r=document.querySelector('.ovteam');if(p&&r&&!r.querySelector('.tmrow'))tcRun(r.parentElement||document,p)}}catch(e){console.error('[hub] team/crew',e)}}}
+
+
+}catch(e){console.error('[hub] project layer',e)}
 })();
 
 </script>
@@ -7537,34 +7627,6 @@ html body .login-card .btn.pri[type]:hover{filter:brightness(1.06)}
 })();
 
 
-/* ===== client portal v2: owner-style project cards, Preview button, feedback as pop-ups, My projects with "+ New project" ===== */
-function cliPv(p){return(p.previews||[]).filter(v=>v.show!==false&&(((v.to||[]).includes(meId))||(v.gid&&typeof listedOn==='function'&&listedOn(p,v))))[0]||null}
-function cliCard(p){let h=pcardHTML(p).replace(/<span class="ukdots cf"[^>]*>[^<]*<\/span>/,'');const done=p.status==='done';
- if(done)h=h.replace(/(<span class="chip [^"]*pst">)[^<]*(<\/span>)/,'$1Done together$2');
- const pv=!done?cliPv(p):null;const pr=Math.round(projProg(p)||0);
- const extra=(!done?`<span class="tiny faint" style="margin-right:8px">${pr}%</span>`:'')+(pv?`<span class="btn sm pri" role="button" data-act="rvOpen" data-arg="${p.id}|${pv.id}">${ic('film',14)}Preview</span>`:'');
- return extra?h.replace(/(<div class="pf">[\s\S]*?<\/b>)([\s\S]*?)(<\/div><\/a>\s*$)/,`$1<span class="row" style="gap:0;align-items:center">${extra}</span>$3`):h}
-const _hcOld=homeClient;
-homeClient=function(){const u=me();if(!u||u.role!=='client')return _hcOld();
- const ps=visibleProjects();const cur=ps.filter(p=>p.status==='active').sort((a,b)=>a.due-b.due);const past=ps.filter(p=>p.status==='done').sort((a,b)=>b.due-a.due);const off=rewardOffers(u);let n=0;const sec=t=>`<div class="sec-title"><span class="num">${++n}</span><h2>${t}</h2></div>`;
- const asks=(u.asks||[]).filter(a=>!a.answer);
- const top=asks.map(a=>`<div class="card" style="border-color:var(--gold);margin-bottom:12px"><div class="eyebrow" style="color:var(--gold2)">From your studio</div><h3 style="margin:6px 0">${esc(a.q)}</h3><form data-form="askReply" data-arg="${a.id}" class="formgrid mini"><label class="full">Your answer<textarea name="answer" rows="2" required placeholder="A new season, a campaign, an idea…"></textarea></label><label>Roughly when<select name="when"><option>Not sure yet</option><option>This month</option><option>Next 3 months</option><option>Later this year</option></select></label><div class="row" style="align-items:flex-end"><button class="btn pri right" type="submit">Send</button></div></form></div>`).join('');
- return top+helloCard(cur.length?`Here’s where things stand with ${cur.length} project${cur.length>1?'s':''} in production.`:'Ready when you are for the next one.')+
- (cur.length?sec('Now in production')+`<div class="pgrid">${cur.map(cliCard).join('')}</div>`:'')+
- (past.length?sec('Done together')+`<div class="pgrid">${past.map(cliCard).join('')}</div>`:'')+
- (off?sec('Just for you')+off:'')+
- `<div class="sec-title"><h2>Your voice shapes the studio</h2></div><div class="row wrap" style="gap:10px"><a class="btn pri" data-act="voiceOpen">${ic('send',14)}Tell us anything</a><a class="btn" data-act="rateOpen">★ Rate your experience</a></div>`};
-Object.assign(ACT,{
- voiceOpen:()=>{const u=me();modal('Tell us anything',`<form data-form="voice" class="col" style="gap:10px"><label>What is it?<select name="kind"><option value="suggestion">A suggestion</option><option value="comment">A comment</option><option value="wish">A service I’d love to see</option></select></label><label>Message<textarea name="text" rows="4" required></textarea></label><button class="btn pri" type="submit">${ic('send',14)}Send to the studio</button></form>${(u.voice||[]).length?`<div class="eyebrow" style="margin:14px 0 6px">What you told us</div><div class="list">${u.voice.slice(0,5).map(v=>`<div class="item"><div class="grow tiny">${v.stars?'★'.repeat(v.stars)+' · ':''}${esc(v.text||'')}</div><span class="chip ${v.status==='done'?'ok':v.status==='on'?'gold':''}" style="font-size:10.5px">${v.status==='done'?'Done ✓':v.status==='on'?'We’re on it':'Received'}</span></div>`).join('')}</div>`:''}`)},
- rateOpen:()=>{const u=me();const todo=visibleProjects().filter(p=>p.status==='done'&&!(u.voice||[]).some(v=>v.kind==='rating'&&v.project===p.id)).slice(0,3);
-  modal('Rate your experience',todo.length?todo.map(p=>`<form data-form="rateProj" data-arg="${p.id}" class="col" style="gap:8px;margin-bottom:14px"><b style="font-weight:500">${esc(p.name)}</b><div class="stars">${[5,4,3,2,1].map(k=>`<input type="radio" name="stars" value="${k}" id="st${p.id}${k}" required><label for="st${p.id}${k}">★</label>`).join('')}</div><input name="text" placeholder="What did we do well? What should we improve?"><button class="btn sm pri" type="submit">Send rating</button></form>`).join(''):'<div class="tiny faint">Nothing to rate right now — thank you for every rating so far.</div>')}});
-['voice','rateProj'].forEach(k=>{const o=FORM[k];if(o)FORM[k]=function(){const r=o.apply(this,arguments);closeModal();return r}});
-const _vpOld=VIEWS.projects;
-VIEWS.projects=function(){const u=me();if(!u||u.role!=='client')return _vpOld();
- const ps=visibleProjects();const act=ps.filter(p=>p.status==='active').sort((a,b)=>(a.due||9e15)-(b.due||9e15));const done=ps.filter(p=>p.status==='done').sort((a,b)=>(b.due||0)-(a.due||0));
- return`<div class="row wrap" style="gap:10px;margin-bottom:6px"><div class="muted grow">${act.length} in production · ${done.length} done together</div><a class="btn pri" data-act="again" data-arg="new">${ic('plus',16)}New project</a></div>
- <div class="sec-title"><h2>In production</h2></div>${act.length?`<div class="pgrid">${act.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing in production right now</div>'}
- <div class="sec-title"><h2>Done together</h2></div>${done.length?`<div class="pgrid">${done.map(cliCard).join('')}</div>`:'<div class="card empty">Nothing finished yet</div>'}`};
 </script>
 <style id="sd-bg-arena">
 /* SCENEDROME Hub · background option B "Arena green" (28 Nov 2026)
@@ -8486,60 +8548,6 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('.chat-scroll .msg.sd-on').forEach(function(x){if(x!==m)x.classList.remove('sd-on');});
   if(m)m.classList.toggle('sd-on');
 });
-
-/* ===== Messages: SCENEDROME Chat sits at the top, compact ===== */
-{const _vmTop=VIEWS.messages;VIEWS.messages=function(){const h=_vmTop();const u=me();if(typeof h!=='string'||!u||!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const g=t.content.querySelector('.mgrp');if(!g)return h;const card=g.outerHTML;g.remove();return '<div class="mgtop">'+card+'</div>'+t.innerHTML}}
-
-/* ===== Team & crew on a project: clients first, then crew (tinted apart). Click a person: title, project role, Client and Deal & money ticks. ===== */
-const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'');
-ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const isCl=isMain||!!c;const r=pRole(p,id);
- const ttl=isMain?'Main contact':isCl?((c&&c.title)||x.title||''):teamTitle(x);
- const dealChk=dealOn(p,x);
- if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
- const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
- modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
-  <div class="full">${isCl&&!isMain?ctPick(c?c.title:x.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>
-  ${roleSel}
-  <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
-  ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
-  ${(()=>{const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);return (e||(!isCl&&id!==p.producer&&id!==p.client))?`<label class="full">Hub access on this project<select name="hubacc" style="width:100%">${Object.entries(CR_ACC).map(([k,v])=>`<option value="${k}" ${((e&&e.access)||'credit')===k?'selected':''}>${esc(v[0])} — ${esc(v[1])}</option>`).join('')}</select></label>`:''})()}
-  ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
-  <div class="full tiny faint">These settings apply to this project only — nothing changes elsewhere in the Hub.</div><div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
-FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
- p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
- if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
- p.clientCrew=p.clientCrew||[];
- if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
-  if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
-  else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
- if(fd.has('hubacc')){const v=String(fd.get('hubacc')||'credit');const e=[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);if(e)e.access=v;else if(v!=='credit'){p.attn=p.attn||[];p.attn.push({id,title:teamTitle(x)||'Crew',access:v});notify([id],`You now have access to ${p.name}`,{v:'project',p:p.id})}}
- if(!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.client&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
- save();closeModal();render();toast('Saved','ok')};
-{const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
- const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
- cards.forEach(c=>{if(/^Roles on this project/.test(hd(c)))c.remove()});
- const crewC=cards.find(c=>/^Crew\b/.test(hd(c))&&!c.classList.contains('clic'));const cliC=cards.find(c=>/^Clients\b/.test(hd(c)));
- if(crewC){const cl=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];const cr=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!cl.includes(i)))];
-  const row=(id,isCl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=isCl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${isCl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,32)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${statusChip(x)}</div>`};
-  const addCl=cliC&&ccEditor(p)?(cliC.querySelector('[data-act=ccAdd]')||{outerHTML:''}).outerHTML:'';
-  const list=`<div class="list tmlist">${cl.length?'<div class="eyebrow tmgh">Clients</div>'+cl.map(i=>row(i,true)).join(''):''}${cr.length?'<div class="eyebrow tmgh">Crew</div>'+cr.map(i=>row(i,false)).join(''):''}${(!cl.length&&!cr.length)?'<div class="empty tiny">No one on this project yet</div>':''}</div>${addCl?`<div class="row wrap" style="gap:8px;margin:10px 0 4px">${addCl}</div>`:''}`;
-  const old=crewC.querySelector(':scope>.list');if(old){const tp=document.createElement('template');tp.innerHTML=list;old.replaceWith(tp.content)}}
- if(cliC)cliC.remove();
- return t.innerHTML}}
-
-/* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
-function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
- const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];
- const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
- const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
-  [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
- const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
- const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
- fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
- if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
- return true}
-{const _vpTC=VIEWS.project;VIEWS.project=function(){const h=_vpTC.apply(this,arguments);const p=P(V.p);if(typeof h!=='string'||!p||V.tab!=='overview'||!isStaff())return h;const t=document.createElement('template');t.innerHTML=h;if(!tcRun(t.content,p))return h;return t.innerHTML}}
-{const _rTC=render;render=function(){_rTC();try{if(V.v==='project'&&V.tab==='overview'&&isStaff()){const p=P(V.p),r=document.querySelector('.ovteam');if(p&&r&&!r.querySelector('.tmrow'))tcRun(r.parentElement||document,p)}}catch(e){console.error('[hub] team/crew',e)}}}
 
 </script>
 <style id="sd-details">
