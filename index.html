@@ -8910,6 +8910,29 @@ html body .pcard2.pcs .tt .pco{font-size:11.5px}
 html body .pcard2.pcs .pf{margin:0 10px!important;padding:4px 0 5px!important;font-size:11px}
 html body .pcard2.pcs .pf .ukdots.cf,html body .pcard2 .pf .ukdots.cf{width:24px!important;height:22px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;font-size:20px!important;color:var(--muted)!important}
 }
+
+/* clients page: compact, clear company cards */
+html body .card:has(>.clorg-head){padding:12px 14px!important;border-radius:14px;display:flex;flex-direction:column;gap:0}
+html body .clorg-head{gap:10px!important;padding:0 0 10px!important;align-items:center!important}
+html body .clorg-head .av,html body .clorg-head>:first-child:not(.grow){flex:none}
+html body .clorg-head b{font:600 15.5px/1.2 var(--display)!important;letter-spacing:.1px}
+html body .clorg-head .tiny{font-size:11.5px;margin-top:2px}
+html body .clorg-head .chip{font-size:10px!important;padding:2px 8px!important;flex:none}
+html body .clorg-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:8px 0!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+html body .clorg-stats>*{padding:0 10px;text-align:left;min-width:0}html body .clorg-stats>*+*{border-left:1px solid var(--line)}html body .clorg-stats>:first-child{padding-left:0}
+html body .clorg-stats .tiny.faint{font-size:10px;letter-spacing:.5px;text-transform:uppercase;margin-top:1px}
+html body .clorg-stats b,html body .clorg-stats .big,html body .clorg-stats>*>:first-child:not(.tiny){font-size:15px!important;font-weight:600;line-height:1.2}
+html body .clorg-lbl{margin:10px 0 2px!important;font-size:10px!important;letter-spacing:.8px}
+html body .card:has(>.clorg-head)>.list{display:flex;flex-direction:column;gap:0}
+html body .card:has(>.clorg-head)>.list>.item{padding:7px 0!important;gap:10px;border-radius:0;border-top:1px solid var(--line);background:transparent!important;min-width:0}
+html body .card:has(>.clorg-head)>.list>.item:first-child{border-top:0}
+html body .card:has(>.clorg-head)>.list>.item .av{width:28px!important;height:28px!important;font-size:11px!important}
+html body .card:has(>.clorg-head)>.list>.item b,html body .card:has(>.clorg-head)>.list>.item .grow>div:first-child{font-size:13px;font-weight:500}
+html body .card:has(>.clorg-head)>.list>.item .tiny{font-size:11px}
+html body .card:has(>.clorg-head)>.list>.item .chip{font-size:10px!important;padding:2px 8px!important;flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .ptag61{font-size:10.5px!important;padding:2px 8px!important}
+html body .card:has(>.clorg-head)>.list>.item .row.wrap{gap:4px!important;margin-top:3px!important}
+@media (max-width:760px){html body .clorg-stats>*{padding:0 8px}}
 </style>
 </body>
 </html>
