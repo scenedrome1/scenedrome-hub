@@ -6,6 +6,9 @@ const TID = "face857e-b116-4030-a105-25378f844062";
 const SCOPE = "offline_access Files.ReadWrite User.Read";
 const ROOT = "SCENEDROME HUB Media Storage/Projects Media Preview";
 const G = "https://graph.microsoft.com/v1.0";
+// warm-instance caches: one Microsoft token and short-lived download links, so a clip does not re-login and re-ask Graph every time it is shown
+let TOKC: { at: string; exp: number } | null = null;
+const DLC = new Map<string, { url: string; exp: number }>();
 const TOK = "https://login.microsoftonline.com/" + TID + "/oauth2/v2.0/token";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -29,12 +32,14 @@ Deno.serve(async (req) => {
     const A = String(b.action || "");
 
     async function accessToken() {
+      if (TOKC && TOKC.exp > Date.now() + 120000) return TOKC.at;
       const { data } = await adm.from("media_auth").select("refresh_token").eq("id", 1).maybeSingle();
       if (!data?.refresh_token) throw new Error("OneDrive is not linked yet");
       const r = await fetch(TOK, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ client_id: CID, grant_type: "refresh_token", refresh_token: data.refresh_token, scope: SCOPE }) });
       const t = await r.json();
       if (!t.access_token) throw new Error(t.error_description || "token refresh failed");
       if (t.refresh_token) await adm.from("media_auth").update({ refresh_token: t.refresh_token, updated_at: new Date().toISOString() }).eq("id", 1);
+      TOKC = { at: t.access_token as string, exp: Date.now() + (Number(t.expires_in) || 3000) * 1000 };
       return t.access_token as string;
     }
     async function gj(at: string, path: string, init: RequestInit = {}) {
@@ -135,11 +140,15 @@ Deno.serve(async (req) => {
         ok = !!p && pv.some((v) => v.show !== false && (Array.isArray(v.to) && v.to.includes(uid)) && (v.vers || []).some((x: any) => x.fid === row.id));
       }
       if (!ok) return json({ error: "no access" }, 403);
+      const hit = DLC.get(String(row.item_id));
+      if (hit && hit.exp > Date.now() + 300000) return json({ url: hit.url, exp: hit.exp });
       const at = await accessToken();
       const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,@microsoft.graph.downloadUrl");
       const dl = r.j?.["@microsoft.graph.downloadUrl"];
       if (!dl) return json({ error: "file unavailable (" + r.s + ")" }, 500);
-      return json({ url: dl, exp: Date.now() + 45 * 60000 });
+      const exp = Date.now() + 45 * 60000;
+      DLC.set(String(row.item_id), { url: dl, exp });
+      return json({ url: dl, exp });
     }
     if (A === "file_delete") {
       const row = (await adm.from("media_files").select("*").eq("id", String(b.id || "")).maybeSingle()).data;
