@@ -1188,7 +1188,6 @@ const statusSel=`<select data-change="status" style="width:auto">${Object.entrie
 return helloCard(mine.length?`You have ${mine.length} task${mine.length>1?'s':''} on your plate — the first is ${dueTxt(mine[0].due)[0].toLowerCase()}.`:'Your plate is clear. Nice work! 🌟',statusSel)+
 kpis([['Open tasks',mine.length],['Completed',done],['Leave balance',(u.leave||0)+' days'],['Kudos','👏 '+(u.kudos||0)]])+
 `<div class="card" style="margin-top:14px"><h3>Up next</h3>${mine.length?`<div class="list">${mine.map(t=>taskRow(t)).join('')}</div>`:'<div class="empty">Nothing assigned right now</div>'}</div>
-<div class="sec-title"><h2>Projects I’m on</h2></div><div class="grid g3">${ps.map(p=>projCard(p)).join('')||'<div class="card empty">You’re not on a project yet</div>'}</div>
 <div class="grid g2" style="margin-top:14px"><div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Time off</h3><a class="btn sm right" data-act="leaveReq">${ic('plus',14)}Request</a></div>${myL.length?`<div class="list">${myL.map(l=>`<div class="item"><div class="grow"><b style="font-weight:500">${esc(l.type)}</b> · ${l.days} day${l.days>1?'s':''}<div class="tiny faint">from ${dstr(l.from)}</div></div><span class="chip ${l.status==='approved'?'ok':l.status==='declined'?'bad':'warn'}">${l.status}</span></div>`).join('')}</div>`:'<div class="empty">No requests yet</div>'}</div>
 <div class="card"><h3>With you</h3>${myDev.length?`<div class="list">${myDev.map(d=>`<div class="item click" data-act="devOpen" data-arg="${d.id}">${ic('drive',18)}<div class="grow"><b style="font-weight:500">${esc(d.code)} · ${esc(d.brand+' '+d.model)}</b><div class="tiny faint">${esc(d.status)}${d.dueBack?' · back by '+dstr(d.dueBack):''}</div></div></div>`).join('')}</div>`:'<div class="empty">No studio devices or drives signed out to you</div>'}</div></div>
 <div class="card" style="margin-top:14px"><h3>Latest in threads</h3>${latestThreads(4)}</div>`}
@@ -1210,8 +1209,7 @@ ${rewardOffers(u)}</div>`}
 VIEWS.rewards=()=>`<div class="hello"><div class="grow"><h1>Offers & rewards</h1><div class="muted">Thanks for creating with SCENEDROME — here’s what’s waiting for you.</div></div></div>${rewardsBlock()}`;
 function homePartner(){const u=me();const ps=visibleProjects().filter(p=>p.status==='active');const mine=S.tasks.filter(t=>tAs(t,u.id)&&t.status!=='done').sort((a,b)=>a.due-b.due);const crew=[...new Set(ps.flatMap(p=>[p.producer,...p.team]))].map(U).filter(Boolean);
 return helloCard(`Great to have ${esc(u.company)} on these. Here’s what we’re building together.`)+
-`<div class="sec-title"><h2>Our collabs</h2></div><div class="grid g3">${ps.map(p=>{const theirs=S.tasks.filter(t=>t.project===p.id&&tAs(t,u.id)&&t.status!=='done');return`<div class="card hover" data-act="openProject" data-arg="${p.id}"><div class="eyebrow">${esc(TYPES[p.type].label)}</div><h3 style="margin:5px 0 10px">${esc(p.name)}</h3>${bar(projProg(p))}<div class="tiny faint" style="margin-top:8px">${theirs.length?`${theirs.length} handoff${theirs.length>1?'s':''} with you`:'Nothing on your side right now'}</div><div class="row" style="margin-top:10px"><span class="tiny faint">with</span><div class="stack">${[p.producer,...p.team].map(i=>av(U(i),24)).join('')}</div></div></div>`}).join('')}</div>
-<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Your handoffs</h3>${mine.length?`<div class="list">${mine.map(t=>taskRow(t)).join('')}</div>`:'<div class="empty">All handed over 🙌</div>'}</div>
+`<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Your handoffs</h3>${mine.length?`<div class="list">${mine.map(t=>taskRow(t)).join('')}</div>`:'<div class="empty">All handed over 🙌</div>'}</div>
 <div class="card"><h3>The crew</h3><div class="list">${crew.map(x=>`<div class="item click" data-act="profile" data-arg="${x.id}">${av(x,32)}<div class="grow"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(x.title)}</div></div>${statusChip(x)}<a class="btn sm ghost" data-act="kudos" data-arg="${x.id}">👏</a></div>`).join('')}</div></div></div>
 <div class="sec-title"><h2>Latest chats</h2></div><div class="card">${latestThreads(5)}</div>`}
 
@@ -8503,7 +8501,8 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
   ${roleSel}
   <div class="full"><div class="jobpick" style="max-height:none"><label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b><i>On the client side of this project — listed first</i></span></label><label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b><i>Sees the quotation and payments</i></span></label></div></div>
   ${permBoxes(c?(c.perms||{}):CPERM_DEF)}
-  <div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)};
+  ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b><i>Clients can see and message this team member</i></span></label></div>`:''}
+  <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${id!==p.producer&&id!==p.client?`<a class="btn sm ghost" data-act="${isCl?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
  x.deal=fd.has('dealpick');
  if(id!==p.producer&&(p.team||[]).includes(id)){p.roles=Object.assign({},p.roles||{});const role=String(fd.get('role')||'');if(role)p.roles[id]=role;else delete p.roles[id]}
@@ -8511,6 +8510,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  if(!isMain){const wantCl=fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
   if(wantCl){const perms=permsRead(fd);const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
   else if(ex)p.clientCrew=p.clientCrew.filter(z=>z.id!==id)}
+ if(!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.client&&id!==p.producer&&isStaff(x)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
  const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
@@ -8522,6 +8522,19 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
   const list=`<div class="list tmlist">${cl.length?'<div class="eyebrow tmgh">Clients</div>'+cl.map(i=>row(i,true)).join(''):''}${cr.length?'<div class="eyebrow tmgh">Crew</div>'+cr.map(i=>row(i,false)).join(''):''}${(!cl.length&&!cr.length)?'<div class="empty tiny">No one on this project yet</div>':''}</div>${addCl?`<div class="row wrap" style="gap:8px;margin:10px 0 4px">${addCl}</div>`:''}`;
   const old=crewC.querySelector(':scope>.list');if(old){const tp=document.createElement('template');tp.innerHTML=list;old.replaceWith(tp.content)}}
  if(cliC)cliC.remove();
+ return t.innerHTML}}
+
+/* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
+{const _vpTC=VIEWS.project;VIEWS.project=function(){const h=_vpTC.apply(this,arguments);const p=P(V.p);if(typeof h!=='string'||!p||V.tab!=='overview'||!isStaff())return h;
+ const t=document.createElement('template');t.innerHTML=h;const team=t.content.querySelector('.crewc.tm-team'),crew=t.content.querySelector('.crewc.tm-crew');if(!team&&!crew)return h;
+ const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];
+ const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
+ const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
+  [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
+ const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ const partnerIds=[...new Set((p.partners||[]).filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
+ if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace('Add client person','Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length}
  return t.innerHTML}}
 </script>
 <style id="sd-details">
@@ -8689,6 +8702,39 @@ html body #modal form.pd-smart .pd-svc .pd-ok{height:36px}
 .tmlist .tm-cl{background:rgba(214,160,61,.11);box-shadow:inset 3px 0 0 var(--gold,#d6a03d)}
 .tmlist .tm-cr{background:rgba(255,255,255,.035)}
 .tmlist .tmgh{margin:10px 0 4px}
+
+/* project cards: smaller, clear type; nothing cut off with ellipsis */
+.pgrid .pcard2{min-width:0}
+.pgrid .pcard2 .art{height:104px}
+.pgrid .pcard2 .art span{font-size:24px}
+.pgrid .pcard2 .pb{padding:10px 12px 8px;gap:4px}
+.pgrid .pcard2 .pbtop{gap:8px;align-items:center;flex-wrap:wrap}
+.pgrid .pcard2 .pco,.pgrid .pcard2 .am{font-size:11.5px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
+.pgrid .pcard2 .pst,.pgrid .pcard2 .chip{font-size:10.5px;padding:2px 8px}
+.pgrid .pcard2 h3{font-size:14px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip;margin:2px 0 0;font-weight:600}
+.pgrid .pcard2 .pf{font-size:11.5px;padding:8px 12px 10px;margin:0 12px;gap:8px;flex-wrap:wrap}
+.pgrid .pcard2 .pf b{font-size:11.5px;white-space:normal;line-height:1.3}
+.pgrid .pcard2 .typeb,.pgrid .pcard2 .lockb{font-size:9.5px;padding:1px 7px}
+.pgrid .pcard2 .ukdots{font-size:14px;padding:0 4px}
+.pgrid .addtile b{font-size:13px}
+@media (max-width:760px){
+  html body .pgrid .pcard2 .art{height:86px}
+  html body .pgrid .pcard2 h3{font-size:13px}
+  html body .pgrid .pcard2 .pco,html body .pgrid .pcard2 .am{font-size:10.5px}
+  html body .pgrid .pcard2 .pf,html body .pgrid .pcard2 .pf b{font-size:10.5px}
+}
+
+/* overview: team + crew bars and the Episodes / Shooting days badges stay side by side, even on phones */
+.ovteam{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;align-items:start}
+.ovsum60 .bothk{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+.ovsum60 .bothk>.card{min-width:0;flex:none}
+.tmadd{margin-top:8px}.tmadd select{width:100%}
+@media (max-width:760px){
+ .ovsum60 .bothk .bdr{gap:2px}
+ .ovsum60 .bothk .bc b{font-size:15px}.ovsum60 .bothk .bc span{font-size:9.5px}
+ .ovsum60 .bothk .bdh{font-size:11px}
+ .ovteam .crewh{font-size:11.5px!important;padding:12px 10px!important}
+}
 </style>
 </body>
 </html>
