@@ -23,17 +23,28 @@ Deno.serve(async (req) => {
     const add = manage || acc["people.add"] === true;
 
     const b = await req.json();
-    let target: { role: string; job: string } | null = null;
-    if (b.id) { const { data } = await admin.from("profiles").select("role, job").eq("id", b.id).single(); target = data; }
+    // deno-lint-ignore no-explicit-any
+    let target: { role: string; job: string; access: any; data: any } | null = null;
+    if (b.id) { const { data } = await admin.from("profiles").select("role, job, access, data").eq("id", b.id).single(); target = data; }
+    // someone with more rights than a plain staff account: only an owner (or the person) may change their sign-in
+    const privileged = !!target && (target.role === "manager" || target.job === "genmgr" || target.access?.["admin.users"] === true || (Array.isArray(target.data?.jobs) && target.data.jobs.includes("genmgr")));
     const targetOwner = target?.role === "owner";
     const self = b.id === user.id;
 
     if (b.action === "create") {
       if (!add) return json({ error: "You can’t add people" }, 403);
+      const ROLES = ["owner", "manager", "producer", "artist", "client", "partner"];
+      if (!ROLES.includes(b.role)) return json({ error: "Unknown role" }, 400);
       if (b.role === "owner" && !main) return json({ error: "Only the studio account can add an owner" }, 403);
+      if (b.job === "founder" && !main) return json({ error: "Not allowed" }, 403);
+      const extraJobs: string[] = Array.isArray(b.data?.jobs) ? b.data.jobs.map(String) : [];
+      if (!manage && (b.role === "manager" || b.job === "genmgr" || extraJobs.includes("genmgr"))) return json({ error: "Only someone who manages users can add this role" }, 403);
+      // only owners hand out finance access; "Add people" alone never hands out administration
+      const blocked = owner ? [] : manage ? ["fin."] : ["fin.", "admin.", "people.", "settings."];
+      const access = Object.fromEntries(Object.entries(b.access && typeof b.access === "object" ? b.access : {}).filter(([k]) => !blocked.some((p) => k.startsWith(p))));
       const { data, error } = await admin.auth.admin.createUser({ email: b.email, password: b.password, email_confirm: true });
       if (error) return json({ error: error.message }, 400);
-      const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, email: b.email, role: b.role, job: b.job, access: b.access ?? {}, suspended: false, data: b.data ?? {} });
+      const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, email: b.email, role: b.role, job: b.job, access, suspended: false, data: b.data ?? {} });
       if (e2) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: e2.code === "23505" ? "That username is taken" : e2.message }, 400); }
       return json({ id: data.user.id });
     }
@@ -57,14 +68,14 @@ Deno.serve(async (req) => {
     }
     if (!target) return json({ error: "Unknown person" }, 400);
     if (target.job === "founder" && !self) return json({ error: "The studio account can only be changed by itself" }, 403);
-    const canTouch = targetOwner ? (main || self) : manage;
+    const canTouch = targetOwner ? (main || self) : privileged ? (owner || (manage && self)) : manage;
     if (b.action === "password") {
       if (!canTouch) return json({ error: "Not allowed" }, 403);
       const { error } = await admin.auth.admin.updateUserById(b.id, { password: b.password });
       return error ? json({ error: error.message }, 400) : json({ ok: true });
     }
     if (b.action === "email") {
-      if (!(canTouch || (add && !targetOwner))) return json({ error: "Not allowed" }, 403);
+      if (!canTouch) return json({ error: "Only someone who manages users can change a sign-in email" }, 403);
       const { error } = await admin.auth.admin.updateUserById(b.id, { email: b.email, email_confirm: true });
       if (error) return json({ error: error.message }, 400);
       await admin.from("profiles").update({ email: b.email }).eq("id", b.id);
@@ -85,5 +96,5 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     return json({ error: "Unknown action" }, 400);
-  } catch (e) { return json({ error: String(e) }, 500); }
+  } catch (e) { console.error("[hub-admin]", e); return json({ error: "Something went wrong. Please try again." }, 500); }
 });
