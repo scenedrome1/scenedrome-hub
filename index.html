@@ -7122,6 +7122,7 @@ const stageNotes=(rp,k)=>{const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episod
 
 window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clientCrew||[]).length)&&isStaff()&&canManage(p))};
 {const _opV=ACT.openProject;ACT.openProject=function(a){const p=P(String(a).split('|')[0]);if(p&&!visibleProjects().includes(p)){toast('This project isn’t shared with you','bad');return}return _opV.apply(this,arguments)}}
+{const _rwV=VIEWS.rewards;if(_rwV)VIEWS.rewards=function(){return String(_rwV.apply(this,arguments)).replace(/<div class="grid g3">\s*<\/div>/,'<div class="card"><div class="empty">No offers right now. New offers from the studio will appear here.</div></div>')}}
 })();
 
 </script>
