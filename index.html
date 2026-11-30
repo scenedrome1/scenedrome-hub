@@ -941,9 +941,26 @@ if(sb){const ch0=sb.channel.bind(sb);sb.channel=(...a)=>{const c=ch0(...a);const
 let booted=!LIVE,bootMsg='';
 function emptyState(){return{v:3,users:[],projects:[],tasks:[],msgs:[],dms:[],notifs:[],leaves:[],files:[],devices:[],mkt:[],expenses:[],entries:[],evals:[],fin:{source:'none',pulledAt:null,rows:[],salaries:[],totals:null}}}
 const omit=(o,ks)=>{const r={};Object.keys(o).forEach(k=>{if(!ks.includes(k))r[k]=o[k]});return r};
+/* cost agreed (cost), issued quotations (quotes), discount (disc) and quotation PDF terms (q) live in project_deal, never in
+   the project row. DEAL.on = that table exists. Until then these keys stay in projects.data, so either release order is safe. */
+const DK=['cost','quotes','disc','q'];
+const DEAL={on:false,rows:new Map(),base:new Map(),pend:0};
+const dealOne=(p,k,v)=>{if(v!==undefined&&v!==null)p[k]=JSON.parse(JSON.stringify(v));else delete p[k]};
+const dealSet=(p,d)=>{DK.forEach(k=>dealOne(p,k,d?d[k]:undefined));return p};
+const dealPick=p=>{const d={};DK.forEach(k=>{if(p[k]!==undefined&&p[k]!==null)d[k]=p[k]});return d};
+const dealWho=x=>JSON.stringify([x.producer,x.team,x.partners,x.roles,x.memberAllow,x.roleAllow]);
+/* switch mode without turning untouched projects into pending writes */
+function dealMode(on,apply){const to=TB.find(x=>x[0]==='projects')[2];const syn=SYNCED.projects;const clean=syn?(S.projects||[]).filter(p=>syn.get(p.id)===JSON.stringify(to(p))):[];DEAL.on=on;if(apply)apply();clean.forEach(p=>syn.set(p.id,JSON.stringify(to(p))))}
+/* a project row arriving from the server (or from undo): decide where its deal keys come from */
+function dealFrom(r,o,out){if(r._deal!==undefined)return dealSet(out,r._deal);
+ const inRow=DK.some(k=>r.data&&r.data[k]!==undefined);
+ if(DEAL.on&&inRow){dealMode(false);dealProbe()}
+ if(DEAL.on){if(!o||dealWho(o)!==dealWho(out))dealProbe();return dealSet(out,o?dealPick(o):DEAL.rows.get(r.id))}
+ if(o){if(!inRow&&DK.some(k=>o[k]!==undefined))dealProbe();['cost','quotes','q'].forEach(k=>{if(out[k]===undefined&&o[k]!==undefined)out[k]=o[k]})}
+ return out}
 const TB=[
 ['users','profiles',u=>({id:u.id,email:u.email,role:u.role,job:u.job,access:u.access||{},suspended:!!u.suspended,data:omit(u,['id','email','role','job','access','suspended','pwd'])}),r=>Object.assign({},r.data,{id:r.id,email:r.email,role:r.role,job:r.job,access:r.access||{},suspended:r.suspended})],
-['projects','projects',p=>({id:p.id,producer:p.producer||null,client:p.client||null,members:[...new Set([p.producer,p.client,...(p.team||[]),...(p.partners||[]),...crewIds(p)])].filter(Boolean),data:omit(p,['quote','paid','budget','spent','cf','moneyDue'])}),r=>{const o=(S.projects||[]).find(x=>x.id===r.id);const m={};if(o)['quote','paid','budget','spent','cf','moneyDue'].forEach(k=>{if(o[k]!==undefined)m[k]=o[k]});return Object.assign({},r.data,m)}],
+['projects','projects',p=>({id:p.id,producer:p.producer||null,client:p.client||null,members:[...new Set([p.producer,p.client,...(p.team||[]),...(p.partners||[]),...crewIds(p)])].filter(Boolean),data:omit(p,['quote','paid','budget','spent','cf','moneyDue',...(DEAL.on?DK:[])])}),r=>{const o=(S.projects||[]).find(x=>x.id===r.id);const m={};if(o)['quote','paid','budget','spent','cf','moneyDue'].forEach(k=>{if(o[k]!==undefined)m[k]=o[k]});return dealFrom(r,o,Object.assign({},r.data,m))}],
 ['tasks','tasks',x=>({id:x.id,project_id:x.project,assignee:x.assignee||null,data:x})],
 ['msgs','messages',x=>({id:x.id,project_id:x.project,ch:x.ch,user_id:x.user,data:x})],
 ['dms','dms',x=>({id:x.id,a:x.a,b:x.b,user_id:x.user,data:x})],
@@ -977,7 +994,7 @@ let{data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).ma
 if(!prof){const{data:ok}=await sb.rpc('hub_bootstrap',{p_data:{name:session.user.email.split('@')[0],color:COLS[0],joined:new Date().toISOString().slice(0,10),status:'available',cover:0,skills:[],tools:[],leave:21,title:JOBS.founder.t,dept:JOBS.founder.dept}});
  if(ok){({data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle());toast('Welcome — you are the owner of this Hub','ok')}}
 if(!prof||prof.suspended){bootMsg=prof?'This account is suspended — ask the owner.':'Your account isn’t set up yet — ask the studio owner to add you.';await sb.auth.signOut();booted=false;meId=null;render();return}
-meId=prof.id;S=emptyState();
+meId=prof.id;S=emptyState();DEAL.on=false;DEAL.rows=new Map();DEAL.base=new Map();dealUnlisten();
 const tbs=TB.map(x=>x[1]);const res=await Promise.all(tbs.map(tb=>fetchAll(tb).catch(()=>[])));
 try{const{data:cat}=await sb.from('settings').select('data').eq('id','catalog').maybeSingle();S.catalog=(cat&&cat.data&&Array.isArray(cat.data.items))?cat.data.items:[]}catch(e){S.catalog=[]}
 tbs.forEach((tb,i)=>{const k=TB[i][0];S[k]=res[i].map(r=>fromRow(tb,r));SYNCED[tb]=new Map(S[k].map(x=>{const r=TB[i][2](x);return[r.id,JSON.stringify(r)]}))});
@@ -985,7 +1002,7 @@ const[fr,fp,fm]=await Promise.all([fetchAll('fin_rows').catch(()=>[]),sb.from('f
 S.fin={source:fm?fm.data.source:'none',pulledAt:fm?fm.data.pulledAt:null,rows:fr.map(r=>r.data),salaries:fp?fp.data.salaries||[]:[],totals:fm?fm.data.totals:null};
 SYNCED.fin_rows=new Map(fr.map(r=>[r.id,JSON.stringify({id:r.id,link:r.link,share:r.share,data:r.data})]));
 if(isOwner()){SYNCED.fin_private=new Map(fp?[['salaries',JSON.stringify({id:'salaries',data:fp.data})]]:[]);SYNCED.fin_meta=new Map(fm?[['main',JSON.stringify({id:'main',data:fm.data})]]:[]);SYNCED.settings=new Map(brandRow?[['brand',JSON.stringify({id:'brand',data:BRAND})]]:[])}
-booted=true;V={v:'home',p:null,tab:'overview',ch:null,open:{}};try{if(routeApply(location.hash.startsWith('#/')?location.hash:BOOT_HASH)&&V.p&&V.v==='project'&&!(S.projects||[]).some(x=>x.id===V.p)){V.v='projects';V.p=null}}catch(e){V={v:'home',p:null,tab:'overview',ch:null,open:{}}}render();try{const y=history.state&&history.state.y;if(y)requestAnimationFrame(()=>setTimeout(()=>window.scrollTo(0,y),60))}catch(e){}liveRealtime();appBooted()}
+await dealLoad();booted=true;V={v:'home',p:null,tab:'overview',ch:null,open:{}};try{if(routeApply(location.hash.startsWith('#/')?location.hash:BOOT_HASH)&&V.p&&V.v==='project'&&!(S.projects||[]).some(x=>x.id===V.p)){V.v='projects';V.p=null}}catch(e){V={v:'home',p:null,tab:'overview',ch:null,open:{}}}render();try{const y=history.state&&history.state.y;if(y)requestAnimationFrame(()=>setTimeout(()=>window.scrollTo(0,y),60))}catch(e){}liveRealtime();appBooted()}
 let rtCh=null,rtPending=false;
 function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);rtCh=sb.channel('hub-live').on('postgres_changes',{event:'*',schema:'public'},pl=>{const tb=pl.table;
  if(tb==='settings'){if(pl.new&&pl.new.id==='catalog'){S.catalog=(pl.new.data&&Array.isArray(pl.new.data.items))?pl.new.data.items:[];softRender();return}if(pl.new&&pl.new.id==='brand'&&pl.new.data){BRAND=Object.assign({},BRAND0,pl.new.data);applyBrand();SYNCED.settings&&SYNCED.settings.set('brand',JSON.stringify({id:'brand',data:BRAND}));softRender()}return}
@@ -1940,7 +1957,7 @@ logout:async(...a)=>{await pushDrop();return _logout(...a)}});
 
 /* ================= undo / redo · page transitions · lock on reopen ================= */
 const UNDO=[],REDO=[];let HBASE=null,histMute=false;
-function histRows(){const m=new Map();TB.forEach(([k,tb,to])=>{if(k==='notifs')return;(S[k]||[]).forEach(x=>{try{const r=to(x);m.set(k+'\u0001'+r.id,JSON.stringify(r))}catch(e){}})});return m}
+function histRows(){const m=new Map();TB.forEach(([k,tb,to])=>{if(k==='notifs')return;(S[k]||[]).forEach(x=>{try{const r=to(x);m.set(k+'\u0001'+r.id,JSON.stringify(k==='projects'?Object.assign({_deal:dealPick(x)},r):r))}catch(e){}})});return m}
 function histBase(){HBASE=histRows();undoBtns()}
 function histRecord(){if(histMute||!me())return;const cur=histRows();if(!HBASE){HBASE=cur;return}const ch=[];cur.forEach((js,key)=>{const b=HBASE.get(key);if(b!==js)ch.push([key,b||null,js])});HBASE.forEach((js,key)=>{if(!cur.has(key))ch.push([key,js,null])});HBASE=cur;if(!ch.length)return;UNDO.push(ch);if(UNDO.length>60)UNDO.shift();REDO.length=0;undoBtns()}
 function histApply(ch,useAfter){ch.forEach(([key,b,a])=>{const v=useAfter?a:b;const[k,id]=key.split('\u0001');const d=TB.find(x=>x[0]===k);if(!d)return;const arr=S[k]||(S[k]=[]);const i=arr.findIndex(x=>x.id===id);if(v==null){if(i>=0)arr.splice(i,1);return}const rec=fromRow(d[1],JSON.parse(v));if(i>=0&&arr[i].pwd&&!rec.pwd)rec.pwd=arr[i].pwd;if(i>=0)arr[i]=rec;else arr.push(rec)})}
@@ -2642,9 +2659,43 @@ async function finLoad(){PM_READY=false;BK_READY=false;
  try{const rows=await fetchAll('project_money');SYNCED.project_money=new Map();rows.forEach(r=>{const p=S.projects.find(x=>x.id===r.id);if(p)Object.assign(p,r.data||{});SYNCED.project_money.set(r.id,JSON.stringify({id:r.id,data:p?pmData(p):r.data}))});PM_READY=true}catch(e){console.warn('[hub] project money',e)}
  try{if(isStaff()){const rows=await fetchAll('project_costs');SYNCED.project_costs=new Map();rows.forEach(r=>{const p=S.projects.find(x=>x.id===r.id);if(p)Object.assign(p,r.data||{});SYNCED.project_costs.set(r.id,JSON.stringify({id:r.id,data:p?cData(p):r.data}))})}}catch(e){console.warn('[hub] project costs',e)}
  try{const rows=await fetchAll('fin_books');S.books={};SYNCED.fin_books=new Map();rows.forEach(r=>{S.books[r.id]=r.data||{};BK(r.id);SYNCED.fin_books.set(r.id,JSON.stringify({id:r.id,data:S.books[r.id]}))});BK_READY=true}catch(e){console.warn('[hub] books',e)}
- if(finCh)sb.removeChannel(finCh);finCh=sb.channel('hub-fin').on('postgres_changes',{event:'*',schema:'public',table:'project_costs'},pl=>{if(pl.eventType==='DELETE')return;const r=pl.new;const p=S.projects.find(x=>x.id===r.id);if(!p)return;CKEYS.forEach(k=>delete p[k]);Object.assign(p,r.data||{});SYNCED.project_costs&&SYNCED.project_costs.set(r.id,JSON.stringify({id:r.id,data:cData(p)}));softRender()}).on('postgres_changes',{event:'*',schema:'public',table:'project_money'},pl=>{if(pl.eventType==='DELETE')return;const r=pl.new;const p=S.projects.find(x=>x.id===r.id);if(!p)return;MKEYS.forEach(k=>delete p[k]);Object.assign(p,r.data||{});SYNCED.project_money&&SYNCED.project_money.set(r.id,JSON.stringify({id:r.id,data:pmData(p)}));softRender()})
+ if(finCh)sb.removeChannel(finCh);finCh=sb.channel('hub-fin').on('postgres_changes',{event:'*',schema:'public',table:'project_costs'},pl=>{if(pl.eventType==='DELETE')return;const r=pl.new;const p=S.projects.find(x=>x.id===r.id);if(!p)return;CKEYS.forEach(k=>delete p[k]);Object.assign(p,r.data||{});SYNCED.project_costs&&SYNCED.project_costs.set(r.id,JSON.stringify({id:r.id,data:cData(p)}));softRender()}).on('postgres_changes',{event:'*',schema:'public',table:'project_money'},pl=>{if(pl.eventType==='DELETE')return;const r=pl.new;const p=S.projects.find(x=>x.id===r.id);if(!p)return;MKEYS.filter(k=>!CKEYS.includes(k)).forEach(k=>delete p[k]);Object.assign(p,r.data||{});SYNCED.project_money&&SYNCED.project_money.set(r.id,JSON.stringify({id:r.id,data:pmData(p)}));softRender()})
   .on('postgres_changes',{event:'*',schema:'public',table:'fin_books'},pl=>{if(pl.eventType==='DELETE')return;const r=pl.new;S.books=S.books||{};S.books[r.id]=r.data||{};BK(r.id);SYNCED.fin_books&&SYNCED.fin_books.set(r.id,JSON.stringify({id:r.id,data:S.books[r.id]}));softRender()}).subscribe()}
 const _lb14=liveBoot;liveBoot=async function(){PM_READY=false;BK_READY=false;await _lb14();if(booted&&me()){await finLoad();render()}};
+/* ---------- project deal: cost agreed, quotations, discount, quotation terms ---------- */
+let dealCh=null,dealT=0;
+const dealGone=e=>/^(42P01|42883|PGRST202|PGRST205)$/.test(String(e&&e.code));
+const dealStr=row=>{const b={};DK.forEach(k=>{if(row&&row[k]!==undefined)b[k]=JSON.stringify(row[k])});return b};
+const dealBase=id=>DEAL.base.get(id)||dealStr(DEAL.rows.get(id));
+/* empty rows the screens create by themselves are not worth saving over "nothing" */
+const dealBlank=(k,v)=>k==='cost'?!(v||[]).some(c=>+c.amount||(c.fees||[]).length||c.end||c.kind==='monthly'):k==='quotes'?!(v||[]).length:false;
+/* what differs from the last known stored value; null = removed */
+function dealPatch(p,base){const out={};DK.forEach(k=>{const v=p[k],b=base[k]==='null'?undefined:base[k];if(v===undefined||v===null){if(b!==undefined)out[k]=null;return}if(b===undefined&&dealBlank(k,v))return;if(JSON.stringify(v)!==b)out[k]=v});return out}
+function dealTake(p,row){const base=dealBase(p.id),keep=dealPatch(p,base),nb=dealStr(row);DK.forEach(k=>{if(k in keep){if(base[k]!==undefined)nb[k]=base[k];else delete nb[k]}else dealOne(p,k,row?row[k]:undefined)});DEAL.base.set(p.id,nb)}
+async function dealLoad(){if(!LIVE||!sb)return;let rows,mark,tries=0;
+ try{do{mark=syncChain;await mark;rows=await fetchAll('project_deal')}while(mark!==syncChain&&++tries<5);if(mark!==syncChain){dealProbe();return}}
+ catch(e){if(dealGone(e)){if(DEAL.on)dealMode(false);dealUnlisten()}else console.warn('[hub] project deal',e);return}
+ const was=DEAL.on;
+ dealMode(true,()=>{DEAL.rows=new Map(rows.map(r=>[r.id,r.data||{}]));S.projects.forEach(p=>{const row=DEAL.rows.get(p.id);if(!was){DEAL.base.set(p.id,dealStr(row));dealSet(p,row)}else dealTake(p,row)})});
+ if(!dealCh)dealListen();histBase()}
+function dealProbe(){clearTimeout(dealT);dealT=setTimeout(()=>{if(booted&&me())dealLoad().then(()=>softRender())},800)}
+function dealUnlisten(){if(dealCh){try{sb.removeChannel(dealCh)}catch(e){}dealCh=null}}
+function dealListen(){dealUnlisten();dealCh=sb.channel('hub-deal-'+Date.now()).on('postgres_changes',{event:'*',schema:'public',table:'project_deal'},pl=>{if(pl.eventType==='DELETE')return;if(!DEAL.on||DEAL.pend){dealProbe();return}const r=pl.new,row=r.data||{};const p=S.projects.find(x=>x.id===r.id);if(p){dealTake(p,row);DEAL.rows.set(r.id,row);histBase();softRender()}else{DEAL.rows.set(r.id,row);DEAL.base.delete(r.id)}}).subscribe()}
+/* only changed keys are sent, with the value they were based on; the database refuses to overwrite a newer one */
+function dealSave(){S.projects.forEach(p=>{const id=p.id,base=dealBase(id),patch=dealPatch(p,base),ks=Object.keys(patch);if(!ks.length)return;
+ const sent=JSON.parse(JSON.stringify(patch)),was={},nb=Object.assign({},base);ks.forEach(k=>{if(base[k]!==undefined)was[k]=JSON.parse(base[k]);nb[k]=JSON.stringify(sent[k])});DEAL.base.set(id,nb);DEAL.pend++;
+ const back=()=>{const c=Object.assign({},dealBase(id));ks.forEach(k=>{if(base[k]!==undefined)c[k]=base[k];else delete c[k]});DEAL.base.set(id,c)};
+ syncChain=syncChain.then(async()=>{const{data,error}=await sb.rpc('hub_deal_save',{pid:id,patch:sent,base:was});
+  if(!error){if(data&&data.length){toast('Cost or quotation was changed by someone else — check it and enter your change again','bad');dealProbe()}return}
+  console.warn('[hub] save project_deal',error);
+  if(error.code==='42501'){toast('Some of that wasn’t saved — your account can’t change it (project deal)','bad');return}
+  back();if(dealGone(error)){dealMode(false);SYNCED.projects&&SYNCED.projects.set(id,'');liveSave();return}
+  toast('Couldn’t save: '+error.message,'bad')}).catch(e=>{back();console.warn(e)}).finally(()=>{DEAL.pend--})})}
+const _lsDeal=liveSave;liveSave=function(){if(!LIVE||!booted||!me())return _lsDeal();
+ /* a project that is being (re)created, e.g. by undo, has to send its deal again */
+ if(DEAL.on)S.projects.forEach(p=>{if(!(SYNCED.projects&&SYNCED.projects.has(p.id))){DEAL.rows.delete(p.id);DEAL.base.delete(p.id)}});
+ _lsDeal();if(DEAL.on)dealSave()};
+const _flDeal=finLoad;finLoad=async function(){await _flDeal();dealUnlisten();await dealLoad()};
 
 
 /* ================= preset lists: always room for one more ================= */
