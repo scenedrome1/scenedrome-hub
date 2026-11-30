@@ -5810,7 +5810,7 @@ function root(){let r=document.getElementById('rvw');if(!r){r=document.createEle
 function paint(){const{p,v}=cur();if(!v){close();return}const vs=vers(v);const ver=curVer();const cp=rvCP(p);
  const pane=(ve,id,lab)=>{const url=ve.url;const k=ve.kind||'video';const s=srcOf(url);
   if(!canPlay(url)||RVS.fail[ve.id])return`<div class="rv-wrap rv-na" ${id?'id="rvWrap"':''}><div class="rv-fail"><b>${canPlay(url)?'This link can’t play inside the Hub':'This video isn’t available here yet'}</b><div class="tiny" style="margin:6px 0 12px">${canPlay(url)?'Check the link allows viewing, then try again.':'Upload the video to the Review library to watch it here.'}</div>${ve.fid?'':`<a class="btn sm pri" href="${esc(url)}" target="_blank" rel="noopener">Open source</a>`}</div></div>`;
-  const media=k==='image'?`<img ${id?'id="rvM"':''} src="${esc(s)}" alt="" draggable="false" oncontextmenu="return false">`:`<video ${id?'id="rvM"':'id="rvM2" muted'} playsinline preload="metadata" src="${esc(s)}" controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false" oncontextmenu="return false"></video>${k==='audio'?'<div class="rv-aud">♪</div>':''}`;
+  const media=k==='image'?`<img ${id?'id="rvM"':''} src="${esc(s)}" alt="" draggable="false" oncontextmenu="return false">`:`<video ${id?'id="rvM"':'id="rvM2" muted'} playsinline preload="${id?'auto':'metadata'}" src="${esc(s)}" controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false" oncontextmenu="return false"></video>${k==='audio'?'<div class="rv-aud">♪</div>':''}`;
   return`<div class="rv-wrap" ${id?'id="rvWrap"':''}>${media}${id?'<canvas id="rvCv"></canvas>':''}${v&&v.wmk===false?'':'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">'}<span class="rv-lab">${esc(lab)}</span></div>`};
  const second=RVS.cmp&&RVS.cmp!==ver.id?verOf(RVS.cmp):null;
  root().innerHTML=`<div class="rv-bg"><div class="rv-top"><div class="grow" style="min-width:0"><div class="tiny faint">${esc(p.name)}</div><h3 style="margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.label)}</h3></div>
@@ -6079,7 +6079,7 @@ Object.assign(ACT,{
 async function mlShow(pid,g,fid){const box=document.getElementById('mlvw');if(!box)return;const f=g.find(x=>x.id===fid)||g[0];const k=kindOf(f.mime);
  const tabs=g.length>1?`<div class="row wrap" style="gap:6px;margin-bottom:10px">${g.map(x=>`<a class="chip ${x.id===f.id?'gold':''}" data-act="mlShowV" data-arg="${pid}|${x.group_id}|${x.id}">v${x.ver}</a>`).join('')}</div>`:'';
  box.innerHTML=tabs+`<div class="mlview" id="mlvb"><div class="tiny faint" style="padding:30px;text-align:center">Loading…</div></div><div class="row wrap" style="gap:8px;margin-top:10px"><span class="tiny faint">${kb(f.size)} · ${ago(f.ts)}</span>${k==='video'||k==='image'||k==='audio'?'<span class="chip right" title="Playback only — downloading is switched off for video, audio and images">🔒 View only</span>':`<a class="btn sm ghost right" data-act="mlGet" data-arg="${f.id}">⬇ Download</a>`}${k==='video'||k==='image'||k==='audio'?`<a class="btn sm pri" data-act="mlReview" data-arg="${pid}|${f.group_id}">Review</a>`:''}</div>`;
- const vb=document.getElementById('mlvb');try{let m=MU[f.id];if(!m||m.exp<Date.now()+300000){const r=await call({action:'url',file_id:f.id});m=MU[f.id]={url:r.url,exp:r.exp}}if(!document.getElementById('mlvb'))return;
+ const vb=document.getElementById('mlvb');try{let m=MU[f.id];if(!m||m.exp<Date.now()+300000){await window.__muGet([f.id]);m=MU[f.id];if(!m){const r=await call({action:'url',file_id:f.id});m=MU[f.id]={url:r.url,exp:r.exp}}}if(!document.getElementById('mlvb'))return;
   if(k==='video')vb.innerHTML=`<div class="mlsafe"><video src="${m.url}" controls controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback autoplay playsinline draggable="false" oncontextmenu="return false" style="width:100%;max-height:68vh;background:#000;border-radius:10px"></video>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}</div>`;
   else if(k==='audio')vb.innerHTML=`<audio src="${m.url}" controls controlsList="nodownload noplaybackrate" autoplay oncontextmenu="return false" style="width:100%"></audio>`;
   else if(k==='image')vb.innerHTML=`<div class="mlsafe" style="width:fit-content;margin:auto"><img src="${m.url}" draggable="false" oncontextmenu="return false" style="max-width:100%;max-height:68vh;display:block;border-radius:10px"><div class="mlshield" oncontextmenu="return false"></div>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}</div>`;
@@ -6130,7 +6130,23 @@ Object.assign(FORM,{
 });
 
 /* the review player gets short-lived OneDrive links for library files before it opens */
-async function prefetch(v){const need=(v.vers||[]).filter(x=>x.fid&&(!MU[x.fid]||MU[x.fid].exp<Date.now()+300000));await Promise.all(need.map(async x=>{const r=await call({action:'url',file_id:x.fid});MU[x.fid]={url:r.url,exp:r.exp}}))}
+/* fast play: links survive reloads (session), are fetched in batches for every clip on screen, and the OneDrive host is pre-connected */
+try{const z=JSON.parse(sessionStorage.getItem('sdMU')||'{}');for(const k in z)if(z[k]&&z[k].exp>Date.now()+300000)MU[k]=z[k]}catch(e){}
+const muSave=()=>{try{const o={};for(const k in MU)if(MU[k].exp>Date.now())o[k]=MU[k];sessionStorage.setItem('sdMU',JSON.stringify(o))}catch(e){}};
+const PRE=new Set();const preconnect=u=>{try{const o=new URL(u).origin;if(PRE.has(o))return;PRE.add(o);const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}};
+let BATCH=null;const fresh=id=>MU[id]&&MU[id].exp>Date.now()+300000;
+async function muGet(ids){ids=[...new Set(ids.filter(id=>id&&!fresh(id)))];if(!ids.length)return;
+ if(BATCH!==false){try{const r=await call({action:'urls',file_ids:ids});BATCH=true;const u=(r&&r.urls)||{};for(const k in u){MU[k]=u[k];preconnect(u[k].url)}muSave();return}catch(e){if(BATCH===true)return;BATCH=false}}
+ let n=0;const next=async()=>{while(n<ids.length){const id=ids[n++];try{const r=await call({action:'url',file_id:id});MU[id]={url:r.url,exp:r.exp};preconnect(r.url)}catch(e){}}};await Promise.all([next(),next(),next(),next()]);muSave()}
+window.__muGet=muGet;
+async function prefetch(v){await muGet((v.vers||[]).map(x=>x.fid))}
+let WT=null;function warmScreen(){clearTimeout(WT);WT=setTimeout(()=>{const ids=[];
+ document.querySelectorAll('[data-act="rvOpen"][data-arg]').forEach(el=>{const[pid,vid]=String(el.dataset.arg).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v)(v.vers||[]).forEach(x=>x.fid&&ids.push(x.fid))});
+ document.querySelectorAll('.mlth[data-fid]').forEach(el=>{if(el.dataset.k==='video')ids.push(el.dataset.fid)});
+ if(ids.length)muGet(ids.slice(0,60))},250)}
+const _rFast=render;render=function(){const r=_rFast.apply(this,arguments);try{warmScreen()}catch(e){}return r};
+addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-act="rvOpen"][data-arg]');if(t){const[pid,vid]=String(t.dataset.arg).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v)prefetch(v)}},true);
+setTimeout(()=>{call({action:'warm'}).catch(()=>{})},1500);setInterval(()=>{if(document.visibilityState==='visible')call({action:'warm'}).catch(()=>{})},240000);
 const _rvo=ACT.rvOpen;ACT.rvOpen=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v&&(v.vers||[]).some(x=>x.fid)){try{await prefetch(v)}catch(e){toast(String((e&&e.message)||e),'bad');return}}return _rvo.apply(this,arguments)};
 
 /* editing or deleting a library review is for the producer, the General Manager and the owner — deleting also removes the OneDrive files */

@@ -23,12 +23,17 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const me = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
     const adm = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: ud } = await me.auth.getUser();
+    // sign-in check, role lookups and the request body all at once (one round trip instead of four)
+    const [ud, ow, ih, b] = await Promise.all([
+      me.auth.getUser().then((r) => r.data),
+      me.rpc("is_owner").then((r) => r.data === true, () => false),
+      me.rpc("review_inhouse").then((r) => r.data === true, () => false),
+      req.json().catch(() => ({})),
+    ]);
     const uid = ud?.user?.id;
     if (!uid) return json({ error: "sign in first" }, 401);
-    const isOwner = (await me.rpc("is_owner")).data === true;
-    const inh = (await me.rpc("review_inhouse")).data === true;
-    const b = await req.json().catch(() => ({}));
+    const isOwner = ow as boolean;
+    const inh = ih as boolean;
     const A = String(b.action || "");
 
     async function accessToken() {
@@ -89,7 +94,7 @@ Deno.serve(async (req) => {
       const r = await gj(at, "/me/drive/root:/" + enc(ROOT) + ":/children?$top=20&$select=name,folder");
       return json({ status: r.s, body: r.j });
     }
-    if (!inh && A !== "url") return json({ error: "not allowed" }, 403);
+    if (!inh && !["url", "urls", "warm"].includes(A)) return json({ error: "not allowed" }, 403);
     if (A === "status") {
       const { data } = await adm.from("media_auth").select("account").eq("id", 1).maybeSingle();
       return json({ linked: !!data, account: data?.account || null });
@@ -129,6 +134,41 @@ Deno.serve(async (req) => {
       const ins = await adm.from("media_files").insert(row);
       if (ins.error) return json({ error: ins.error.message }, 500);
       return json({ file: row });
+    }
+    // keep the function and the Microsoft token warm (called when the Hub opens)
+    if (A === "warm") { try { await accessToken(); } catch { /* not linked */ } return json({ ok: true }); }
+    // many short-lived play links in one call — the Hub asks for every clip on screen up front
+    if (A === "urls") {
+      const ids = (Array.isArray(b.file_ids) ? b.file_ids : []).map(String).slice(0, 60);
+      if (!ids.length) return json({ urls: {} });
+      const [{ data: rows }, { data: mine }] = await Promise.all([
+        adm.from("media_files").select("id,item_id,project_id").in("id", ids),
+        me.from("media_files").select("id").in("id", ids),
+      ]);
+      const seen = new Set((mine || []).map((x: any) => x.id));
+      const pcache = new Map<string, any>();
+      const out: Record<string, { url: string; exp: number }> = {};
+      let at = "";
+      await Promise.all((rows || []).map(async (row: any) => {
+        let ok = seen.has(row.id);
+        if (!ok) {
+          if (!pcache.has(row.project_id)) pcache.set(row.project_id, projOf(row.project_id));
+          const p = await pcache.get(row.project_id);
+          const pv = (p?.data?.previews || []) as any[];
+          ok = !!p && pv.some((v) => v.show !== false && Array.isArray(v.to) && v.to.includes(uid) && (v.vers || []).some((x: any) => x.fid === row.id));
+        }
+        if (!ok) return;
+        const hit = DLC.get(String(row.item_id));
+        if (hit && hit.exp > Date.now() + 300000) { out[row.id] = hit; return; }
+        if (!at) at = await accessToken();
+        const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,@microsoft.graph.downloadUrl");
+        const dl = r.j?.["@microsoft.graph.downloadUrl"];
+        if (!dl) return;
+        const v = { url: dl as string, exp: Date.now() + 45 * 60000 };
+        DLC.set(String(row.item_id), v);
+        out[row.id] = v;
+      }));
+      return json({ urls: out });
     }
     if (A === "url") {
       const row = (await adm.from("media_files").select("*").eq("id", String(b.file_id || "")).maybeSingle()).data;
