@@ -3,6 +3,7 @@
 // GET  ?key=1      → the public key phones use to subscribe (keys are created once and kept in the database)
 // POST {id}        → called by the database when a notification is created; sends it to that person's phones
 // Deploy with "Verify JWT" OFF. It only ever re-sends notifications that already exist, once each.
+// After server-fixes/functions.sql, POST also needs the x-hub-push-secret header the database trigger sends.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 // Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID) using only Web Crypto.
 const te = new TextEncoder();
@@ -45,11 +46,24 @@ async function encrypt(sub, payload) {
   return cat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
 }
 
+// only real browser push services may be contacted: the endpoint is stored by the user, so it is untrusted
+const PUSH_HOSTS = ['fcm.googleapis.com', 'android.googleapis.com'];
+const PUSH_SUFFIXES = ['.push.services.mozilla.com', '.push.apple.com', '.notify.windows.com'];
+function pushUrl(endpoint) {
+  try {
+    const u = new URL(String(endpoint));
+    if (u.protocol !== 'https:' || u.port || u.username || u.password) return null;
+    return PUSH_HOSTS.includes(u.hostname) || PUSH_SUFFIXES.some((x) => u.hostname.endsWith(x)) ? u.href : null;
+  } catch { return null; }
+}
+
 async function sendPush(sub, payloadObj, vapid, subject) {
+  const endpoint = pushUrl(sub?.endpoint);
+  if (!endpoint) throw new Error('endpoint is not a known push service');
   const body = await encrypt(sub, te.encode(JSON.stringify(payloadObj)));
-  const res = await fetch(sub.endpoint, { method: 'POST', body, headers: {
+  const res = await fetch(endpoint, { method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(10000), headers: {
     'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high',
-    Authorization: await vapidHeader(sub.endpoint, vapid, subject) } });
+    Authorization: await vapidHeader(endpoint, vapid, subject) } });
   return res;
 }
 
@@ -72,20 +86,46 @@ async function vapid() {
   return again.data;
 }
 
+const MAX_AGE_MS = 15 * 60000;   // only freshly created notifications are pushed
+const PER_MINUTE = 30;           // pushes per recipient per minute
+const MAX_DEVICES = 25;          // newest subscriptions per person
+
+const sameSecret = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+// The shared secret lives in push_config (service role only) and is created by functions.sql.
+// No row = the SQL has not been applied yet: behave as before. A failed read refuses the call.
+async function callerAllowed(req) {
+  const { data, error } = await sb.from('push_config').select('data').eq('id', 'trigger').maybeSingle();
+  if (error) throw new Error('read trigger secret: ' + error.message);
+  if (!data) return true;
+  const want = String(data.data?.secret ?? '');
+  return !!want && sameSecret(req.headers.get('x-hub-push-secret') ?? '', want);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     if (req.method === 'GET') return json({ publicKey: (await vapid()).publicKey });
-    const { id } = await req.json();
-    if (!id) return json({ error: 'id required' }, 400);
+    if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    if (!(await callerAllowed(req))) return json({ error: 'forbidden' }, 403);
+    const { id } = await req.json().catch(() => ({})) ?? {};
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_.:-]{1,80}$/.test(id)) return json({ error: 'id required' }, 400);
     // claim the notification once, so it is never pushed twice
-    const { data: n } = await sb.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', id).is('pushed_at', null).select('id,to_user,data').maybeSingle();
+    const { data: n } = await sb.from('notifications').update({ pushed_at: new Date().toISOString() }).eq('id', id).is('pushed_at', null).gt('created_at', new Date(Date.now() - MAX_AGE_MS).toISOString()).select('id,to_user,data').maybeSingle();
     if (!n) return json({ skipped: true });
-    const { data: subs } = await sb.from('push_subs').select('id,data').eq('user_id', n.to_user);
+    const { count: recent } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('to_user', n.to_user).not('pushed_at', 'is', null).gt('created_at', new Date(Date.now() - 60000).toISOString());
+    if ((recent || 0) > PER_MINUTE) { console.warn('push rate limit for recipient', n.to_user); return json({ sent: 0 }); }
+    const { data: subs } = await sb.from('push_subs').select('id,data').eq('user_id', n.to_user).order('created_at', { ascending: false }).limit(MAX_DEVICES);
     if (!subs || !subs.length) return json({ sent: 0 });
     const { count } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('to_user', n.to_user).eq('data->>read', 'false');
     const brand = (await sb.from('settings').select('data').eq('id', 'brand').maybeSingle()).data?.data || {};
-    const payload = { title: (brand.studio || 'SCENEDROME') + ' ' + (brand.hubName || 'Hub'), body: n.data?.text || 'You have a new update', link: n.data?.link || null, tag: n.id, badge: count || 1 };
+    // name the sender (data.by is stamped by the database), so free text never looks like a system message
+    let from = '';
+    const by = String(n.data?.by || '');
+    if (by && by !== n.to_user) {
+      const who = (await sb.from('profiles').select('data').eq('id', by).maybeSingle()).data;
+      from = String(who?.data?.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    }
+    const payload = { title: (brand.studio || 'SCENEDROME') + ' ' + (brand.hubName || 'Hub') + (from ? ' · from ' + from : ''), body: String(n.data?.text || 'You have a new update').slice(0, 300), link: n.data?.link || null, tag: n.id, badge: count || 1 };
     const keys = await vapid();
     let sent = 0;
     await Promise.all(subs.map(async (s) => {
@@ -93,9 +133,9 @@ Deno.serve(async (req) => {
         const r = await sendPush(s.data, payload, keys, SUBJECT);
         if (r.status === 404 || r.status === 410) await sb.from('push_subs').delete().eq('id', s.id);
         else if (r.ok) sent++;
-        else console.warn('push', r.status, await r.text());
+        else console.warn('push', r.status, (await r.text()).slice(0, 200));
       } catch (e) { console.warn('push error', e); }
     }));
     return json({ sent });
-  } catch (e) { console.error(e); return json({ error: String(e) }, 500); }
+  } catch (e) { console.error(e); return json({ error: 'push service error' }, 500); }
 });
