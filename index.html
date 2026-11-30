@@ -3,7 +3,7 @@
 <head>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("sd-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script id="sd-guard">
 /* replaces the two inline handlers the app used, and blocks script: links */
 addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-noctx]'))e.preventDefault()},true);
@@ -718,7 +718,7 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 <div id="toasts"></div>
 <div id="cfLayer"><div class="cfbar"><a class="btn sm" data-act="cfHide" title="Cash Flow stays unlocked for 5 minutes">◀ Back to portal</a><a class="btn sm" data-act="cfClose" title="Lock Cash Flow now">🔒 Close &amp; lock</a><img id="cfLogo" src="assets/logo.png" alt="" style="height:16px"><span class="eyebrow" style="color:var(--gold2)">Cashflow · owner view</span><span class="tiny faint right" id="cfNote">Protected by Cash Flow password and a one-time code.</span><a class="btn sm pri" data-act="cfPull">Publish figures to the portal…</a></div><div id="cfAuth" aria-live="polite"></div><iframe id="cfFrame" title="SCENEDROME Cashflow" hidden></iframe></div>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vendor/supabase-2.119.2.js"></script>
 <script>
 (function(){
 'use strict';
