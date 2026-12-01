@@ -6082,7 +6082,7 @@ document.head.appendChild(st);
 (function(){
 if(!LIVE||!sb)return;
 const ML={};const MU={};window.__MU=MU;const MS={linked:null,account:null,asked:false};let UP=null;
-const lib=()=>isStaff()&&(isMgmt()||isOwner()||gmU());
+const lib=()=>isStaff()&&(inhouse(me())||isMgmt());
 const kindIc=k=>k==='video'?'film':k==='image'?'img':'doc';
 const FOLD='<svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 async function call(body){const{data,error}=await sb.functions.invoke('hub-media',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
@@ -6261,7 +6261,7 @@ function clLibHTML(p,seen){const s=S_(p.id);const items=seen.map(v=>({v,f:s.file
 Object.assign(ACT,{clGo:a=>{const[pid,fid]=String(a).split('|');CLO[pid]=fid||null;render()}});
 /* previews section: upload straight from the computer */
 const _pvml=previewsHTML;previewsHTML=function(p){const u=me();const L=lib();let own=null;
- if(!L&&u&&p.previews&&p.previews.length){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);const orig=p.previews;const seen=orig.filter(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)));p.previews=orig.filter(v=>!v.gid);let hh;try{hh=_pvml(p)}finally{p.previews=orig}
+ if(!L&&u&&u.role==='client'&&p.previews&&p.previews.length){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);const orig=p.previews;const seen=orig.filter(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)));p.previews=orig.filter(v=>!v.gid);let hh;try{hh=_pvml(p)}finally{p.previews=orig}
   hh=(hh||'').replace('<div class="card empty">No previews shared yet</div>','');if(!seen.length)return hh||'';
   const cards=clLibHTML(p,seen);
   setTimeout(mlThumbs,80);
