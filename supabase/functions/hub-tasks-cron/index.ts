@@ -1,7 +1,7 @@
 // @ts-nocheck
 // SCENEDROME Hub · task reminders that run without anyone having the hub open (Edge Function "hub-tasks-cron")
 // Called every 15 minutes by pg_cron (see update-2026-12-tasks-cron.sql). Deploy with "Verify JWT" OFF; it needs the
-// x-cron-secret header. Secrets to set: CRON_SECRET, and optionally RESEND_API_KEY + MAIL_FROM for the email fallback.
+// x-cron-secret header (a random secret the database generates, in push_config). Optional secrets: RESEND_API_KEY + MAIL_FROM for the email fallback.
 // Rules (same as the hub): 24h before due, due day, daily while overdue, producer at 2 days, owner/GM at 4 days,
 // hourly approval-queue reminders to owner/GM, quiet hours 22:00-08:00 Cairo except overdue High, and an email for a
 // High task notification not read within 2 hours. Every reminder has a fixed id, so it is never sent twice.
@@ -11,7 +11,9 @@ const sb = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SERVICE_ROLE
 const cairoHour = () => +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }).format(new Date());
 
 Deno.serve(async (req) => {
-  if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('no', { status: 401 });
+  const { data: cfg } = await sb.from('push_config').select('data').eq('id', 'cron_secret').maybeSingle();
+  const want = cfg && cfg.data && cfg.data.v;
+  if (!want || req.headers.get('x-cron-secret') !== want) return new Response('no', { status: 401 });
   const now = Date.now(), hr = cairoHour(), quiet = hr >= 22 || hr < 8;
   const { data: tasks } = await sb.from('tasks').select('id,project_id,assignee,data');
   const { data: projects } = await sb.from('projects').select('id,producer');
