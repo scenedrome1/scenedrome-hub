@@ -5517,7 +5517,7 @@ const tkWords=s=>String(s||'').trim().split(/\s+/).filter(Boolean).length;
 function tkPeople(){return S.users.filter(u=>!u.removed&&!u.suspended).map(u=>{const kind=u.role==='client'?'Client':u.role==='partner'?'Partner studio':isFree(u)?'Freelancer':'Studio';return{u,kind}}).sort((a,b)=>a.kind.localeCompare(b.kind)||a.u.name.localeCompare(b.u.name))}
 function tkAsgBox(){return`<div class="full tkasg" style="position:relative"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><span class="eyebrow">Assign to</span><a class="btn sm" data-act="tkAsgToggle" id="tk-plus">${ic('plus',13)}Add people</a></div><div id="tk-chips" class="row wrap" style="gap:6px;min-height:28px"><span class="tiny faint">Nobody yet — you can add later</span></div><div id="tk-panel" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:50;border:1px solid var(--line2);border-radius:12px;padding:10px;background:var(--panel,#0c1f1a);box-shadow:0 18px 40px rgba(0,0,0,.45)"><input id="tk-q" placeholder="Search name, role or company" autocomplete="off" style="width:100%;margin-bottom:8px"><div id="tk-list" style="max-height:240px;overflow:auto;display:grid;gap:4px">${tkPeople().map(({u,kind})=>`<label class="tkrow" data-q="${esc((u.name+' '+(u.title||'')+' '+(u.company||'')+' '+kind).toLowerCase())}" style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer"><input type="checkbox" name="as" value="${u.id}" data-change="tkAsgChg" style="width:16px;height:16px"><span class="grow"><b style="font-weight:500">${esc(u.name)}</b> <span class="tiny faint">${esc(kind)}${(u.company||u.title)?' · '+esc(u.company||u.title):''}</span></span></label>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:8px"><a class="btn sm pri" data-act="tkAsgToggle">Done</a></div></div></div>`}
 function taskForm(pid){const ps=visibleProjects().filter(p=>p.status==='active'&&(canDo('proj.tasks',p)||pRole(p)==='a1'));const p=P(pid)&&ps.includes(P(pid))?P(pid):ps[0];if(!p){toast('No active project you can add tasks to');return}
- modal('New task',`<form data-form="task" class="formgrid"><label class="full">Title <span class="tiny faint">— 3 words max</span><input name="title" required placeholder="e.g. EP09 color pass" autocomplete="off"></label>
+ modal('New task',`<form data-form="task" class="formgrid"><label class="full">Title <span class="tiny faint">— 5 to 6 words max</span><input name="title" required placeholder="e.g. EP09 color pass" autocomplete="off"></label>
  <label>Project<select name="project">${ps.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
  <label>Due<input type="date" name="due" required value="${new Date(Date.now()+3*D).toISOString().slice(0,10)}"></label>
  <label>Level<select name="level">${TK_LVL.map(([k,l])=>`<option value="${k}" ${k==='draft'?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -5533,7 +5533,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.ge
 function tkAsgRefresh(){const c=document.getElementById('tk-chips');if(!c)return;const ids=[...document.querySelectorAll('#tk-list input[name=as]:checked')].map(i=>i.value);c.innerHTML=ids.length?ids.map(id=>{const u=U(id);return u?`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(u.name)}<a data-act="tkAsgDel" data-arg="${id}" title="Remove" style="cursor:pointer;opacity:.7">✕</a></span>`:''}).join(''):'<span class="tiny faint">Nobody yet — you can add later</span>'}
 CHG.tkAsgChg=()=>tkAsgRefresh();
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tk-q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tk-list .tkrow').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none'})}});
-FORM.task=(fd)=>{const title=String(fd.get('title')||'').trim();if(!title){toast('Give the task a title','bad');return}if(tkWords(title)>3){toast('Keep the title to 3 words or fewer','bad');return}
+FORM.task=(fd)=>{const title=String(fd.get('title')||'').trim();if(!title){toast('Give the task a title','bad');return}if(tkWords(title)>6){toast('Keep the title to 6 words or fewer','bad');return}
  const pid=String(fd.get('project')||'');const p=P(pid);if(!p){toast('Pick a project','bad');return}
  if(!(canDo('proj.tasks',p)||pRole(p)==='a1')){toast('You can’t add tasks to this project','bad');return}
  const as=fd.getAll('as').map(String).filter(Boolean);
@@ -5552,7 +5552,7 @@ const tkProjList=()=>visibleProjects().filter(p=>p.status==='active'||!p.status)
 COMBO.tkProj={items:()=>tkProjList().map(p=>({v:p.id,l:p.name,s:((U(p.client)||{}).company)||'Studio'})),newLabel:n=>'Use “'+n+'” as a custom project'};
 function tkProjCell(p){return`<label class="full">Project <span class="tiny faint">— pick one, or type a custom name</span><div style="margin-top:6px">${combo({src:'tkProj',arg:'',name:'project_name',idName:'project',idValue:p?p.id:'',value:p?p.name:'',ph:'Search projects, or type a custom name',req:true})}</div></label>`}
 function taskForm(pid){const ps=tkProjList();const p=P(pid)&&ps.includes(P(pid))?P(pid):(pid?null:ps[0]||null);
- modal('New task',`<form data-form="task" class="formgrid"><label class="full">Title <span class="tiny faint">— 3 words max</span><input name="title" required placeholder="e.g. EP09 color pass" autocomplete="off"></label>
+ modal('New task',`<form data-form="task" class="formgrid"><label class="full">Title <span class="tiny faint">— 5 to 6 words max</span><input name="title" required placeholder="e.g. EP09 color pass" autocomplete="off"></label>
  ${tkProjCell(p)}
  <label>Due<input type="date" name="due" required value="${new Date(Date.now()+3*D).toISOString().slice(0,10)}"></label>
  <label>Level<select name="level">${TK_LVL.map(([k,l])=>`<option value="${k}" ${k==='draft'?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -5562,7 +5562,7 @@ function taskForm(pid){const ps=tkProjList();const p=P(pid)&&ps.includes(P(pid))
  <div class="full row"><button class="btn pri right" type="submit">Create & notify</button></div></form>`)}
 ACT.dbAssign=()=>taskForm(null);
 ACT.tkMode=m=>{V.tkMode=m;render()};
-FORM.task=(fd)=>{const title=String(fd.get('title')||'').trim();if(!title){toast('Give the task a title','bad');return}if(tkWords(title)>3){toast('Keep the title to 3 words or fewer','bad');return}
+FORM.task=(fd)=>{const title=String(fd.get('title')||'').trim();if(!title){toast('Give the task a title','bad');return}if(tkWords(title)>6){toast('Keep the title to 6 words or fewer','bad');return}
  let pid=String(fd.get('project')||'');const typed=String(fd.get('project_name')||'').trim();
  if(!pid){if(!typed){toast('Pick a project or type one','bad');return}const same=tkProjList().find(x=>x.name.trim().toLowerCase()===typed.toLowerCase());pid=same?same.id:'cust:'+encodeURIComponent(typed)}
  const p=P(pid);if(!p){toast('Pick a project','bad');return}
@@ -6752,7 +6752,7 @@ function tlReportHTML(){
 const tkApprover=t=>{const p=P(t.project);return !!me()&&(isOwner()||gmU()||isMgmt()||(p&&p.producer===meId))};
 const tkPending=t=>t.appr&&t.appr.state==='pending';
 const tkLive=t=>!t.closed&&!(t.cancelled)&&t.status!=='done';
-const tkSay=(ids,text,t)=>[...new Set(ids)].filter(i=>i&&U(i)).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text,link:{v:'project',p:t.project,tab:'tasks'},ts:Date.now(),read:false}));
+const tkSay=(ids,text,t)=>[...new Set(ids)].filter(i=>i&&U(i)).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text:(t.prio==='high'?'🔴 Urgent · ':'')+text,link:{v:'project',p:t.project,tab:'tasks'},ts:Date.now(),read:false}));
 const tkApprovers=t=>{const p=P(t.project);return [p&&p.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id)].filter(Boolean)};
 const tkReopen=t=>{render();taskModal(t)};
 const tkHour=ts=>new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -6857,6 +6857,57 @@ function tkNeeds(){if(!me())return[];const now=Date.now(),out=[];
  const od=open.filter(t=>t.due<Date.now());const age=od.length?Math.round(od.reduce((a,t)=>a+(Date.now()-t.due)/D,0)/od.length*10)/10:0;
  const kp=(l,v,s)=>`<div class="card"><div class="tiny faint">${l}</div><b style="font-size:22px">${v}</b><div class="tiny faint">${s}</div></div>`;
  return `<div class="sec-title"><h2>Health checks</h2></div><div class="grid g3">${kp('Tasks with an assignee',asg+'%','target 100%')}${kp('High tasks acknowledged',ack==null?'—':(ack<1?'<1h':ack.toFixed(1)+'h'),'target under 1 working hour')}${kp('Overdue',od.length,od.length?'average age '+age+' days':'none')}</div>`+_rep.apply(this,arguments)}}
+
+/* ===== Task form step 2, Urgent, smart assignee memory, asset links, @task in chat ===== */
+/* smart memory: pre-select who usually does this service on this project, suggest the runner-up */
+function tkUsual(pid,svc){const c={};S.tasks.forEach(t=>{if(t.project===pid&&t.svc===svc&&t.assignee)c[t.assignee]=(c[t.assignee]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function tkSmart(f){const pid=f.querySelector('[name=project]'),sv=f.querySelector('[name=svc]');if(!pid||!sv)return;const u=tkUsual(pid.value,sv.value);const note=f.querySelector('#tk-usual');
+ const picked=f.querySelector('#tk-list input[name=as]:checked');
+ if(!picked&&u[0]){const i=f.querySelector('#tk-list input[name=as][value="'+u[0]+'"]');if(i){i.checked=true;tkAsgRefresh()}}
+ if(note)note.innerHTML=u[1]?`Next most common: <a data-act="tkAlt" data-arg="${esc(u[1])}" style="cursor:pointer;color:var(--gold2)">${esc(tlName(u[1]))}</a>`:''}
+ACT.tkAlt=id=>{document.querySelectorAll('#tk-list input[name=as]').forEach(i=>{i.checked=i.value===id});tkAsgRefresh()};
+document.addEventListener('change',e=>{const f=e.target&&e.target.closest&&e.target.closest('form[data-form=task]');if(f&&(e.target.name==='svc'||e.target.name==='project'))tkSmart(f)});
+
+{const _tf3=taskForm;taskForm=function(pid){const r=_tf3.apply(this,arguments);const f=document.querySelector('#modal form[data-form=task]');if(!f||f.querySelector('#tk-det'))return r;
+ const pr=f.querySelector('select[name=prio]');const pl=pr&&pr.closest('label');
+ if(pl)pl.insertAdjacentHTML('afterend',`<label style="display:flex;align-items:center;gap:8px;color:var(--bad,#e5534b)"><input type="checkbox" name="urgent" value="1"> <b style="font-weight:600">Urgent</b></label>`);
+ const brief=f.querySelector('textarea[name=brief]');const bl=brief&&brief.closest('label');
+ const det=`<div class="full" id="tk-det"><div class="tiny faint" id="tk-usual" style="margin-bottom:6px"></div>
+ <div class="eyebrow" style="margin:6px 0">Details · step 2</div>
+ <div class="tiny faint" id="tk-path" style="margin-bottom:8px"></div>
+ <div class="eyebrow" style="margin:6px 0">Assets path</div><div id="tk-assets"><input name="asset" placeholder="Link to a project folder on the NAS or online" style="width:100%;margin-bottom:6px"></div><a class="btn sm ghost" data-act="tkAssetAdd">${ic('plus',13)}Add link</a>
+ <div class="row wrap" style="gap:14px;margin:12px 0 6px"><label><input type="checkbox" name="d_ref"> Reference</label><label><input type="checkbox" name="d_spec"> Specs</label><label><input type="checkbox" name="d_up"> Upload (OneDrive)</label><label><input type="checkbox" name="d_phys"> Physical work</label></div>
+ <div data-dsec="d_ref" style="display:none"><input name="ref" placeholder="Reference link" style="width:100%"></div>
+ <div data-dsec="d_spec" style="display:none"><div class="row" style="gap:8px"><input name="sp_fmt" placeholder="Format"><input name="sp_dim" placeholder="Dimensions"><input name="sp_q" placeholder="Quality"></div></div>
+ <div data-dsec="d_up" style="display:none"><input name="upl" placeholder="OneDrive link to the uploaded files" style="width:100%"></div>
+ <div data-dsec="d_phys" style="display:none"><div class="row" style="gap:8px"><input name="ph_loc" placeholder="Location"><input name="ph_item" placeholder="Item"><input name="ph_qty" placeholder="Quantity"></div></div></div>`;
+ if(bl)bl.insertAdjacentHTML('afterend',det);
+ const path=()=>{const p=P(f.querySelector('[name=project]').value),s=SVCS.find(x=>x[0]===f.querySelector('[name=svc]').value);const el=f.querySelector('#tk-path');if(el)el.textContent='Specifications: '+(p?p.name:'')+' › '+(s?s[1]:'')};
+ path();f.addEventListener('change',e=>{path();if(e.target.name&&e.target.name.startsWith('d_')){const s=f.querySelector('[data-dsec='+e.target.name+']');if(s)s.style.display=e.target.checked?'':'none'}});tkSmart(f);return r}}
+ACT.tkAssetAdd=()=>{const b=document.getElementById('tk-assets');if(b)b.insertAdjacentHTML('beforeend','<input name="asset" placeholder="Another link" style="width:100%;margin-bottom:6px">')};
+{const _ft4=FORM.task;FORM.task=(fd)=>{if(fd.get('urgent'))fd.set('prio','high');const n=S.tasks.length;const r=_ft4(fd);
+ if(S.tasks.length>n){const t=S.tasks[S.tasks.length-1];const g=k=>String(fd.get(k)||'').trim();
+  const det={assets:fd.getAll('asset').map(x=>String(x).trim()).filter(Boolean),ref:fd.get('d_ref')?g('ref'):'',specs:fd.get('d_spec')?{fmt:g('sp_fmt'),dim:g('sp_dim'),q:g('sp_q')}:null,upload:fd.get('d_up')?g('upl'):'',phys:fd.get('d_phys')?{loc:g('ph_loc'),item:g('ph_item'),qty:g('ph_qty')}:null};
+  if(det.assets.length||det.ref||det.specs||det.upload||det.phys){t.det=det;save()}
+  if(t.prio==='high'){S.notifs.forEach(x=>{if(x.ts>=t.created-2000&&(x.text||'').includes('"'+t.title+'"')&&!x.text.startsWith('🔴'))x.text='🔴 Urgent · '+x.text});save()}}return r}}
+
+/* popup: show the details, with an asset finder (open the link, or copy the path to paste in Finder/Explorer) */
+ACT.tkCopy=a=>{const t=S.tasks.find(x=>x.id===a.split('|')[0]);const v=t&&t.det&&t.det.assets[+a.split('|')[1]];if(!v)return;try{navigator.clipboard.writeText(v).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked by the browser','bad'))}catch(e){toast('Copy blocked by the browser','bad')}};
+{const _tm3=taskModal;taskModal=function(t){const r=_tm3.apply(this,arguments);const box=document.querySelector('#modal .modal');const d=t&&t.det;if(!box||!d)return r;const web=v=>/^https?:\/\//i.test(v);
+ const rows=[];if(d.assets.length)rows.push(`<div class="eyebrow" style="margin:14px 0 6px">Assets</div>`+d.assets.map((v,i)=>`<div class="row" style="gap:8px;margin-bottom:6px"><span class="tiny grow" style="word-break:break-all">${web(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}</span><a class="btn sm ghost" data-act="tkCopy" data-arg="${esc(t.id)}|${i}">Copy path</a></div>`).join(''));
+ if(d.ref)rows.push(`<div class="tiny" style="margin-top:8px">Reference: ${web(d.ref)?`<a href="${esc(d.ref)}" target="_blank" rel="noopener">${esc(d.ref)}</a>`:esc(d.ref)}</div>`);
+ if(d.specs)rows.push(`<div class="tiny" style="margin-top:8px">Specs: ${esc(d.specs.fmt)} · ${esc(d.specs.dim)} · ${esc(d.specs.q)}</div>`);
+ if(d.upload)rows.push(`<div class="tiny" style="margin-top:8px">Upload: ${web(d.upload)?`<a href="${esc(d.upload)}" target="_blank" rel="noopener">${esc(d.upload)}</a>`:esc(d.upload)}</div>`);
+ if(d.phys)rows.push(`<div class="tiny" style="margin-top:8px">Physical work: ${esc(d.phys.item)} · ${esc(d.phys.qty)} · ${esc(d.phys.loc)}</div>`);
+ box.insertAdjacentHTML('beforeend','<div>'+rows.join('')+'</div>');return r}}
+
+/* @task in chat: shows as a plain word; clickable only for the person who wrote it, and opens the task form */
+ACT.tkAtTask=()=>{const ps=visibleProjects().filter(p=>p.status==='active');taskForm(V.v==='project'&&V.p?V.p:(ps[0]||{}).id)};
+function tkAtScan(){if(!me())return;document.querySelectorAll('.msg.me .bubble, .msg.me .bub').forEach(b=>{if(b.dataset.tkat)return;b.dataset.tkat='1';
+ const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);const hits=[];let n;while(n=w.nextNode())if(/@task\b/i.test(n.nodeValue))hits.push(n);
+ hits.forEach(n=>{const sp=document.createElement('span');sp.innerHTML=esc(n.nodeValue).replace(/@task\b/gi,m=>`<a data-act="tkAtTask" style="cursor:pointer;text-decoration:underline dotted">${m}</a>`);n.replaceWith(sp)})})}
+{const _rr3=render;render=function(){const r=_rr3.apply(this,arguments);try{tkAtScan()}catch(e){}return r}}
+
 
 /* ===== Sign-up with an invite code, approval by management, and a welcome page ===== */
 let SU_ON=false;
