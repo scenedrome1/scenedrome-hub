@@ -6823,19 +6823,47 @@ ACT.tkCpRelease=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!t.cp||!tkApprove
 /* a closed task leaves the open lists: treat it as done there */
 S.tasks.forEach(t=>{if(t.closed&&t.status!=='done')t.status='done'});
 
-/* reminders and escalation, checked while the hub is open; quiet hours 22:00–08:00 except overdue High */
-let tkLast=0;function tkRemind(){if(!me()||Date.now()-tkLast<60000)return;tkLast=Date.now();const now=Date.now(),hr=new Date().getHours(),quiet=hr>=22||hr<8;let ch=false;
+/* reminder timing: the owner sets it in Settings → Task reminders (stored with the studio settings, also read by the server schedule) */
+const TKT0={quiet:1,qFrom:22,qTo:8,dueH:24,todayH:12,overdue:1,highQuiet:1,prodD:2,topD:4,apprH:1,mailH:2};
+function tkT(){return Object.assign({},TKT0,(BRAND&&BRAND.tkTiming)||{})}
+function tkCairoHour(){try{return(+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'}).format(new Date()))%24}catch(e){return new Date().getHours()}}
+function tkQuietNow(c){c=c||tkT();if(!+c.quiet)return false;const h=tkCairoHour(),a=+c.qFrom,b=+c.qTo;if(a===b)return false;return a>b?(h>=a||h<b):(h>=a&&h<b)}
+/* reminders and escalation, checked while the hub is open */
+let tkLast=0;function tkRemind(){if(!me()||Date.now()-tkLast<60000)return;tkLast=Date.now();const c=tkT(),now=Date.now(),quiet=tkQuietNow(c);let ch=false;
  const once=(t,key,ids,text)=>{t.rem=t.rem||{};if(t.rem[key])return;t.rem[key]=now;tkSay(ids,text,t);ch=true};
+ const top=()=>S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id);
+ const pl=(n,w)=>n+' '+w+(n>1?'s':'');
  S.tasks.forEach(t=>{if(!tkLive(t)||tkPending(t)||(t.appr&&t.appr.state==='rejected')||!t.assignee||t.rem&&t.rem.stop)return;const p=P(t.project),dd=Math.floor((now-t.due)/D),hi=t.prio==='high';
   const who=[t.assignee,...(t.assignees||[])];
-  if(now<t.due&&t.due-now<=D&&!quiet)once(t,'d1',who,`"${t.title}" is due within 24 hours`);
-  else if(now>=t.due-12*H&&now<t.due&&!quiet)once(t,'due',who,`"${t.title}" is due today`);
-  else if(now>=t.due&&(!quiet||hi)){once(t,'ov'+dd,who,`"${t.title}" is ${dd+1} day${dd?'s':''} overdue`);
-   if(dd>=2)once(t,'esc2',[p&&p.producer],`"${t.title}" is 2 days overdue`);
-   if(dd>=4)once(t,'esc4'+dd,S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id),`Daily digest: "${t.title}" is ${dd+1} days overdue`)}
-  if(t.rating)ch=ch});
- S.tasks.forEach(t=>{if(!tkPending(t))return;const h=Math.floor((now-t.appr.at)/H);if(h>=1&&!quiet){t.rem=t.rem||{};if(!t.rem['ap'+h]){t.rem['ap'+h]=now;tkSay(S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id),`"${t.title}" has waited ${h} hour${h>1?'s':''} for approval`,t);ch=true}}});
+  if(+c.dueH&&now<t.due&&t.due-now<=c.dueH*H&&!quiet)once(t,'d1',who,`"${t.title}" is due within ${pl(+c.dueH,'hour')}`);
+  else if(+c.todayH&&now>=t.due-c.todayH*H&&now<t.due&&!quiet)once(t,'due',who,+c.todayH===12?`"${t.title}" is due today`:`"${t.title}" is due in under ${pl(+c.todayH,'hour')}`);
+  else if(now>=t.due&&(!quiet||(hi&&+c.highQuiet))){if(+c.overdue)once(t,'ov'+dd,who,`"${t.title}" is ${dd+1} day${dd?'s':''} overdue`);
+   if(+c.prodD&&dd>=+c.prodD)once(t,'escp',[p&&p.producer],`"${t.title}" is ${pl(+c.prodD,'day')} overdue`);
+   if(+c.topD&&dd>=+c.topD)once(t,'esc4'+dd,top(),`Daily digest: "${t.title}" is ${dd+1} days overdue`)}});
+ const n=Math.max(0,+c.apprH);if(n&&!quiet)S.tasks.forEach(t=>{if(!tkPending(t))return;const k=Math.floor((now-t.appr.at)/(n*H));if(k<1)return;t.rem=t.rem||{};const key=n===1?'ap'+k:'ap'+n+'x'+k;if(!t.rem[key]){t.rem[key]=now;tkSay(top(),`"${t.title}" has waited ${pl(k*n,'hour')} for approval`,t);ch=true}});
  if(ch)save()}
+ACT.tkTimingReset=()=>{if(!isOwner())return;BRAND=Object.assign({},BRAND);delete BRAND.tkTiming;brandSave();render();toast('Reminder timing is back to the defaults','ok')};
+FORM.tkTiming=fd=>{if(!isOwner())return;const n=(k,hi)=>Math.min(hi,Math.max(0,Math.round(+fd.get(k))||0));
+ const o={quiet:fd.get('quiet')?1:0,qFrom:n('qFrom',23),qTo:n('qTo',23),dueH:n('dueH',168),todayH:n('todayH',48),overdue:fd.get('overdue')?1:0,highQuiet:fd.get('highQuiet')?1:0,prodD:n('prodD',30),topD:n('topD',30),apprH:n('apprH',72),mailH:n('mailH',72)};
+ BRAND=Object.assign({},BRAND,{tkTiming:o});brandSave();render();toast('Reminder timing saved — it applies to everyone, on the server schedule too','ok')};
+function tkTimingBody(){const c=tkT(),row='class="row" style="gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"';
+ const num=(k,l,sub,hi)=>`<label ${row}><span class="grow"><b style="font-weight:600">${l}</b><span class="tiny faint" style="display:block">${sub}</span></span><input type="number" name="${k}" min="0" max="${hi}" value="${+c[k]}" style="width:84px;text-align:center"></label>`;
+ const chk=(k,l,sub)=>`<label ${row}><span class="grow"><b style="font-weight:600">${l}</b><span class="tiny faint" style="display:block">${sub}</span></span><input type="checkbox" name="${k}" ${+c[k]?'checked':''} style="width:20px;height:20px"></label>`;
+ const hs=k=>`<select name="${k}">${[...Array(24).keys()].map(h=>`<option value="${h}" ${+c[k]===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>`;
+ return`<form data-form="tkTiming">
+ ${chk('quiet','Quiet hours','No reminders are sent in this window (Cairo time)')}
+ <div class="row" style="gap:10px;align-items:center;padding:6px 0 10px"><span class="muted">From</span>${hs('qFrom')}<span class="muted">to</span>${hs('qTo')}</div>
+ ${chk('highQuiet','Overdue Urgent tasks ignore quiet hours','🔴 Urgent tasks that are late still remind during quiet hours')}
+ ${num('dueH','Heads-up before the deadline (hours)','The assignee is told once this long before the due time. 0 = off',168)}
+ ${num('todayH','“Due today” reminder (hours before due)','A second reminder close to the due time. 0 = off',48)}
+ ${chk('overdue','Daily overdue reminder','The assignee is reminded every day once a task is late')}
+ ${num('prodD','Tell the producer after (days overdue)','0 = off',30)}
+ ${num('topD','Daily digest to owner and general manager after (days overdue)','0 = off',30)}
+ ${num('apprH','Approval queue reminder every (hours)','Owner and general manager are reminded while a task waits for approval. 0 = off',72)}
+ ${num('mailH','Email an unread Urgent notification after (hours)','Needs the email service switched on. 0 = off',72)}
+ <div class="row" style="gap:10px;margin-top:14px"><button class="btn pri" type="submit">Save timing</button><a class="btn" data-act="tkTimingReset">Back to defaults</a></div>
+ <div class="tiny faint" style="margin-top:8px">Changes apply to everyone. The scheduled checks run every 15 minutes, so a new time takes effect within that window.</div></form>`}
+{const _vs=VIEWS.settings;VIEWS.settings=function(){const h=_vs.apply(this,arguments);if(typeof h!=='string'||!isOwner())return h;return h+sec('stRem','Task reminders','When people are reminded, and how often',V.open.stRem?tkTimingBody():'')}}
 {const _rr=render;render=function(){const r=_rr.apply(this,arguments);try{tkRemind()}catch(e){console.warn('[hub] reminders',e)}return r}}
 
 /* Needs me: overdue, due today, waiting on me, then the rest */

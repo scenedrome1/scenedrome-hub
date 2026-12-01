@@ -14,3 +14,6 @@ select cron.schedule('hub-tasks-cron', '*/15 * * * *', $$
     headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(select data->>'v' from public.push_config where id = 'cron_secret')),
     body := '{}'::jsonb);
 $$);
+
+-- Reminder timing the owner edits in the Hub (Settings -> Task reminders) lives in settings row 'brand'; the function reads it.
+grant select on public.settings to service_role;
