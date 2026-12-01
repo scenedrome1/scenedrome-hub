@@ -324,6 +324,42 @@ Deno.serve(async (req) => {
       }
       return json({ ok: true });
     }
+    // ---- task files: kept in OneDrive under Tasks/<task id>, removed at final approval ----
+    const TROOT = "SCENEDROME HUB Media Storage/Tasks";
+    const taskOf = async (tid: string) => (await me.from("tasks").select("id,project_id,assignee,data").eq("id", String(tid || "")).maybeSingle()).data;
+    const inTask = (it: any, tid: string) => !!it?.id && decodeURIComponent(String(it.parentReference?.path || "")).endsWith("/" + TROOT + "/" + tid);
+    if (A === "task_upload_start") {
+      const t = await taskOf(b.task_id); if (!t) return json({ error: "no access to this task" }, 403);
+      if (t.data?.closed || t.data?.cancelled) return json({ error: "this task is closed" }, 400);
+      const at = await accessToken();
+      const r = await gj(at, "/me/drive/root:/" + enc(TROOT + "/" + t.id + "/" + safe(b.name)) + ":/createUploadSession", { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) });
+      if (!r.j?.uploadUrl) return oops("task_upload_start", r.j?.error, "could not start the upload (" + r.s + ")");
+      return json({ uploadUrl: r.j.uploadUrl });
+    }
+    if (A === "task_upload_done") {
+      const t = await taskOf(b.task_id); if (!t) return json({ error: "no access to this task" }, 403);
+      const at = await accessToken();
+      const it = await gj(at, "/me/drive/items/" + encodeURIComponent(String(b.item_id)));
+      if (!inTask(it.j, t.id)) return json({ error: "file not found in the task folder" }, 400);
+      return json({ file: { id: rid("tf_"), item_id: it.j.id, name: it.j.name, size: it.j.size || 0, by: uid, ts: Date.now() } });
+    }
+    if (A === "task_url") {
+      const t = await taskOf(b.task_id); if (!t) return json({ error: "no access to this task" }, 403);
+      const at = await accessToken();
+      const it = await gj(at, "/me/drive/items/" + encodeURIComponent(String(b.item_id)));
+      const dl = it.j?.["@microsoft.graph.downloadUrl"];
+      if (!inTask(it.j, t.id) || !dl) return json({ error: "file unavailable" }, 404);
+      return json({ url: dl });
+    }
+    if (A === "task_delete") {
+      const t = await taskOf(b.task_id); if (!t) return json({ ok: true });
+      const p = await projOf(t.project_id);
+      if (!(isOwner || isGM || (p && p.producer === uid) || t.data?.by === uid)) return json({ error: "only the people who approve tasks can remove their files" }, 403);
+      const at = await accessToken();
+      const f = await gj(at, "/me/drive/root:/" + enc(TROOT + "/" + t.id));
+      if (f.j?.id) await gj(at, "/me/drive/items/" + f.j.id, { method: "DELETE" });
+      return json({ ok: true, removed: !!f.j?.id });
+    }
     return json({ error: "unknown action" }, 400);
   } catch (e) {
     if (e instanceof Shown) return json({ error: e.message }, 500);

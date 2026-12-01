@@ -6937,6 +6937,26 @@ function tkAtScan(){if(!me())return;document.querySelectorAll('.msg.me .bubble, 
 {const _rr3=render;render=function(){const r=_rr3.apply(this,arguments);try{tkAtScan()}catch(e){}return r}}
 
 
+/* ===== Task files on OneDrive: attach in the task popup; they are removed when the task gets final approval ===== */
+const TK_MAXMB=200;
+async function tkFn(body){const{data,error}=await sb.functions.invoke('hub-media',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+const tkSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function tkPut(t,file){const s=await tkFn({action:'task_upload_start',task_id:t.id,name:file.name});const CH=327680*16;let item=null;
+ for(let st=0;st<file.size;st+=CH){const en=Math.min(st+CH,file.size)-1;const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${st}-${en}/${file.size}`},body:file.slice(st,en+1)});if(r.status===202)continue;if(r.status===200||r.status===201){item=await r.json();break}throw new Error('The upload was refused ('+r.status+')')}
+ if(!item)throw new Error('Upload did not finish');return(await tkFn({action:'task_upload_done',task_id:t.id,item_id:item.id})).file}
+async function tkFilesAdd(id,files){const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ for(const f of files){if(!f.size){toast(f.name+' is empty','bad');continue}if(f.size>TK_MAXMB*1048576){toast(f.name+' is over '+TK_MAXMB+' MB — put a link in Assets path instead','bad');continue}
+  toast('Uploading '+f.name+' …');
+  try{const rec=await tkPut(t,f);t.files=(t.files||[]).concat([rec]);tlLog(t,'attached a file',null,null,f.name);save();taskModal(t);toast(f.name+' attached','ok')}catch(e){toast('Couldn’t upload '+f.name+': '+(e.message||e),'bad')}}}
+ACT.tkFilePick=id=>{if(!LIVE){toast('File upload works in the live Hub','bad');return}const i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>tkFilesAdd(id,[...i.files]);i.click()};
+ACT.tkFileOpen=a=>{const[id,fid]=String(a).split('|');const t=S.tasks.find(x=>x.id===id),f=t&&(t.files||[]).find(x=>x.id===fid);if(!f)return;
+ tkFn({action:'task_url',task_id:id,item_id:f.item_id}).then(d=>{const l=document.createElement('a');l.href=d.url;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}).catch(e=>toast('Couldn’t open the file: '+(e.message||e),'bad'))};
+{const _tm4=taskModal;taskModal=function(t){const r=_tm4.apply(this,arguments);const box=document.querySelector('#modal .modal');if(!t||!box)return r;
+ const fl=t.files||[],open=!t.closed&&!t.cancelled;if(!fl.length&&!open)return r;
+ box.insertAdjacentHTML('beforeend',`<div><div class="eyebrow" style="margin:14px 0 6px">Files</div>${fl.map(f=>`<div class="row" style="gap:8px;margin-bottom:6px"><span class="tiny grow" style="word-break:break-all">${esc(f.name)} <span class="faint">· ${tkSize(f.size||0)}</span></span><a class="btn sm ghost" data-act="tkFileOpen" data-arg="${esc(t.id)}|${esc(f.id)}">Open</a></div>`).join('')}${open?`<a class="btn sm" data-act="tkFilePick" data-arg="${esc(t.id)}">＋ Attach files</a><div class="tiny faint" style="margin-top:6px">Kept in the studio OneDrive and removed when the task gets final approval.</div>`:''}</div>`);return r}}
+{const _tf=ACT.tkFinal;ACT.tkFinal=id=>{const t=S.tasks.find(x=>x.id===id);const had=t&&(t.files||[]).length;_tf(id);if(!t||!t.closed||!had)return;
+ tkFn({action:'task_delete',task_id:id}).then(()=>{t.files=[];t.filesGone=Date.now();tlLog(t,'removed the files from OneDrive',null,null,'');save();render()}).catch(e=>toast('Approved, but the OneDrive files could not be removed: '+(e.message||e),'bad'))}}
+
 /* ===== Sign-up with an invite code, approval by management, and a welcome page ===== */
 let SU_ON=false;
 async function hubFn(name,body){const{data,error}=await sb.functions.invoke(name,{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
