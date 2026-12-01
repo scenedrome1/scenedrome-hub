@@ -6639,6 +6639,225 @@ VIEWS.services=()=>{if(!svcSee())return deny();sxSync();
  t.content.querySelectorAll('.sec-title a.btn').forEach(e=>e.remove());return t.innerHTML}}
 
 
+/* ===== Services → Task log and Report: every task change is logged; creators rate finished tasks ===== */
+const TL_STATUS={todo:'To do',doing:'In progress',review:'In review',done:'Done'};
+const tlName=id=>{const u=id&&U(id);return u?u.name:'—'};
+const tlProj=t=>{const p=P(t.project);return p?p.name:'—'};
+function tlLog(t,action,from,to,note){t.log=(t.log||[]).concat({id:uid('h'),action,from:from==null?null:from,to:to==null?null:to,by:meId,at:Date.now(),note:note||''}).slice(-400)}
+const tlCanRate=t=>!!me()&&(t.by===meId||isMgmt()||gmU());
+const tlCanCancel=t=>!!me()&&(t.by===meId||isMgmt()||gmU());
+/* log stores the labels shown to people, so these match the labels */
+const tlDoneAt=t=>{const e=(t.log||[]).filter(x=>x.action==='status'&&x.to==='Done').pop();return e?e.at:null};
+const tlRework=t=>(t.log||[]).filter(x=>x.action==='status'&&x.from==='Done').length;
+const tlFinished=t=>t.status==='done'&&!t.cancelled;
+
+/* hooks: wrap the existing actions, so their behaviour is unchanged */
+{const _tm=ACT.taskMove;ACT.taskMove=(a,el,e)=>{const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);const prev=t?t.status:null;const r=_tm(a,el,e);
+ if(t&&prev&&prev!==t.status){tlLog(t,'status',TL_STATUS[prev],TL_STATUS[t.status]);save();
+  /* finishing a task asks the creator for a rating; they can skip it */
+  if(t.status==='done'&&!t.rating&&tlCanRate(t)&&t.by===meId)setTimeout(()=>{if(!t.rating&&S.tasks.includes(t))ACT.taskRate(t.id)},450)}return r}}
+{const _as=CHG.assign;CHG.assign=(tid,el)=>{const t=S.tasks.find(x=>x.id===tid);const prev=t?t.assignee:null;const r=_as(tid,el);
+ if(t&&t.assignee!==prev){tlLog(t,'assignee',tlName(prev),tlName(t.assignee));save()}return r}}
+{const _ft=FORM.task;FORM.task=(fd)=>{const before=S.tasks.length;const r=_ft(fd);
+ if(S.tasks.length>before){const t=S.tasks[S.tasks.length-1];t.svc=String(fd.get('svc')||'')||null;tlLog(t,'created',null,t.title+(t.svc?' · '+sxName(t.svc):''));save()}return r}}
+
+/* service on the task form: defaults to the tab the person is on, or the project's first service */
+{const _tf=taskForm;taskForm=function(pid){const r=_tf.apply(this,arguments);const f=document.querySelector('#modal form[data-form=task]');if(!f||f.querySelector('[name=svc]'))return r;
+ const pSel=f.querySelector('select[name=project]');const p=P(pSel?pSel.value:pid)||null;const on=p?pSvc(p):[];
+ const def=(V.tab&&SVCS.some(x=>x[0]===V.tab))?V.tab:(on[0]||SVCS[0][0]);
+ const anchor=f.querySelector('select[name=assignee]');const lab=anchor?anchor.closest('label'):null;
+ const html=`<label>Service<select name="svc" required>${SVCS.map(([k,l])=>`<option value="${k}" ${k===def?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
+ if(lab)lab.insertAdjacentHTML('beforebegin',html);else f.insertAdjacentHTML('afterbegin',html);return r}}
+
+/* task popup: send back, cancel and rate, per the rules */
+{const _tmod=taskModal;taskModal=function(t){const r=_tmod.apply(this,arguments);const box=document.querySelector('#modal .modal');if(!t||!box)return r;
+ const bits=[];
+ if(t.cancelled)bits.push(`<div class="card" style="margin-top:12px"><b style="font-weight:500">Cancelled</b><div class="tiny faint">${esc(t.cancelled.reason)} · waiting on: ${esc(t.cancelled.waiting||'—')} · ${esc(tlName(t.cancelled.by))}</div></div>`);
+ if(t.rating)bits.push(`<div class="tiny faint" style="margin-top:10px">Rated by the creator (not shown to the assignee).</div>`);
+ const btn=[];
+ if(t.status==='done'&&!t.cancelled&&tlCanRate(t))btn.push(`<a class="btn sm ghost" data-act="taskBackAsk" data-arg="${esc(t.id)}">Send back to In progress</a>`);
+ if(tlFinished(t)&&!t.rating&&tlCanRate(t))btn.push(`<a class="btn sm" data-act="taskRate" data-arg="${esc(t.id)}">Rate task</a>`);
+ if(!t.cancelled&&tlCanCancel(t))btn.push(`<a class="btn sm ghost" data-act="taskCancelAsk" data-arg="${esc(t.id)}">Cancel task</a>`);
+ if(bits.length||btn.length)box.insertAdjacentHTML('beforeend',`<div style="margin-top:14px">${bits.join('')}${btn.length?`<div class="row wrap" style="gap:8px;margin-top:10px">${btn.join('')}</div>`:''}</div>`);
+ return r}}
+
+/* send back: a reason is required, and the task returns to In progress */
+ACT.taskBackAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tlCanRate(t))return toast('Only the creator or management can send this back','bad');
+ modal('Send back to In progress',`<form data-form="taskBack" data-arg="${esc(id)}" class="formgrid"><label class="full">Reason<textarea name="note" required rows="3" maxlength="300" placeholder="What needs to change?"></textarea></label><div class="full row"><a class="btn ghost" data-act="closeModal">Keep it done</a><button class="btn pri right" type="submit">Send back</button></div></form>`)};
+FORM.taskBack=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const note=String(fd.get('note')||'').trim();if(!note)return toast('Write a reason','bad');
+ const prev=t.status;t.status='doing';tlLog(t,'status',TL_STATUS[prev],TL_STATUS.doing,note);save();closeModal();render();toast('Sent back to In progress','ok')};
+
+/* cancel: a reason and what it is waiting on are required; the task closes and the creator is asked to rate it */
+ACT.taskCancelAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tlCanCancel(t))return toast('Only the creator or management can cancel this','bad');
+ modal('Cancel task',`<form data-form="taskCancel" data-arg="${esc(id)}" class="formgrid"><label class="full">Reason<textarea name="reason" required rows="2" maxlength="300"></textarea></label><label class="full">Waiting on<input name="waiting" required maxlength="160" placeholder="What is this task waiting for?"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Keep it</a><button class="btn pri right" type="submit">Cancel task</button></div></form>`)};
+FORM.taskCancel=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tlCanCancel(t))return;const reason=String(fd.get('reason')||'').trim(),waiting=String(fd.get('waiting')||'').trim();
+ if(!reason||!waiting)return toast('Give a reason and what it is waiting on','bad');
+ const prev=t.status;t.status='done';t.cancelled={reason,waiting,by:meId,at:Date.now()};tlLog(t,'status',TL_STATUS[prev],'Cancelled',reason+' · waiting on: '+waiting);save();closeModal();render();
+ setTimeout(()=>{if(!t.rating&&tlCanRate(t))ACT.taskRate(t.id)},450);toast('Task cancelled','ok')};
+
+/* rating: the creator (or management) rates a finished task, once, optional */
+ACT.taskRate=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tlCanRate(t))return toast('Only the creator can rate this task','bad');
+ modal('Rate this task',`<form data-form="taskRate" data-arg="${esc(id)}" class="formgrid">
+ <div class="full"><div class="tiny faint" style="margin-bottom:6px">${esc(t.title)} · ${esc(tlName(t.assignee))}</div></div>
+ <div class="full"><div class="tiny faint" style="margin-bottom:6px">Rating</div><div class="row" style="gap:10px">${[1,2,3,4,5].map(n=>`<label class="chip"><input type="radio" name="stars" value="${n}" ${n===5?'checked':''}> ${n}★</label>`).join('')}</div></div>
+ <div class="full"><div class="tiny faint" style="margin-bottom:6px">Quick tags <span class="faint">(optional)</span></div><div class="row wrap" style="gap:8px">${['On time','Quality','Communication','Clear brief'].map(x=>`<label class="chip"><input type="checkbox" name="tags" value="${x}"> ${x}</label>`).join('')}</div></div>
+ <label class="full">Comment <span class="faint tiny">— optional</span><textarea name="note" rows="3" maxlength="400"></textarea></label>
+ <div class="full row"><a class="btn ghost" data-act="closeModal">Skip</a><button class="btn pri right" type="submit">Save rating</button></div></form>`)};
+FORM.taskRate=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tlCanRate(t)||t.rating)return;
+ const stars=+fd.get('stars');if(!(stars>=1&&stars<=5))return toast('Pick a rating from 1 to 5','bad');
+ const tags=fd.getAll('tags').map(String);const note=String(fd.get('note')||'').trim().slice(0,400);
+ t.rating={stars,tags,note,by:meId,at:Date.now()};tlLog(t,'rated',null,stars+'★',note);save();closeModal();render();toast('Rating saved','ok')};
+
+/* tabs at the top of Services */
+ACT.svcTab=k=>{V.svcTab=k;render()};
+const svcTabBar=cur=>`<div class="tabs" role="tablist" aria-label="Services sections">${[['services','Services'],['log','Task log'],['report','Report']].map(([k,l])=>`<a class="${cur===k?'on':''}" role="tab" aria-selected="${cur===k}" data-act="svcTab" data-arg="${k}">${l}</a>`).join('')}</div>`;
+
+/* Task log: every change, newest first */
+function tlLogHTML(){
+ const rows=[];S.tasks.forEach(t=>(t.log||[]).forEach(h=>rows.push({h,t})));rows.sort((a,b)=>b.h.at-a.h.at);
+ const txt=h=>h.action==='created'?`created the task${h.to&&h.to.includes(' · ')?' ('+esc(h.to.split(' · ')[1])+')':''}`:h.action==='status'?`moved from ${esc(h.from)} to ${esc(h.to)}`:h.action==='assignee'?`changed the assignee from ${esc(h.from)} to ${esc(h.to)}`:h.action==='rated'?`rated ${esc(h.to)}`:esc(h.action);
+ const when=ts=>new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+ const body=rows.slice(0,300).map(({h,t})=>`<div class="item"><div class="grow"><b style="font-weight:500">${esc(t.title)}</b><div class="tiny faint">${esc(tlProj(t))} · ${txt(h)}${h.note?` · “${esc(h.note)}”`:''}</div></div><div class="tiny faint" style="white-space:nowrap">${when(h.at)}<br>${esc(tlName(h.by))}</div></div>`).join('');
+ return `<div class="sec-title"><h2>Task log</h2><span class="chip">${rows.length} entries</span></div><div class="card">${body?`<div class="list">${body}</div>`:'<div class="empty">No task changes logged yet. Changes made from now on appear here.</div>'}</div>`;
+}
+
+/* Report: per person and per service, plus finished tasks waiting for a rating */
+function tlReportHTML(){
+ const done=S.tasks.filter(t=>t.status==='done');
+ const stat=()=>({n:0,cancelled:0,ont:0,late:0,rework:0,stars:0,rated:0});
+ const people={},svcs={};
+ const add=(r,t)=>{if(t.cancelled){r.cancelled++;return}r.n++;const at=tlDoneAt(t);if(at!=null){if(at<=t.due)r.ont++;else r.late++}r.rework+=tlRework(t);if(t.rating){r.rated++;r.stars+=t.rating.stars}};
+ done.forEach(t=>{const pk=t.assignee||'none',sk=t.svc||'none';add(people[pk]||(people[pk]=stat()),t);add(svcs[sk]||(svcs[sk]=stat()),t)});
+ const pct=r=>{const j=r.ont+r.late;return j?Math.round(r.ont/j*100)+'%':'—'};
+ const avg=r=>r.rated?(r.stars/r.rated).toFixed(1)+' ★ ('+r.rated+')':'not rated';
+ const prow=Object.entries(people).sort((a,b)=>b[1].n-a[1].n).map(([k,r])=>`<tr><td>${esc(tlName(k==='none'?null:k))}</td><td class="n">${r.n}</td><td class="n">${r.cancelled}</td><td class="n">${pct(r)}</td><td class="n">${r.rework}</td><td class="n">${avg(r)}</td></tr>`).join('');
+ const srow=Object.entries(svcs).sort((a,b)=>b[1].n-a[1].n).map(([k,r])=>`<tr><td>${esc(k==='none'?'Not set':sxName(k))}</td><td class="n">${r.n}</td><td class="n">${r.cancelled}</td><td class="n">${pct(r)}</td><td class="n">${r.rework}</td><td class="n">${avg(r)}</td></tr>`).join('');
+ const pend=done.filter(t=>!t.rating&&tlCanRate(t));
+ const pendH=pend.map(t=>`<div class="item"><div class="grow"><b style="font-weight:500">${esc(t.title)}</b><div class="tiny faint">${esc(tlProj(t))} · ${esc(tlName(t.assignee))}${t.cancelled?' · cancelled':''}</div></div><a class="btn sm" data-act="taskRate" data-arg="${esc(t.id)}">Rate</a></div>`).join('');
+ const rated=done.filter(t=>t.rating).length;
+ const tbl=(h,rows)=>`<div style="overflow-x:auto"><table class="qtbl"><thead><tr><th>${h}</th><th class="n">Done</th><th class="n">Cancelled</th><th class="n">On time</th><th class="n">Sent back</th><th class="n">Rating</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ return `<div class="sec-title"><h2>Per person</h2></div><div class="card">${prow?tbl('Person',prow):'<div class="empty">No finished tasks yet.</div>'}</div>
+ <div class="sec-title" style="margin-top:18px"><h2>Per service</h2></div><div class="card">${srow?tbl('Service',srow):'<div class="empty">No finished tasks yet.</div>'}</div>
+ <div class="tiny faint" style="margin-top:8px">On time = done by the due date (where the log shows the date). Sent back = moved from Done back to In progress. Cancelled tasks are counted separately.</div>
+ <div class="sec-title" style="margin-top:18px"><h2>Waiting for a rating</h2><span class="chip">${pend.length} · ${rated} rated</span></div><div class="card">${pendH||'<div class="tiny faint">Nothing waiting. Ratings are optional.</div>'}</div>`;
+}
+
+/* Services page with the three tabs */
+{const _vS=VIEWS.services;VIEWS.services=()=>{if(!svcSee())return deny();const cur=V.svcTab||'services';
+ if(cur==='log')return svcTabBar(cur)+tlLogHTML();
+ if(cur==='report')return svcTabBar(cur)+tlReportHTML();
+ return svcTabBar(cur)+_vS()}}
+
+/* ===== Tasking flow: approval, arrival, delay, check points, management review, handoff, reminders, Needs me ===== */
+const tkApprover=t=>{const p=P(t.project);return !!me()&&(isOwner()||gmU()||isMgmt()||(p&&p.producer===meId))};
+const tkPending=t=>t.appr&&t.appr.state==='pending';
+const tkLive=t=>!t.closed&&!(t.cancelled)&&t.status!=='done';
+const tkSay=(ids,text,t)=>[...new Set(ids)].filter(i=>i&&U(i)).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text,link:{v:'project',p:t.project,tab:'tasks'},ts:Date.now(),read:false}));
+const tkApprovers=t=>{const p=P(t.project);return [p&&p.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id)].filter(Boolean)};
+const tkReopen=t=>{render();taskModal(t)};
+const tkHour=ts=>new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+
+/* new tasks wait for approval; the assignee hears only after it. Approvers' own tasks are approved at once. */
+{const _ft2=FORM.task;FORM.task=(fd)=>{const before=S.tasks.length;const nb=S.notifs.length;const r=_ft2(fd);
+ if(S.tasks.length>before){const t=S.tasks[S.tasks.length-1];
+  if(tkApprover(t)){t.appr={state:'approved',by:meId,at:Date.now(),auto:true};tlLog(t,'approved',null,'Approved (creator is an approver)')}
+  else{t.appr={state:'pending',at:Date.now()};
+   const mine=S.notifs.splice(0,S.notifs.length-nb).filter(n=>!(n.text||'').includes('"'+t.title+'"')||n.to===meId);S.notifs.unshift(...mine);
+   tkSay(tkApprovers(t).filter(i=>i!==meId),`${me().name} sent "${t.title}" for approval`,t);tlLog(t,'approval',null,'Sent for approval')}
+  save()}return r}}
+ACT.tkApprove=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t)||!tkPending(t))return;
+ t.appr={state:'approved',by:meId,at:Date.now()};tlLog(t,'approved',null,'Approved');
+ tkSay([t.assignee,...(t.assignees||[])],`${me().name} approved — "${t.title}" is yours`,t);tkSay([t.by],`"${t.title}" was approved`,t);save();render();toast('Approved','ok')};
+ACT.tkRejectAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t))return;modal('Reject task',`<form data-form="tkReject" data-arg="${esc(id)}" class="formgrid"><label class="full">Note to the creator<textarea name="note" required rows="3" maxlength="300"></textarea></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Reject</button></div></form>`)};
+FORM.tkReject=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const note=String(fd.get('note')||'').trim();if(!t||!tkApprover(t)||!note)return toast('Write a note','bad');
+ t.appr={state:'rejected',by:meId,at:Date.now(),note};tlLog(t,'approval','Pending','Rejected',note);tkSay([t.by],`"${t.title}" was rejected: ${note}`,t);save();closeModal();render();toast('Sent back to the creator','ok')};
+ACT.tkResubmit=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.by!==meId)return;t.appr={state:'pending',at:Date.now()};tlLog(t,'approval','Rejected','Sent for approval again');tkSay(tkApprovers(t),`${me().name} resubmitted "${t.title}"`,t);save();render()};
+/* a changed assignee after approval needs approval again, unless an approver changes it */
+{const _as2=CHG.assign;CHG.assign=(tid,el)=>{const t=S.tasks.find(x=>x.id===tid);const was=t&&t.appr&&t.appr.state==='approved';const prev=t?t.assignee:null;const r=_as2(tid,el);
+ if(t&&was&&t.assignee!==prev&&!tkApprover(t)){t.appr={state:'pending',at:Date.now()};tlLog(t,'approval','Approved','Needs approval again (assignee changed)');save()}return r}}
+
+/* arrival: Got it = read; Delay = request a new date from the creator, then management approves */
+ACT.tkGotIt=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.read)return;t.read=Date.now();tlLog(t,'read',null,'Read');save();tkReopen(t)};
+ACT.tkDelayAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;modal('Request a new date',`<form data-form="tkDelay" data-arg="${esc(id)}" class="formgrid"><label>New date<input type="date" name="date" required></label><label class="full">Reason<textarea name="note" required rows="2" maxlength="300"></textarea></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Ask the creator</button></div></form>`)};
+FORM.tkDelay=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const d=String(fd.get('date')||''),note=String(fd.get('note')||'').trim();if(!t||!d||!note)return toast('Pick a date and give a reason','bad');
+ t.delay={to:new Date(d).getTime()+12*H,note,by:meId,at:Date.now(),state:'creator'};tlLog(t,'delay',tkHour(t.due),'Requested '+d,note);tkSay([t.by],`${me().name} asks to move "${t.title}" to ${d}`,t);save();closeModal();render();toast('Sent to the creator','ok')};
+ACT.tkDelayYes=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!t.delay)return;
+ if(t.delay.state==='creator'){if(t.by!==meId&&!tkApprover(t))return;t.delay.state='mgmt';tlLog(t,'delay','Creator','Creator agreed');tkSay(tkApprovers(t),`"${t.title}": new date waits for your approval`,t)}
+ else if(t.delay.state==='mgmt'){if(!tkApprover(t))return;const was=t.due;t.due=t.delay.to;tlLog(t,'due',tkHour(was),tkHour(t.due),t.delay.note);tkSay([t.assignee,t.by],`New date approved for "${t.title}"`,t);t.delay=null;t.rem={}}
+ save();render()};
+ACT.tkDelayNo=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!t.delay)return;if(t.by!==meId&&!tkApprover(t))return;tlLog(t,'delay','Requested','Declined');tkSay([t.delay.by],`The new date for "${t.title}" was declined`,t);t.delay=null;save();render()};
+
+/* check points: a quick link to a chosen person; the producer is always in the loop */
+ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.project);const ppl=S.users.filter(u=>u.role!=='client'&&u.id!==meId);
+ modal('Quick check',`<form data-form="tkChk" data-arg="${esc(id)}" class="formgrid"><label class="full">Link (online or offline path)<input name="link" required maxlength="300"></label><label class="full">Ask<select name="to">${ppl.map(u=>`<option value="${u.id}" ${p&&u.id===p.producer?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Send</button></div></form>`)};
+FORM.tkChk=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const link=String(fd.get('link')||'').trim(),to=String(fd.get('to')||'');if(!t||!link||!to)return;
+ t.chk=(t.chk||[]).concat({id:uid('c'),link,to,by:meId,at:Date.now(),state:'open'});tlLog(t,'checkpoint',null,'Quick check to '+tlName(to));const p=P(t.project);tkSay([to,p&&p.producer],`${me().name} asks you to check "${t.title}"`,t);save();closeModal();render();toast('Check requested','ok')};
+ACT.tkChkOk=a=>{const[id,cid,v]=a.split('|');const t=S.tasks.find(x=>x.id===id);const c=t&&(t.chk||[]).find(x=>x.id===cid);if(!c)return;c.state=v;c.at2=Date.now();tlLog(t,'checkpoint','Open',v==='ok'?'Checked OK':'Changes asked');tkSay([c.by],`"${t.title}": ${v==='ok'?'checked OK':'changes asked'} by ${me().name}`,t);save();tkReopen(t)};
+
+/* management review of a Done task: Comment, Approve, Next step, Checkpoint */
+ACT.tkFinal=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t)||t.status!=='done'||t.closed)return;t.closed={by:meId,at:Date.now(),kind:'approved'};tlLog(t,'closed',null,'Final approval');tkSay([t.assignee,t.by],`"${t.title}" got final approval`,t);save();closeModal();render();toast('Task approved and closed','ok')};
+ACT.tkNextAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t))return;const ppl=S.users.filter(u=>u.role!=='client'&&u.role!=='partner');
+ modal('Next step',`<form data-form="tkNext" data-arg="${esc(id)}" class="formgrid"><label class="full">Next task title<input name="title" required maxlength="60"></label><label>Service<select name="svc">${SVCS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select></label><label>Assign to<select name="as">${ppl.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label><label>Due<input type="date" name="due" required></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Hand off</button></div></form>`)};
+FORM.tkNext=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t))return;const title=String(fd.get('title')||'').trim(),due=String(fd.get('due')||'');if(!title||!due)return toast('Give a title and a date','bad');
+ const n={id:uid('t'),project:t.project,title,assignee:String(fd.get('as')),assignees:[String(fd.get('as'))],stage:t.stage||0,status:'todo',due:new Date(due).getTime()+12*H,prio:t.prio,level:t.level||'draft',brief:t.brief||'',created:Date.now(),by:meId,tpl:'task',spec:null,req:null,svc:String(fd.get('svc')),from:t.id,appr:{state:'approved',by:meId,at:Date.now(),auto:true}};
+ S.tasks.push(n);tlLog(n,'created',null,title+' · '+sxName(n.svc)+' (next step of "'+t.title+'")');t.closed={by:meId,at:Date.now(),kind:'handoff',next:n.id};tlLog(t,'closed',null,'Handed off to "'+title+'"');tkSay([n.assignee],`${me().name} assigned you "${title}"`,n);save();closeModal();render();toast('Handed off','ok')};
+ACT.tkCpAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t))return;modal('Checkpoint for review',`<form data-form="tkCp" data-arg="${esc(id)}" class="formgrid"><label class="full">Link to the work<input name="link" required maxlength="300"></label><label class="full">Note<textarea name="note" rows="2" maxlength="300"></textarea></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Create checkpoint</button></div></form>`)};
+FORM.tkCp=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkApprover(t))return;const link=String(fd.get('link')||'').trim();if(!link)return;
+ t.cp={link,note:String(fd.get('note')||'').trim(),by:meId,at:Date.now(),state:'mgmt'};tlLog(t,'checkpoint',null,'Checkpoint created (management reviews first)');save();closeModal();render();toast('Checkpoint created','ok')};
+ACT.tkCpRelease=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!t.cp||!tkApprover(t))return;t.cp.state='client';tlLog(t,'checkpoint','Management review','Released to the client');save();tkReopen(t)};
+
+/* task popup: add the new controls */
+{const _tm2=taskModal;taskModal=function(t){const r=_tm2.apply(this,arguments);const box=document.querySelector('#modal .modal');if(!t||!box)return r;const mine=tAs(t,meId),ap=tkApprover(t),b=[];const row=(l,x)=>`<div class="eyebrow" style="margin:14px 0 6px">${l}</div>${x}`;
+ if(tkPending(t))b.push(row('Waiting for approval',ap?`<div class="row" style="gap:8px"><a class="btn sm pri" data-act="tkApprove" data-arg="${esc(t.id)}">Approve</a><a class="btn sm ghost" data-act="tkRejectAsk" data-arg="${esc(t.id)}">Reject</a></div>`:'<div class="tiny faint">The assignee is told after a producer or the GM approves.</div>'));
+ if(t.appr&&t.appr.state==='rejected')b.push(row('Rejected',`<div class="tiny faint">${esc(t.appr.note||'')}</div>${t.by===meId?`<a class="btn sm" data-act="tkResubmit" data-arg="${esc(t.id)}">Resubmit</a>`:''}`));
+ if(mine&&tkLive(t)&&!tkPending(t)){const x=[];if(!t.read)x.push(`<a class="btn sm pri" data-act="tkGotIt" data-arg="${esc(t.id)}">Got it</a>`);else x.push(`<span class="chip">Read ${tkHour(t.read)}</span>`);
+  if(!t.delay)x.push(`<a class="btn sm ghost" data-act="tkDelayAsk" data-arg="${esc(t.id)}">Delay</a>`);x.push(`<a class="btn sm ghost" data-act="tkChkAsk" data-arg="${esc(t.id)}">Quick check</a>`);b.push(row('Your task',`<div class="row wrap" style="gap:8px">${x.join('')}</div>`))}
+ if(t.delay){const d=t.delay;const who=d.state==='creator'?(t.by===meId||ap):ap;b.push(row('Date change requested',`<div class="tiny faint">${tlName(d.by)} asks for ${tkHour(d.to).slice(0,6)} · ${esc(d.note)} · waiting for ${d.state==='creator'?'the creator':'management'}</div>${who?`<div class="row" style="gap:8px;margin-top:8px"><a class="btn sm pri" data-act="tkDelayYes" data-arg="${esc(t.id)}">${d.state==='creator'?'Agree':'Approve'}</a><a class="btn sm ghost" data-act="tkDelayNo" data-arg="${esc(t.id)}">Decline</a></div>`:''}`))}
+ if((t.chk||[]).length)b.push(row('Quick checks',(t.chk||[]).map(c=>`<div class="tiny" style="margin-bottom:6px"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a> · to ${esc(tlName(c.to))} · ${c.state==='open'?'open':c.state==='ok'?'checked OK':'changes asked'}${c.state==='open'&&(c.to===meId||ap)?` <a class="btn sm" data-act="tkChkOk" data-arg="${esc(t.id)}|${esc(c.id)}|ok">OK</a> <a class="btn sm ghost" data-act="tkChkOk" data-arg="${esc(t.id)}|${esc(c.id)}|changes">Changes</a>`:''}</div>`).join('')));
+ if(t.status==='done'&&!t.cancelled&&!t.closed&&ap)b.push(row('Management review',`<div class="row wrap" style="gap:8px"><a class="btn sm ghost" data-act="taskBackAsk" data-arg="${esc(t.id)}">Comment</a><a class="btn sm pri" data-act="tkFinal" data-arg="${esc(t.id)}">Approve</a><a class="btn sm" data-act="tkNextAsk" data-arg="${esc(t.id)}">Next step</a><a class="btn sm ghost" data-act="tkCpAsk" data-arg="${esc(t.id)}">Checkpoint</a></div>`));
+ if(t.cp)b.push(row('Checkpoint',`<div class="tiny"><a href="${esc(t.cp.link)}" target="_blank" rel="noopener">${esc(t.cp.link)}</a>${t.cp.note?' · '+esc(t.cp.note):''} · ${t.cp.state==='mgmt'?'management reviews first':'released to the client'}</div>${t.cp.state==='mgmt'&&ap?`<a class="btn sm" style="margin-top:8px" data-act="tkCpRelease" data-arg="${esc(t.id)}">Release to client</a>`:''}`));
+ if(t.closed)b.push(row('Closed',`<div class="tiny faint">${t.closed.kind==='handoff'?'Handed off to the next step':'Final approval'} · ${tlName(t.closed.by)} · ${tkHour(t.closed.at)}</div>`));
+ const hist=(t.log||[]).slice().reverse().slice(0,12).map(h=>`<div class="tiny faint">${tkHour(h.at)} · ${esc(tlName(h.by))} — ${esc(h.action)}${h.from?': '+esc(h.from)+' → ':''}${esc(h.to||'')}${h.note?' · “'+esc(h.note)+'”':''}</div>`).join('');
+ if(hist&&(ap||t.by===meId||mine))b.push(row('History',hist));
+ if(b.length)box.insertAdjacentHTML('beforeend',`<div>${b.join('')}</div>`);return r}}
+/* a closed task leaves the open lists: treat it as done there */
+S.tasks.forEach(t=>{if(t.closed&&t.status!=='done')t.status='done'});
+
+/* reminders and escalation, checked while the hub is open; quiet hours 22:00–08:00 except overdue High */
+let tkLast=0;function tkRemind(){if(!me()||Date.now()-tkLast<60000)return;tkLast=Date.now();const now=Date.now(),hr=new Date().getHours(),quiet=hr>=22||hr<8;let ch=false;
+ const once=(t,key,ids,text)=>{t.rem=t.rem||{};if(t.rem[key])return;t.rem[key]=now;tkSay(ids,text,t);ch=true};
+ S.tasks.forEach(t=>{if(!tkLive(t)||tkPending(t)||(t.appr&&t.appr.state==='rejected')||!t.assignee||t.rem&&t.rem.stop)return;const p=P(t.project),dd=Math.floor((now-t.due)/D),hi=t.prio==='high';
+  const who=[t.assignee,...(t.assignees||[])];
+  if(now<t.due&&t.due-now<=D&&!quiet)once(t,'d1',who,`"${t.title}" is due within 24 hours`);
+  else if(now>=t.due-12*H&&now<t.due&&!quiet)once(t,'due',who,`"${t.title}" is due today`);
+  else if(now>=t.due&&(!quiet||hi)){once(t,'ov'+dd,who,`"${t.title}" is ${dd+1} day${dd?'s':''} overdue`);
+   if(dd>=2)once(t,'esc2',[p&&p.producer],`"${t.title}" is 2 days overdue`);
+   if(dd>=4)once(t,'esc4'+dd,S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id),`Daily digest: "${t.title}" is ${dd+1} days overdue`)}
+  if(t.rating)ch=ch});
+ S.tasks.forEach(t=>{if(!tkPending(t))return;const h=Math.floor((now-t.appr.at)/H);if(h>=1&&!quiet){t.rem=t.rem||{};if(!t.rem['ap'+h]){t.rem['ap'+h]=now;tkSay(S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id),`"${t.title}" has waited ${h} hour${h>1?'s':''} for approval`,t);ch=true}}});
+ if(ch)save()}
+{const _rr=render;render=function(){const r=_rr.apply(this,arguments);try{tkRemind()}catch(e){console.warn('[hub] reminders',e)}return r}}
+
+/* Needs me: overdue, due today, waiting on me, then the rest */
+function tkNeeds(){if(!me())return[];const now=Date.now(),out=[];
+ S.tasks.forEach(t=>{if(t.closed||t.cancelled)return;
+  if(tkPending(t)&&tkApprover(t))out.push([2,t,'Approve this task']);
+  if(t.delay&&((t.delay.state==='creator'&&(t.by===meId||tkApprover(t)))||(t.delay.state==='mgmt'&&tkApprover(t))))out.push([2,t,'New date waits for you']);
+  if(t.status==='done'&&tkApprover(t))out.push([2,t,'Review the finished work']);
+  (t.chk||[]).forEach(c=>{if(c.state==='open'&&c.to===meId)out.push([2,t,'Quick check for you'])});
+  if(tAs(t,meId)&&tkLive(t)&&!tkPending(t)){const d=t.due-now;out.push([d<0?0:d<D?1:3,t,d<0?'Overdue':d<D?'Due today':'Open'])}});
+ return out.sort((a,b)=>a[0]-b[0]||a[1].due-b[1].due)}
+{const _vh=VIEWS.home;VIEWS.home=()=>{const h=_vh.apply(this,arguments);if(typeof h!=='string'||!me()||!isStaff())return h;const L=tkNeeds().slice(0,8);if(!L.length)return h;
+ const card=`<div class="card" style="margin-bottom:14px"><h3>Needs me <span class="cnt">${L.length}</span></h3><div class="list">${L.map(([k,t,w])=>`<div class="item click" data-act="taskOpen" data-arg="${esc(t.id)}"><div class="grow"><b style="font-weight:500">${esc(t.title)}</b><div class="tiny faint">${esc(tlProj(t))} · ${esc(w)}</div></div><span class="chip ${k===0?'bad':k===1?'warn':''}">${dueTxt(t.due)[0]}</span></div>`).join('')}</div></div>`;
+ const i=h.indexOf('<div class="grid');return i>0?h.slice(0,i)+card+h.slice(i):card+h}}
+
+/* Report: health checks */
+{const _rep=tlReportHTML;tlReportHTML=function(){const open=S.tasks.filter(t=>!t.closed&&!t.cancelled&&t.status!=='done');const asg=open.length?Math.round(open.filter(t=>t.assignee).length/open.length*100):100;
+ const hi=S.tasks.filter(t=>t.prio==='high'&&t.read);const ack=hi.length?(hi.reduce((a,t)=>a+(t.read-t.created),0)/hi.length/H):null;
+ const od=open.filter(t=>t.due<Date.now());const age=od.length?Math.round(od.reduce((a,t)=>a+(Date.now()-t.due)/D,0)/od.length*10)/10:0;
+ const kp=(l,v,s)=>`<div class="card"><div class="tiny faint">${l}</div><b style="font-size:22px">${v}</b><div class="tiny faint">${s}</div></div>`;
+ return `<div class="sec-title"><h2>Health checks</h2></div><div class="grid g3">${kp('Tasks with an assignee',asg+'%','target 100%')}${kp('High tasks acknowledged',ack==null?'—':(ack<1?'<1h':ack.toFixed(1)+'h'),'target under 1 working hour')}${kp('Overdue',od.length,od.length?'average age '+age+' days':'none')}</div>`+_rep.apply(this,arguments)}}
+
 /* ===== Sign-up with an invite code, approval by management, and a welcome page ===== */
 let SU_ON=false;
 async function hubFn(name,body){const{data,error}=await sb.functions.invoke(name,{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
