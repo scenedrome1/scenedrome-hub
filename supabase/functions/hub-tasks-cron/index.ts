@@ -54,8 +54,10 @@ Deno.serve(async (req) => {
 
   // email fallback: Urgent notification still unread after 2 hours
   let mailed = 0;
-  const key = Deno.env.get('RESEND_API_KEY');
-  if (key && +c.mailH) {
+  const rawKey = (Deno.env.get('RESEND_API_KEY') || '').trim();
+  const key = /^re_[A-Za-z0-9_]{10,}$/.test(rawKey) ? rawKey : '';
+  const keyState = !rawKey ? 'none' : key ? 'ok' : 'bad format';
+  if (key && +c.mailH) try {
     const since = new Date(now - 48 * H).toISOString();
     const { data: ns } = await sb.from('notifications').select('id,to_user,data,created_at').gte('created_at', since);
     for (const n of ns || []) {
@@ -66,6 +68,6 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ from: Deno.env.get('MAIL_FROM') || 'SCENEDROME Hub <hub@scenedrome.com>', to: [u.email], subject: 'Urgent task waiting on you', text: d.text + '\n\nOpen the Hub: https://hub.scenedrome.com/' }) });
       if (r.ok) { await sb.from('notifications').update({ data: { ...d, emailed: now } }).eq('id', n.id); mailed++; }
     }
-  }
-  return new Response(JSON.stringify({ reminders: rows.length, emailed: mailed }), { headers: { 'Content-Type': 'application/json' } });
+  } catch (e) { console.log('mail error', String(e)); }
+  return new Response(JSON.stringify({ reminders: rows.length, emailed: mailed, mailKey: keyState }), { headers: { 'Content-Type': 'application/json' } });
 });
