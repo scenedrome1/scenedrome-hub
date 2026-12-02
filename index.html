@@ -8214,21 +8214,21 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     wrap.classList.toggle('sd-editing',editing);
     var pen=wrap.querySelector('.sd-pen');
     if(pen){var lbl=editing?'Done':'Edit';if(pen.textContent!==lbl){pen.textContent=lbl;pen.setAttribute('aria-pressed',String(editing));}}
-    var all=wrap.querySelector('.sd-all');if(all)all.style.display=editing?'':'none';
+    var all=wrap.querySelector('.sd-all');if(all)all.style.display='';
     wrap.querySelectorAll('.sd-card').forEach(function(card){
       var k=card.getAttribute('data-k'),g=card.getAttribute('data-g');
       var rst=card.querySelector('.sd-rst');
-      if(rst)rst.style.display=(editing&&(saved(k)!==BRAND0[k]||(g&&gradDiffers(g))))?'':'none';
+      if(rst)rst.style.display=(saved(k)!==BRAND0[k]||(g&&gradDiffers(g)))?'':'none';
     });
     wrap.querySelectorAll('.sd-pick').forEach(function(p){
-      var k=p.getAttribute('data-k');p.value=hex(saved(k));p.style.pointerEvents=editing?'auto':'none';
+      var k=p.getAttribute('data-k');p.value=hex(saved(k));p.style.pointerEvents='auto';
     });
     wrap.querySelectorAll('.sd-chipc').forEach(function(el){
       el.style.background=cssVal(el.getAttribute('data-v'));
     });
     wrap.querySelectorAll('.sd-gr').forEach(function(box){
       var g=box.getAttribute('data-g'),c=gsaved(g);
-      box.hidden=!editing;
+      box.hidden=false;
       var tg=box.querySelector('.sd-gt');
       if(tg){tg.setAttribute('aria-pressed',String(!!c.on));tg.innerHTML='<i class="ti '+(c.on?'ti-toggle-right':'ti-toggle-left')+'" aria-hidden="true"></i>';tg.setAttribute('aria-label','Gradient on or off');}
       box.querySelectorAll('.sd-gty').forEach(function(b){b.setAttribute('aria-pressed',String(c.type===b.getAttribute('data-t')));});
@@ -8239,8 +8239,8 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
       var sc=box.querySelector('.sd-gc');if(sc){sc.disabled=dis;}
     });
     var ps=pickerSec();
-    if(ps){ps.classList.toggle('sd-picker-off',!editing);
-      if(editing&&ps.getBoundingClientRect().height<60){var h=ps.querySelector('.sh');if(h)h.click();}
+    if(ps){ps.classList.remove('sd-picker-off');
+      if(ps.getBoundingClientRect().height<60){var h=ps.querySelector('.sh');if(h)h.click();}
     }
   }
   function gradBox(g,showSecond){
