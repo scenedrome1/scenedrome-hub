@@ -602,9 +602,9 @@ html[data-theme] .ptabs2 a .pdot{background:var(--sig)!important}
 /* status pills: one meaning per colour (dark mode) */
 html[data-theme=dark] .chip{background:#33413c;color:#e6ece9;border-color:transparent;font-weight:600}
 html[data-theme=dark] .chip.gold{background:color-mix(in srgb,var(--sig-edit) 24%,transparent);color:#e8c7a6}
-html[data-theme=dark] .chip.warn{background:var(--st-wait);color:#1c1500}
-html[data-theme=dark] .chip.ok{background:var(--st-done);color:#071a0e}
-html[data-theme=dark] .chip.bad{background:var(--st-bad);color:#1a0605}
+html[data-theme=dark] .chip.warn{background:var(--st-wait-paint);color:#1c1500}
+html[data-theme=dark] .chip.ok{background:var(--st-done-paint);color:#071a0e}
+html[data-theme=dark] .chip.bad{background:var(--st-bad-paint);color:#1a0605}
 html[data-theme=dark] .chip.info{background:color-mix(in srgb,var(--sig-clients) 24%,transparent);color:#c4dde7}
 html[data-theme=dark] .chip.lilac{background:color-mix(in srgb,var(--sig-marketing) 24%,transparent);color:#dccfe8}
 
@@ -616,7 +616,7 @@ html[data-theme=dark] .tile.mint,html[data-theme=dark] .tile.honey,html[data-the
 html[data-theme=dark] .tile::before{background:var(--tone,currentColor);opacity:1}
 html[data-theme=dark] .tile .tl{color:var(--tone)}
 /* the gold gradient is kept for milestones: progress cards get a flat top line */
-html[data-theme] .card.hero::after{background:var(--sig-overview)}
+html[data-theme] .card.hero::after{background:var(--sig-overview-paint)}
 html[data-theme] .sb>.list>.item{border-top:0;padding:10px 10px;border-radius:8px}
 html[data-theme] .sb>.list>.item:nth-child(even){background:color-mix(in srgb,var(--zebra-ink) 4.5%,transparent)}
 html[data-theme] .ep.open{box-shadow:inset 3px 0 0 var(--sig-edit)}
@@ -4118,14 +4118,16 @@ const ST60=[['stNone','Not started','none'],['stWait','Waiting','wait'],['stDone
 Object.assign(BRAND0,{sigOverview:'#d8ccb0',sigFootage:'#6aa39a',sigEdit:'#c8915f',sigGrading:'#b48aa3',sigVfx:'#7c97c2',sigSound:'#9389bd',sigCreative:'#c38a92',sigFinance:'#a7ad6e',sigClients:'#79aec2',sigPartners:'#c4ad86',sigTeam:'#a3aca7',sigMarketing:'#a68bbf',stNone:'#5d6a66',stWait:'#d9b45a',stDone:'#6fae80',stBad:'#c9605a'});
 Object.keys(BRAND0).forEach(k=>{if(BRAND[k]==null)BRAND[k]=BRAND0[k]});
 const COLK60=[...SIG60,...ST60].map(x=>x[0]);
+BRAND0.grad=BRAND0.grad||{};COLK60.forEach(k=>{BRAND0.grad[k]={on:false,c2:'#0F2C25',pos:50,type:'linear',angle:90}});
 const _ab60=applyBrand;applyBrand=function(b){const r0=_ab60.apply(this,arguments);b=b||BRAND;const r=document.documentElement.style;
- SIG60.forEach(([k,,v])=>r.setProperty('--sig-'+v,b[k]||BRAND0[k]));ST60.forEach(([k,,v])=>r.setProperty('--st-'+v,b[k]||BRAND0[k]));return r0};
+ const GG=b.grad||{};const gp=(g,a,z)=>g&&g.on?(g.type==='radial'?`radial-gradient(circle, ${a} ${+g.pos||50}%, ${z})`:`linear-gradient(${+g.angle||0}deg, ${a} ${+g.pos||50}%, ${z})`):null;
+ [[SIG60,'--sig-'],[ST60,'--st-']].forEach(([L,pre])=>L.forEach(([k,,v])=>{const c=b[k]||BRAND0[k];r.setProperty(pre+v,c);r.setProperty(pre+v+'-paint',gp(GG[k],c,(GG[k]&&GG[k].c2)||c)||c)}));return r0};
 applyBrand();
 const _bset60=CHG.brandSet;CHG.brandSet=(k,el)=>{if(!COLK60.includes(k))return _bset60(k,el);let v=String(el.value||'').trim();
  if(!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)){toast('Use a colour like #6aa39a','bad');return}v=v[0]==='#'?v:'#'+v;BRAND[k]=v;brandSave();
  if(el.type!=='color')render();else document.querySelectorAll(`input[data-arg="${k}"]:not([type=color])`).forEach(i=>{i.value=v})};
 const _vbr60=VIEWS.branding;VIEWS.branding=()=>{const h=_vbr60();if(!isOwner())return h;const b=B();
- const col=(k,l)=>`<label>${esc(l)}<div class="row" style="margin-top:6px"><input type="color" value="${esc(b[k]||BRAND0[k])}" data-change="brandSet" data-arg="${k}" style="width:46px;height:36px;padding:2px"><input value="${esc(b[k]||BRAND0[k])}" data-change="brandSet" data-arg="${k}" style="font-family:monospace"></div></label>`;
+ const col=(k,l)=>`<label>${esc(l)}<div class="row" style="margin-top:6px"><input type="color" value="${esc(b[k]||BRAND0[k])}" data-change="brandSet" data-arg="${k}" style="width:46px;height:36px;padding:2px"></div></label>`;
  const sig=`<div class="sec-title"><h2>Section colours</h2></div><div class="card"><div class="tiny faint" style="margin-bottom:12px">Graded-film tones. Each area keeps its colour on its menu icon, its project tab, its headers and its open rows.</div><div class="grid g3">${SIG60.map(([k,l])=>col(k,l)).join('')}</div><div class="row wrap" style="margin-top:14px;gap:8px">${SIG60.map(([,l,v])=>`<span class="sigsw" style="--sig:var(--sig-${v})"><i></i>${esc(l)}</span>`).join('')}</div></div>`;
  const st=`<div class="sec-title"><h2>Status colours</h2></div><div class="card"><div class="tiny faint" style="margin-bottom:12px">Used only for states — never for sections.</div><div class="grid g4">${ST60.map(([k,l])=>col(k,l)).join('')}</div><div class="row wrap" style="margin-top:14px;gap:8px"><span class="chip">Not started</span><span class="chip gold">In progress</span><span class="chip warn">Waiting</span><span class="chip ok">Done</span><span class="chip bad">Blocked</span></div></div>`;
  const mark='<div class="sec-title"><h2>Fonts</h2></div>';return h.includes(mark)?h.replace(mark,sig+st+mark):h+sig+st};
@@ -8184,6 +8186,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   window.sdEditing=function(){return editing;};
   // [label, CSS variable, saved brand key or null, gradient group or null]
   var COLOURS=[['Background','--bg','bgColor','bg'],['Panel','--panel','panel','panel'],['Text','--text','text',null],['Muted text','--muted',null,null],['Gold accent','--gold','gold','gold'],['Gold light','--gold2','gold2',null],['Good','--ok',null,null],['Warning','--warn',null,null],['Bad','--bad',null,null],['Info','--info',null,null]];
+  COLOURS=COLOURS.concat(SIG60.map(([k,l,v])=>[l,'--sig-'+v,k,k]),ST60.map(([k,l,v])=>[l,'--st-'+v,k,k]));
   function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'#000000';}
   function hex(v){return /^#[0-9a-f]{6}$/i.test(v)?v:'#000000';}
   function saved(k){return (BRAND&&BRAND[k])||BRAND0[k];}
