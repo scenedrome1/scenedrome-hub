@@ -8311,7 +8311,8 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   function ensure(){
     var slot=document.getElementById('sd-colours-slot');if(!slot)return;
     var w=document.getElementById('sd-design');
-    if(!w||w.parentElement!==slot){slot.appendChild(w&&w.parentElement===null?w:build());}
+    if(w&&w.parentElement===slot)return;
+    slot.appendChild(build());
     paint();
   }
   var q=false;
