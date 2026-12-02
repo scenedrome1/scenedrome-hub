@@ -1121,18 +1121,20 @@ function morphAttrs(a,b){
  for(const at of Array.from(b.attributes))if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
 function morphKids(a,b){
  const bk=Array.from(b.childNodes);let cur=0;
+ const isLv=n=>!!(n&&n.nodeType===1&&n.classList&&n.classList.contains('lkv'));
  for(const nb of bk){
+  while(isLv(a.childNodes[cur]))cur++;
   const na=a.childNodes[cur];
   if(nb.nodeType===1){
    let hit=null,n=na;
    for(let w=0;n&&w<16;w++,n=n.nextSibling){if(n.nodeType===1&&n.tagName===nb.tagName&&n.id===nb.id&&n.getAttribute('class')===nb.getAttribute('class')){hit=n;break}}
    if(!hit&&na&&na.nodeType===1&&na.tagName===nb.tagName&&na.id===nb.id)hit=na;
-   if(hit){while(a.childNodes[cur]!==hit)a.removeChild(a.childNodes[cur]);morphNode(a,hit,nb)}
+   if(hit){while(a.childNodes[cur]!==hit){const r=a.childNodes[cur];if(isLv(r)){cur++;continue}a.removeChild(r)}morphNode(a,hit,nb)}
    else a.insertBefore(document.importNode(nb,true),na||null)}
   else if(na&&na.nodeType===nb.nodeType)morphNode(a,na,nb);
   else a.insertBefore(document.importNode(nb,true),na||null);
   cur++}
- while(a.childNodes.length>cur)a.removeChild(a.lastChild)}
+ for(let i=a.childNodes.length-1;i>=cur;i--){const r=a.childNodes[i];if(!isLv(r))a.removeChild(r)}}
 function morphNode(p,a,b){
  if(a.nodeType!==b.nodeType||(a.nodeType===1&&a.tagName!==b.tagName)){p.replaceChild(document.importNode(b,true),a);return}
  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
@@ -1141,9 +1143,9 @@ function morphNode(p,a,b){
  const t=a.tagName;
  if(t==='IFRAME'||t==='CANVAS'){if(a.cloneNode(false).outerHTML!==b.cloneNode(false).outerHTML)swap();return}
  if(t==='VIDEO'||t==='AUDIO'){if(a.cloneNode(true).outerHTML!==b.cloneNode(true).outerHTML)swap();return}
- const lk=(t==='INPUT'||t==='TEXTAREA')&&a.dataset.lk==='1',ro=lk&&a.hasAttribute('readonly'),cl=lk&&a.classList.contains('lk'),ti=lk?a.getAttribute('title'):null;
+ const lk=(t==='INPUT'||t==='TEXTAREA')&&a.dataset.lk==='1',ro=lk&&a.hasAttribute('readonly'),cl=lk&&a.classList.contains('lk'),ch=lk&&a.classList.contains('lk-h'),ti=lk?a.getAttribute('title'):null;
  morphAttrs(a,b);
- if(lk){a.dataset.lk='1';if(ro)a.setAttribute('readonly','');if(cl)a.classList.add('lk');if(ti!==null&&!a.hasAttribute('title'))a.setAttribute('title',ti)}
+ if(lk){a.dataset.lk='1';if(ro)a.setAttribute('readonly','');if(cl)a.classList.add('lk');if(ch)a.classList.add('lk-h');if(ti!==null&&!a.hasAttribute('title'))a.setAttribute('title',ti)}
  const foc=a===document.activeElement;
  if(t==='INPUT'){const ty=(a.type||'').toLowerCase();
   if(ty==='checkbox'||ty==='radio')a.checked=b.hasAttribute('checked');
@@ -1483,11 +1485,8 @@ return(untitled?`<div class="row" style="justify-content:flex-end;margin-bottom:
 <div class="tiny faint" style="margin-top:10px">Requests never change the books by themselves — the owner records them in the Cashflow, so the books stay exact.</div></div>`}
 
 /* ================= team / clients / partners ================= */
-VIEWS.team=()=>{if(!can('team.view'))return deny();const staff=S.users.filter(u=>isStaff(u)&&!u.suspended).sort((a,b)=>(isOwner(b)?1:0)-(isOwner(a)?1:0)||(a.job==='founder'?-1:b.job==='founder'?1:0));const pend=S.leaves.filter(l=>l.status==='pending');const byDept={};staff.forEach(x=>{(byDept[x.dept]=byDept[x.dept]||[]).push(x)});
-return Object.entries(byDept).map(([d,xs])=>`<div class="sec-title"><h2>${esc(d)}</h2><span class="chip">${xs.length}</span></div><div class="grid g3">${xs.map(x=>{const open=S.tasks.filter(t=>tAs(t,x.id)&&t.status!=='done').length;return`<div class="card hover ucard" data-act="profile" data-arg="${x.id}"><div class="row l1">${av(x,48)}<div class="grow" style="min-width:0"><b class="un">${esc(x.name)}</b><div class="tiny faint">${esc(jobTitles(x)||x.title||'')}</div></div>${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="${x.perf?'Evaluation '+(+x.perf).toFixed(1)+' of 5 — tap to evaluate':'Not evaluated yet — tap to evaluate'}">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>
-<div class="row l2"><span class="pens"></span><span class="grow"></span>${statusChip(x)}</div>
-<div class="l3"><div><span class="tiny faint">Tasks</span><b>${open}</b></div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Leave left</span><b>${x.leave||0}d</b></div></div></div>`}).join('')}</div>`).join('')+
-`<div class="sec-title"><h2>Leave requests</h2><span class="chip warn">${pend.length} pending</span></div><div class="card tablewrap"><table><thead><tr><th>Who</th><th>Type</th><th>Days</th><th>From</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody>${S.leaves.slice().sort((a,b)=>b.ts-a.ts).map(l=>{const x=U(l.user);if(!x)return'';return`<tr><td><div class="row">${av(x,26)}${esc(x.name)}</div></td><td>${esc(l.type)}</td><td>${l.days}</td><td>${dstr(l.from)}</td><td class="tiny faint">${esc(l.note)}</td><td><span class="chip ${l.status==='approved'?'ok':l.status==='declined'?'bad':'warn'}">${l.status}</span></td><td>${l.status==='pending'&&can('team.leaves')?`<div class="row" style="gap:4px"><a class="btn sm ok" data-act="leaveDecide" data-arg="${l.id}|approved">Approve</a><a class="btn sm ghost" data-act="leaveDecide" data-arg="${l.id}|declined">Decline</a></div>`:''}</td></tr>`}).join('')}</tbody></table></div>`};
+VIEWS.team=()=>{if(!teamOK(me()))return deny();return teamList()+(can('team.view')?leavesTable():'')};
+const leavesTable=()=>{const pend=S.leaves.filter(l=>l.status==='pending');return`<div class="sec-title"><h2>Leave requests</h2><span class="chip warn">${pend.length} pending</span></div><div class="card tablewrap"><table><thead><tr><th>Who</th><th>Type</th><th>Days</th><th>From</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody>${S.leaves.slice().sort((a,b)=>b.ts-a.ts).map(l=>{const x=U(l.user);if(!x)return'';return`<tr><td><div class="row">${av(x,26)}${esc(x.name)}</div></td><td>${esc(l.type)}</td><td>${l.days}</td><td>${dstr(l.from)}</td><td class="tiny faint">${esc(l.note)}</td><td><span class="chip ${l.status==='approved'?'ok':l.status==='declined'?'bad':'warn'}">${l.status}</span></td><td>${l.status==='pending'&&can('team.leaves')?`<div class="row" style="gap:4px"><a class="btn sm ok" data-act="leaveDecide" data-arg="${l.id}|approved">Approve</a><a class="btn sm ghost" data-act="leaveDecide" data-arg="${l.id}|declined">Decline</a></div>`:''}</td></tr>`}).join('')}</tbody></table></div>`};
 VIEWS.clients=()=>{if(!can('clients.view'))return deny();const cs=S.users.filter(u=>u.role==='client');return`<div class="grid g3">${cs.map(c=>{const ps=S.projects.filter(p=>p.client===c.id);const q=ps.reduce((a,p)=>a+p.quote,0),pd=ps.reduce((a,p)=>a+p.paid,0);const [tier]=tierOf(pd);return`<div class="card"><div class="row">${av(c,44)}<div class="grow"><b style="font-weight:500">${esc(c.company)}</b><div class="tiny faint">${esc(c.name)} · ${esc(c.title)}</div></div><span class="chip gold">${tier}</span></div>
 <div class="grid g3" style="margin-top:14px;gap:8px;text-align:center;grid-template-columns:repeat(3,minmax(0,1fr))!important"><div><div class="tiny faint">Active</div><b>${ps.filter(p=>p.status==='active').length}</b></div><div><div class="tiny faint">Delivered</div><b>${ps.filter(p=>p.status==='done').length}</b></div><div><div class="tiny faint">Since</div><b>${new Date(c.joined).getFullYear()}</b></div></div>
 ${can('fin.receivables')?`<div style="margin-top:12px"><div class="row tiny"><span class="faint">Paid ${money(pd)}</span><span class="right faint">of ${money(q)}</span></div><div style="margin-top:6px">${bar(q?pd/q*100:0,'green')}</div></div>`:''}
@@ -2375,7 +2374,6 @@ const _projSpecs2=projSpecsHTML;projSpecsHTML=function(p){let h=_projSpecs2(p);i
 const isMock=u=>!!(u&&u.mock);
 const mockChip=u=>isMock(u)?' <span class="chip warn" style="font-size:10px;padding:0 7px">Mock-up</span>':'';
 const _vAdmin=VIEWS.admin;VIEWS.admin=()=>{let h=_vAdmin();S.users.filter(isMock).forEach(x=>{h=h.replace(`<div>${esc(x.name)}</div><div class="tiny faint">${esc(x.email)}</div>`,`<div>${esc(x.name)}${mockChip(x)}</div><div class="tiny faint">No login yet — add a real email to activate</div>`)});const n=S.users.filter(isMock).length;return(n?`<div class="card" style="margin-bottom:12px;border-color:var(--warn)"><b style="font-weight:500">${n} mock-up ${n>1?'people':'person'}</b><div class="tiny faint">Brought in from the Cashflow team list. They show in the team and can be put on projects, but can’t sign in until you open <b>Edit</b>, give them their real email, then set a password with the lock button.</div></div>`:'')+h};
-const _vTeam=VIEWS.team;VIEWS.team=()=>{let h=_vTeam();S.users.filter(isMock).forEach(x=>{h=h.split(`${esc(x.name)}</b>`).join(`${esc(x.name)}</b>${mockChip(x)}`)});return h.replace(/Invalid Date|NaN/g,'—')};
 const _vProfile3=VIEWS.profile;VIEWS.profile=()=>{let h=_vProfile3();const u=U(V.p)||me();if(isMock(u))h=h.replace(`<h1>${esc(u.name)}</h1>`,`<h1>${esc(u.name)}</h1><div class="tiny" style="color:var(--warn)">Mock-up profile — no login yet</div>`);return h.replace(/Invalid Date/g,'—')};
 const _fUserEdit2=FORM.userEdit;FORM.userEdit=(fd,id)=>{const x=U(id);const em=String(fd.get('email')||'').trim().toLowerCase();if(x&&isMock(x)&&em&&!em.startsWith('mockup.')){const done=()=>{if(x.email&&!String(x.email).startsWith('mockup.')){x.mock=false;histLog(x,'Activated with a real email');save();render();toast(`${first(x)} is a real account now — set their password with the lock button`,'ok')}};setTimeout(done,1500)}return _fUserEdit2(fd,id)};
 
@@ -2796,12 +2794,6 @@ const _vprof19=VIEWS.profile;VIEWS.profile=()=>{const v=me();const x=U(V.p);if(x
 /* Team: in-house together; freelancers only for management and producers */
 const teamOK=u=>{u=u||me();return!!u&&isStaff(u)&&can('team.view',u)};
 function personCard(x,extra){const ps=S.projects.filter(p=>onProject(p,x)&&p.status!=='done'&&p.status!=='cancelled');return`<div class="card hover" data-act="profile" data-arg="${x.id}"><div class="row">${av(x,44)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b>${typeof mockChip==='function'&&isMock(x)?mockChip(x):''}<div class="tiny faint">${esc(x.title||'')}</div></div>${extra||''}</div>${ps.length?`<div class="row wrap" style="gap:4px;margin-top:10px">${ps.slice(0,4).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')}${ps.length>4?`<span class="chip">+${ps.length-4}</span>`:''}</div>`:'<div class="tiny faint" style="margin-top:10px">Not on an active project</div>'}</div>`}
-const _vTeam19=VIEWS.team;VIEWS.team=()=>{const u=me();if(!teamOK(u))return deny();let h='';
- if(can('team.view')){const keep=S.users;try{S.users=keep.filter(x=>!isFree(x));h=_vTeam19()}finally{S.users=keep}}
- else{const ih=S.users.filter(x=>isStaff(x)&&inhouse(x)&&!x.suspended&&!x.removed);const by={};ih.forEach(x=>{(by[x.dept||'Studio']=by[x.dept||'Studio']||[]).push(x)});h=Object.entries(by).map(([d,xs])=>`<div class="sec-title"><h2>${esc(d)}</h2><span class="chip">${xs.length}</span></div><div class="grid g3">${xs.map(x=>personCard(x,statusChip(x))).join('')}</div>`).join('')}
- h=`<div class="sec-title" style="margin-top:0"><h2>In-house</h2><span class="tiny faint">Everyone in-house sees each other here and in Messages</span></div>`+h;
- if(seesFree(u)){const fr=S.users.filter(x=>isFree(x)&&!x.suspended&&!x.removed);h+=`<div class="sec-title"><h2>Freelancers</h2><span class="chip">${fr.length}</span><span class="tiny faint">Seen by management and producers only</span></div>${fr.length?`<div class="grid g3">${fr.map(x=>personCard(x,'<span class="chip warn">Freelance</span>')).join('')}</div>`:'<div class="card empty">No freelancers yet — untick “In-house” on someone’s profile to list them here</div>'}`}
- return h};
 /* Clients: the client-side people, seen by management and in-house producers */
 const _vCl19=VIEWS.clients;VIEWS.clients=()=>{const u=me();if(!(isOwner()||seesClients(u)))return deny();let h='';try{h=_vCl19()}catch(e){h=''}
  if(/class="card empty">You don/.test(h)||!h)h='';
@@ -3605,7 +3597,7 @@ const addPreset=job=>{ACT.newUser();const s=document.querySelector('#modal selec
 ACT.addMember=()=>addPreset('');ACT.addClient=()=>addPreset('client');ACT.addPartner=()=>addPreset('partner');
 const canPeople=()=>can('admin.users')||can('people.add');
 const dirBtn=(act,l)=>canPeople()?`<div class="row" style="margin-bottom:12px"><div class="grow"></div><a class="btn pri" data-act="${act}">${ic('plus',16)}${l}</a></div>`:'';
-['team','clients','partners'].forEach(v=>{const o=VIEWS[v];if(!o)return;VIEWS[v]=()=>{const h=o();return dirBtn(v==='team'?'addMember':v==='clients'?'addClient':'addPartner',v==='team'?'Add member':v==='clients'?'Add':'Add partner')+h}});
+['clients','partners'].forEach(v=>{const o=VIEWS[v];if(!o)return;VIEWS[v]=()=>{const h=o();return dirBtn(v==='team'?'addMember':v==='clients'?'addClient':'addPartner',v==='team'?'Add member':v==='clients'?'Add':'Add partner')+h}});
 /* a pencil on every person card opens their details and access in one place */
 ACT.personEdit=id=>{const x=U(id);if(!x)return;if(!can('admin.users')){go('profile',id);return}ACT.editUser(id);const f=document.querySelector('#modal form[data-form=userEdit]');if(f&&!(isOwner(x)&&!isOwner()))f.insertAdjacentHTML('beforeend',`<div class="full row wrap" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;gap:8px"><span class="tiny faint grow">Account</span><a class="btn sm ghost" data-act="resetPwd" data-arg="${id}">${ic('key',14)}Reset password</a><a class="btn sm ghost" data-act="toggleSuspend" data-arg="${id}">${x.suspended?'Reactivate':'Suspend'}</a><a class="btn sm ghost danger" data-act="delUser" data-arg="${id}">${ic('trash',14)}Remove</a></div>`)};
 function pencils(){if(!['team','clients','partners'].includes(V.v)||!can('admin.users'))return;document.querySelectorAll('#app [data-act=profile][data-arg]').forEach(c=>{if(c.querySelector('.pen'))return;const id=c.dataset.arg;if(id===meId||(isOwner(U(id))&&!isOwner()))return;
@@ -5211,17 +5203,6 @@ function quotePdf(p){const q=p.q||{};const B0=B();const items=qItems(p);const d=
  const w=window.open('','_blank');if(!w){toast('Allow pop-ups for the Hub to save the PDF','bad');return}w.document.open();w.document.write(html);w.document.close()}
 window.hubQuotePdf=quotePdf;
 
-/* ---------- round 4: filled text boxes stay bold and locked until tapped ---------- */
-const LKQ='#app input:not([type]),#app input[type=text],#app input[type=number],#app input[type=email],#app input[type=tel],#app input[type=url],#app textarea';
-const lkSkip=el=>el.readOnly||el.disabled||el.dataset.nolock||el.closest('.sbx,.nbox,[data-nolock],.scsearch,.composer,form[data-form=send],.cmt,.chatbar')||/search|find|filter|msg|message|chat|password|pass|code|otp/i.test((el.id||'')+' '+(el.name||'')+' '+(el.placeholder||''))||!el.hasAttribute('data-change');
-function lkApply(){try{document.querySelectorAll(LKQ).forEach(el=>{if(el===document.activeElement||lkSkip(el))return;if(String(el.value||'').trim()){if(!el.classList.contains('lk')){el.classList.add('lk');el.dataset.lkw='1';el.readOnly=true}}else if(el.classList.contains('lk')){el.classList.remove('lk');if(el.dataset.lkw){el.readOnly=false;delete el.dataset.lkw}}})}catch(e){}}
-function lkOpen(el){if(!el||!el.classList||!el.classList.contains('lk'))return;el.classList.remove('lk');if(el.dataset.lkw){el.readOnly=false;delete el.dataset.lkw}try{el.focus();if(el.setSelectionRange&&el.type!=='number'){const n=el.value.length;el.setSelectionRange(n,n)}}catch(e){}}
-document.addEventListener('pointerdown',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('lk'))lkOpen(el)},true);
-document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('lk'))lkOpen(el)});
-document.addEventListener('focusout',e=>{const el=e.target;if(!el||!el.matches||!el.matches(LKQ))return;setTimeout(()=>{if(document.activeElement!==el&&!lkSkip(el)&&String(el.value||'').trim()){el.classList.add('lk');el.dataset.lkw='1';el.readOnly=true}},220)});
-const _rdLk=render;render=function(){_rdLk();setTimeout(lkApply,60)};
-try{new MutationObserver(()=>{clearTimeout(window.__lkT);window.__lkT=setTimeout(lkApply,120)}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true})}catch(e){}
-
 /* ---------- round 5: project overview polish ---------- */
 const mix=(a,b,t)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B2=h(b);return'#'+A.map((v,i)=>Math.round(v+(B2[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const progCol=pc=>pc<=50?mix('#F0B93A','#C9D24A',pc/50):mix('#C9D24A','#22A06B',(pc-50)/50);
@@ -5900,23 +5881,96 @@ window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(l
  if(BRAND.login){const l=lgOf();const hx=l.sideC.replace('#','');const rgb=[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)||0).join(',');css+=`html[data-pg="login"] .login-side{background:rgba(${rgb},${l.sideA/100})!important}`;if(l.btn)css+=`html[data-pg="login"] .login-card .btn.pri[type]{background:${q(l.btn)}!important}`}
  let st=document.getElementById('sd-pgbg');if(!st){st=document.createElement('style');st.id='sd-pgbg';document.head.appendChild(st)}if(st.textContent!==css)st.textContent=css};
 window.addEventListener('hashchange',()=>window.applyPageBg());
+/* ===== Team: one condensed list (search, select, sort & filter in one button); a click reveals the rest ===== */
+const TM={sort:'default',dir:1,dept:[],ct:[],job:[],open:new Set(),panel:false};
+const CONTRACTS=[['full','Full time'],['part','Part time'],['remote','Remotely'],['free','Freelance']];
+const ctOf=x=>x.contract||(isFree(x)?'free':'full');
+const ctLabel=x=>(CONTRACTS.find(c=>c[0]===ctOf(x))||CONTRACTS[0])[1];
+const idNo=x=>x.empNo||String(S.users.filter(u=>isStaff(u)).indexOf(x)+1).padStart(2,'0');
+const tmOpenTasks=x=>S.tasks.filter(t=>tAs(t,x.id)&&t.status!=='done').length;
+const tmProjects=x=>S.projects.filter(p=>onProject(p,x)&&p.status!=='done'&&p.status!=='cancelled');
+const tmSvg=(d,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TMI={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>'};
+function tmPeople(){const u=me();const full=can('team.view');return S.users.filter(x=>isStaff(x)&&!x.suspended&&!x.removed&&(full?(!isFree(x)||seesFree(u)):inhouse(x)))}
+function tmSorted(list){const k=TM.sort,d=TM.dir;const val={name:x=>x.name.toLowerCase(),job:x=>jobTitles(x).toLowerCase(),dept:x=>String(x.dept||'').toLowerCase(),tasks:x=>tmOpenTasks(x),start:x=>String(x.joined||''),contract:x=>CONTRACTS.findIndex(c=>c[0]===ctOf(x)),id:x=>idNo(x)}[k];
+ if(!val)return list.slice().sort((a,b)=>(isOwner(b)?1:0)-(isOwner(a)?1:0)||(a.job==='founder'?-1:b.job==='founder'?1:0)||a.name.localeCompare(b.name));
+ return list.slice().sort((a,b)=>{const x=val(a),y=val(b);return(x<y?-1:x>y?1:0)*d||a.name.localeCompare(b.name)})}
+function tmFiltered(list){return list.filter(x=>(!TM.dept.length||TM.dept.includes(x.dept||'Unassigned'))&&(!TM.ct.length||TM.ct.includes(ctOf(x)))&&(!TM.job.length||TM.job.includes(jobTitles(x))))}
+function tmField(x,f,lab,type,ed,extra){const v=f==='year'?String(x.joined||'').slice(0,4):f==='title'?(x.title||''):(x[f]||'');
+ const inp=!ed?`<span>${esc(v)||'—'}</span>`:f==='dept'?`<select data-change="tmField" data-arg="${x.id}|dept">${DEPTS.map(d=>`<option ${d===(x.dept||'Unassigned')?'selected':''}>${esc(d)}</option>`).join('')}</select>`:`<input type="${type||'text'}" value="${esc(v)}" data-change="tmField" data-arg="${x.id}|${f}" ${extra||''}>`;
+ return`<div class="tmf"><span class="tiny faint">${lab}</span>${inp}</div>`}
+function tmRow(x,full){const ed=full&&canEditUser(x),open=TM.open.has(x.id),pr=tmProjects(x),tk=tmOpenTasks(x);
+ const mgr=can('admin.users')&&x.id!==meId&&!(isOwner(x)&&!isOwner());const uv=typeof canUV==='function'&&canUV()&&x.id!==meId&&!x.suspended&&!(isOwner(x)&&!isOwner());
+ const acts=`${mgr?`<a class="iconbtn sm" data-act="personEdit" data-arg="${x.id}" title="Edit details" aria-label="Edit details">${ic('edit',14)}</a><a class="iconbtn sm" data-act="access" data-arg="${x.id}" title="Access" aria-label="Access">${ic('key',14)}</a>`:''}${uv?`<a class="iconbtn sm" data-act="userView" data-arg="${x.id}" title="View as this person" aria-label="View as this person">${tmSvg(TMI.eye,14)}</a>`:''}`;
+ const det=full?`<div class="tmgrid">${tmField(x,'empNo','ID no.','text',ed).replace(/value="[^"]*"/,`value="${esc(idNo(x))}"`)}${tmField(x,'name','Name','text',ed)}${tmField(x,'title','Job title','text',ed).replace(/value="[^"]*"/,`value="${esc(x.title||jobTitles(x))}"`)}${tmField(x,'dept','Department','',ed)}<div class="tmf"><span class="tiny faint">Email</span><span>${esc(x.email||'—')}</span></div>${tmField(x,'phone','Phone','tel',ed)}${tmField(x,'birthday','Birthday','date',ed)}${tmField(x,'year','Starting year','number',ed,'min="1990" max="2100"')}${tmField(x,'address','Address','text',ed)}<div class="tmf tm-mo"><span class="tiny faint">Contract</span>${tmCt(x,ed)}</div></div>
+ <div class="tmres"><div><span class="tiny faint">Leave left</span><b>${x.leave||0}d</b></div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Tasks</span><b>${tk}</b></div>${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="Evaluate">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>`:'';
+ const prj=`<div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">Projects</span>${pr.length?pr.map(p=>`<span class="chip">${esc(p.name)}</span>`).join(''):'<span class="tiny faint">Not on an active project</span>'}</div>`;
+ return`<div class="tmi${open?' open':''}"><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}"><span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,28)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span><span class="tmchev">${tmSvg(open?TMI.up:TMI.down,16)}</span></div><div class="tmd">${det}${prj}<div style="margin-top:8px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a></div></div></div>`}
+function tmCt(x,ed){return ed?`<a class="btn sm" data-act="tmContract" data-arg="${x.id}" title="Click to change">${ctLabel(x)}</a>`:`<span class="chip">${ctLabel(x)}</span>`}
+function teamList(){const u=me();const full=can('team.view');const all=tmPeople();const rows=tmSorted(tmFiltered(all));
+ const cnt=(f)=>{const m={};all.forEach(x=>{const k=f(x);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0]))};
+ const depts=cnt(x=>x.dept||'Unassigned'),jobs=cnt(x=>jobTitles(x)),cts=cnt(x=>ctOf(x));
+ const nf=TM.dept.length+TM.ct.length+TM.job.length;
+ const chip=(g,v,l,n)=>`<a class="chip ${TM[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="tmFlt" data-arg="${g}|${esc(v)}">${esc(l)}<span style="opacity:.6;margin-left:4px">${n}</span></a>`;
+ /* smart options only: a group appears only when it can actually change the list */
+ const grp=(t,g,list,lab)=>list.length>1?`<div class="tmpr"><span class="tiny faint">${t}</span>${list.map(([v,n])=>chip(g,v,lab?lab(v):v,n)).join('')}</div>`:'';
+ const SORTS=[['default','Default'],['name','Name'],...(depts.length>1?[['dept','Department']]:[]),...(jobs.length>1?[['job','Job title']]:[]),...(all.some(x=>tmOpenTasks(x))?[['tasks','Busiest']]:[]),...(new Set(all.map(x=>x.joined)).size>1?[['start','Newest']]:[])];
+ if(!SORTS.some(x=>x[0]===TM.sort))TM.sort='default';
+ const ctl=CONTRACTS.reduce((m,c)=>(m[c[0]]=c[1],m),{});
+ const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr"><span class="tiny faint">Sort</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}${TM.sort!=='default'?`<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a>`:''}</div>${grp('Department','dept',depts)}${grp('Contract','ct',cts,v=>ctl[v])}${grp('Job title','job',jobs)}${nf||TM.sort!=='default'?`<div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear</a></div>`:''}</div>`:'';
+ const head=full?`<div class="tmr tmh"><span>ID</span><span></span><span>Name</span><span class="tmjob">Job title</span><span class="tmdept">Department</span><span class="tmmail">Email</span><span class="tmtk">Tasks</span><span class="tmph">Phone</span><span class="tmct">Contract</span><span class="tmact"></span><span class="tmchev"></span></div>`:'';
+ const sf=`<div class="tmpos"><a class="iconbtn tmsf${TM.panel||nf||TM.sort!=='default'?' on':''}" data-act="tmPanel" title="Sort and filter" aria-label="Sort and filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${panel}</div>`;
+ return`<div class="row tmtop"><div class="grow"></div>${sf}${canPeople()?`<a class="btn pri" data-act="addMember">${ic('plus',16)}Add member</a>`:''}</div>
+ <div class="card tmwrap"><div class="tmlist">${head}${rows.map(x=>tmRow(x,full)).join('')||'<div class="empty">No one matches</div>'}</div></div>`}
+Object.assign(ACT,{
+ tmProfile:id=>go('profile',id),
+ tmOpen:id=>{TM.open.has(id)?TM.open.delete(id):TM.open.add(id);render()},
+ tmPanel:()=>{TM.panel=!TM.panel;render()},
+ tmSort:k=>{if(TM.sort===k)TM.dir=-TM.dir;else{TM.sort=k;TM.dir=k==='tasks'?-1:1}render()},
+ tmDir:()=>{TM.dir=-TM.dir;render()},
+ tmFlt:a=>{const[g,...r]=String(a).split('|');const v=r.join('|');const l=TM[g];const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);render()},
+ tmClear:()=>{TM.dept=[];TM.ct=[];TM.job=[];TM.sort='default';TM.dir=1;render()},
+ tmContract:id=>{const x=U(id);if(!x||!canEditUser(x))return;const i=CONTRACTS.findIndex(c=>c[0]===ctOf(x));x.contract=CONTRACTS[(i+1)%CONTRACTS.length][0];save();render()}
+});
+Object.assign(CHG,{
+ tmField:(a,el)=>{const[id,f]=String(a).split('|');const x=U(id);if(!x||!canEditUser(x))return;const v=String(el.value||'').trim();
+  if(f==='year'){if(/^\d{4}$/.test(v))x.joined=v+String(x.joined||'-01-01').slice(4)}
+  else if(f==='title'){x.titleCustom=!!v;x.title=v||jobTitles(x)}
+  else if(f==='name'){if(!v)return;x.name=v}
+  else if(['dept','phone','address','birthday','empNo'].includes(f))x[f]=v;
+  else return;
+  save();render();toast('Saved','ok')}
+});
+document.addEventListener('click',e=>{if(TM.panel&&!(e.target.closest&&e.target.closest('.tmpos'))){TM.panel=false;if(V.v==='team')render()}});
+
 {const _rdPg=render;render=function(){_rdPg.apply(this,arguments);try{window.applyPageBg()}catch(e){}}}
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
-/* ===== long forms: filled text boxes show as plain text (findable) and unlock when clicked ===== */
+/* ===== in-place text: a filled text box on a page is plain text; a small pencil beside it makes it editable, and it turns back to text when you leave it.
+   Empty boxes (creating something new) are editable straight away. Pop-up forms keep the old tap-to-edit behaviour. ===== */
 (function(){
- const st=document.createElement('style');st.textContent='.lkv{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:38px;white-space:pre-wrap;word-break:break-word;cursor:text;color:var(--text);line-height:1.45}.lkv:hover{border-color:var(--gold)}.lkv.ph{color:var(--faint)}.lk-h{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}';document.head.appendChild(st);
+ const st=document.createElement('style');st.textContent='.lkv{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:38px;white-space:pre-wrap;word-break:break-word;cursor:text;color:var(--text);line-height:1.45}.lkv:hover{border-color:var(--gold)}.lkv.ph{color:var(--faint)}.lk-h{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}'+
+ '#app .lkv.lkpen{position:relative;background:transparent;border-color:transparent;border-radius:6px;padding:6px 34px 6px 0;min-height:30px;cursor:inherit}#app .lkv.lkpen:hover{border-color:transparent}'+
+ '.lkp{position:absolute;right:0;top:50%;transform:translateY(-50%);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--faint);opacity:.55;cursor:pointer;transition:opacity .15s,color .15s,background .15s}.lkp:hover,.lkp:focus{opacity:1;color:var(--gold2);background:color-mix(in srgb,var(--gold) 14%,transparent);outline:none}.lkv.lkpen:hover .lkp{opacity:1}';document.head.appendChild(st);
  const SEL='textarea,input[type=text],input:not([type]),input[type=email],input[type=tel],input[type=url]';
+ const SEL_APP=SEL+',input[type=date],input[type=number]';
+ const PEN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
  const skip=el=>el.dataset.nolock!==undefined||el.disabled||el.readOnly||el.hasAttribute('list')||el.id==='scSearch'||/search|find|@/i.test(el.placeholder||'')||/_in$/.test(el.name||'')||el.closest('[data-nolock],.combo,.scsearch,.psearch,.bellwrap,.login,.login-side,.modal-bg .combo')||(el.parentElement&&el.parentElement.querySelector('input[type=color]'))||el.closest('form[data-form="send"],form[data-form="dm"],form[data-form="unlock"],form[data-form="login"],form[data-form="group"]');
  const long=el=>{const c=el.closest('form,.formgrid,.card');if(!c)return false;return c.querySelectorAll(SEL).length>=3};
+ const inApp=el=>!!el.closest('#app')&&!el.closest('#modal');
+ const wants=el=>inApp(el)?(el.hasAttribute('data-change')||!!el.closest('form')||long(el)):long(el);
  const view=el=>{let v=el.nextElementSibling;return v&&v.classList&&v.classList.contains('lkv')?v:null};
- const paint=(el,v)=>{const t=el.value;v.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
- const lock=el=>{if(!el.value.trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
+ const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;tx.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
+ const lock=el=>{if(!String(el.value).trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=-1;if(inApp(el)){v.classList.add('lkpen');v.innerHTML='<span class="lkt"></span><a class="lkp" role="button" tabindex="0" title="Edit" aria-label="Edit">'+PEN+'</a>'}else v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
  const unlock=(el,focus)=>{const v=view(el);if(v)v.style.display='none';el.classList.remove('lk-h');if(focus){el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}};
- const decorate=()=>{document.querySelectorAll('#app '+SEL.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk)return;if(skip(el)||!long(el))return;el.dataset.lk='1';lock(el)})};
- document.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest('.lkv');if(!v)return;const el=v.previousElementSibling;if(el&&el.dataset.lk)unlock(el,true)},true);
- document.addEventListener('keydown',e=>{const v=e.target.classList&&e.target.classList.contains('lkv')?e.target:null;if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=v.previousElementSibling;if(el)unlock(el,true)}},true);
+ const decorate=()=>{document.querySelectorAll('.lkv').forEach(v=>{const i=v.previousElementSibling;if(!(i&&i.dataset&&i.dataset.lk))v.remove()});document.querySelectorAll('#app '+SEL_APP.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk){const v=view(el);if(v&&v.style.display!=='none'&&el.classList.contains('lk-h'))paint(el,v);return}if(skip(el)||!wants(el))return;el.dataset.lk='1';lock(el)})};
+ document.addEventListener('click',e=>{const t=e.target;const v=t.closest&&t.closest('.lkv');if(!v)return;const el=v.previousElementSibling;if(!(el&&el.dataset.lk))return;
+  if(v.classList.contains('lkpen')){if(t.closest('.lkp')){e.stopPropagation();e.preventDefault();unlock(el,true)}return}
+  unlock(el,true)},true);
+ document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('lkp')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=t.closest('.lkv').previousElementSibling;if(el)unlock(el,true);return}
+  const v=t.classList&&t.classList.contains('lkv')&&!t.classList.contains('lkpen')?t:null;if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=v.previousElementSibling;if(el)unlock(el,true);return}
+  if(e.key==='Enter'&&t&&t.dataset&&t.dataset.lk&&t.tagName==='INPUT'&&inApp(t)){t.blur()}},true);
  document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.lk&&el.classList.contains('lk-h'))unlock(el,false)});
  document.addEventListener('focusout',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.lk==='1')setTimeout(()=>{if(document.activeElement!==el&&document.contains(el))lock(el)},120)},true);
  let q=0;const run=()=>{q=0;try{decorate()}catch(e){}};
@@ -6611,21 +6665,6 @@ const _tbTC=TABS.breakdown;TABS.breakdown=p=>{const h=_tbTC(p);if(!canEditFlow(p
  return `<div class="tcbar"><label class="cbx"><input type="checkbox" data-change="tcOn" data-arg="${p.id}" ${p.tcf?'checked':''}> Timecode with frames (hh:mm:ss:ff) <span class="faint tiny">— 25 fps; typing hhmmss, mmss or ss still works</span></label></div>`+h};
 /* the frames switch is applied to every time shown on a project page */
 const _renderTC=render;render=function(){window.TC_F=!!(V.v==='project'&&P(V.p)&&P(V.p).tcf);_renderTC()};
-/* click-to-edit: every text box is locked until it is clicked or tabbed into; locked again when you leave it */
-const LK_TYPES=['text','email','tel','url','number'];
-function lkApply(el){if(!el||el.dataset.lk!=null)return;if(el.closest('#modal'))return;const tag=el.tagName;if(tag==='INPUT'&&!LK_TYPES.includes((el.type||'text').toLowerCase()))return;
- if(tag!=='INPUT'&&tag!=='TEXTAREA')return;if(el.closest('[data-form=login],[data-form=unlock],[data-form=pwd],[data-form=send],[data-form=dm],.composer,[data-nolock]')||el.hasAttribute('data-nolock'))return;
- if(el.closest('form[data-form]')&&el.closest('form[data-form]').dataset.form==='login')return;
- el.dataset.lk='1';el.setAttribute('readonly','');el.classList.add('lk');if(!el.title)el.title='Click to edit'}
-const _lkStyle=document.createElement('style');_lkStyle.textContent='.lk[readonly]{cursor:pointer;opacity:.92}.lk[readonly]:hover{border-color:var(--gold2,#f0c46a)}.scflags{display:inline-flex;gap:12px;align-items:center;flex-wrap:nowrap;white-space:nowrap}.tcbar{margin:0 0 10px}';document.head.appendChild(_lkStyle);
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'){t.removeAttribute('readonly');t.classList.remove('lk')}});
-document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'){t.setAttribute('readonly','');t.classList.add('lk')}},true);
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'&&t.hasAttribute('readonly')){t.removeAttribute('readonly');t.classList.remove('lk')}},true);
-const _lkObs=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input,textarea'))lkApply(n);n.querySelectorAll&&n.querySelectorAll('input,textarea').forEach(lkApply)}))});
-_lkObs.observe(document.body,{childList:true,subtree:true});
-document.querySelectorAll('input,textarea').forEach(lkApply);
-
-
 /* client edit details: offers and new services as on/off badges */
 const _ueOff=ACT.editUser;ACT.editUser=id=>{_ueOff(id);try{const x=U(id);if(!x||x.role!=='client'||!canClients())return;const f=document.querySelector('#modal form[data-form=userEdit]');if(!f||f.querySelector('.cliOffers'))return;
  const offers=x.offers||[];
@@ -8384,6 +8423,35 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   ensure();
 })();
 </script>
+<style id="sd-team">
+/* Team list */
+.tmbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tmtop{margin-bottom:12px;gap:8px;align-items:center}.tmpos{position:relative}.tmsf.on{border-color:var(--gold);color:var(--gold2)}.tmdot{position:absolute;top:-5px;right:-5px;background:var(--gold);color:#000;border-radius:99px;font:700 10px/14px var(--body);min-width:15px;text-align:center;font-style:normal}
+.tmmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;width:min(560px,92vw);box-shadow:0 18px 44px -14px rgba(0,0,0,.8)}
+.tmpanel{padding:10px 14px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0}.tmpr>.tiny{width:84px}
+.tmbulk select{width:auto}.tmbulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 14px}
+.tmwrap{padding:0;overflow-x:auto}.tmlist{min-width:900px}
+.tmr{display:grid;grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) minmax(130px,1.2fr) 40px 96px 92px 84px 16px;gap:8px;align-items:center;padding:4px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:12.5px;line-height:1.25}
+.tmr.tmlim{grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) 84px 16px}
+.tmr .avatar,.tmr .av{width:28px!important;height:28px!important;font-size:11px!important}
+.tmr.tmh{cursor:default;border-top:0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:6px;padding-bottom:2px}
+.tmi:first-of-type .tmr{border-top:0}.tmi.open>.tmr{background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.tmr>span,.tmn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmn b{font-weight:600}.tmsub{display:none}
+.tmtk{text-align:center}.tmact{display:flex;gap:3px;justify-content:flex-end}.tmact .iconbtn{width:24px;height:24px;min-width:0;padding:0}.tmchev{color:var(--faint);display:flex}
+html body .tmr .btn.sm{padding:2px 8px!important;font-size:11.5px!important;min-height:0!important;height:24px!important;line-height:1.5}
+.tmd{display:none;padding:2px 10px 8px 42px;border-top:1px dashed var(--line)}.tmi.open>.tmd{display:block}
+.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 8px;margin-top:4px}
+.tmf{display:flex;flex-direction:column;gap:0;min-width:0}.tmf>.tiny{font-size:10px}html body .tmf input,html body .tmf select{width:100%;padding:0 7px!important;font-size:12.5px!important;min-height:0!important;height:26px!important;box-sizing:border-box}.tmf>span:not(.tiny){padding:3px 0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.tmd .lkv.lkpen{padding:3px 28px 3px 0;min-height:24px;font-size:12.5px}
+.tmres{display:flex;gap:16px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:12.5px}.tmres>div{display:flex;flex-direction:column;line-height:1.2}.tmres b{font-weight:600}
+.tmd .row.wrap{margin-top:4px!important}.tmd .chip{font-size:11px;padding:0 8px}
+.tm-mo{display:none}
+.tmpanel{padding:6px 10px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 0}.tmpr>.tiny{width:70px;font-size:10.5px}.tmpr .chip{font-size:11px;padding:0 8px}
+@media(max-width:760px){
+ .tmlist{min-width:0}.tmr,.tmr.tmlim{grid-template-columns:3ch 28px minmax(0,1fr) auto;gap:8px;padding:5px 8px}
+ .tmjob,.tmdept,.tmmail,.tmtk,.tmph,.tmct,.tmchev,.tmbtxt{display:none}.tmsub{display:block;font-size:11px}.tmr.tmh{display:none}
+ .tmd{padding:2px 10px 8px}.tm-mo{display:flex}.tmgrid{grid-template-columns:1fr 1fr}.tmpr>.tiny{width:100%}}
+</style>
 <style id="sd-phonebar">
 /* SCENEDROME Hub · phone bottom bar: Home · Projects · Chat · ••• · Profile */
 #sd-bnav,#sd-sheet{display:none}
