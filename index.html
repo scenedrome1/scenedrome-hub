@@ -1155,6 +1155,7 @@ function morphInto(root,html){
  if(!SHELL_UP){root.innerHTML=html;SHELL_UP=true;return}
  const t=document.createElement('template');t.innerHTML=html;morphKids(root,t.content)}
 function render(){const root=document.getElementById('app');if(LIVE&&!booted&&meId){SHELL_UP=false;root.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center"><div class="col" style="align-items:center"><img src="${esc(B().logo)}" alt="" style="max-width:260px"><div class="eyebrow">Loading your ${esc(B().hubName)}…</div></div></div>`;return}const u=me();if(!u||(LIVE&&!booted)){SHELL_UP=false;root.innerHTML=loginHTML();return}morphInto(root,shellHTML());const sc=document.querySelector('.chat-scroll');if(sc)sc.scrollTop=sc.scrollHeight;renderPending()}
+{const _r0=render;render=function(){_r0.apply(this,arguments);try{window.sdColoursEnsure&&window.sdColoursEnsure()}catch(e){}}}
 function go(v,p,tab,ch){V.v=v;V.p=p||null;V.tab=tab||'overview';V.ch=ch||null;pending=[];render();window.scrollTo({top:0,behavior:'smooth'})}
 function loginHTML(){const chips=S.users.map(u=>`<a class="demo-chip" data-act="demoLogin" data-arg="${u.id}">${av(u,22)}${esc(first(u))}<span class="faint">· ${esc(u.company||jobOf(u).t)}</span></a>`).join('');
 const hl=String(B().headline||'').split('\n');const hlH=hl.map((l,i)=>i===hl.length-1&&hl.length>1?`<em>${esc(l)}</em>`:esc(l)).join('<br>');
@@ -8319,6 +8320,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(function(){q=false;ensure();});}})
     .observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener('hashchange',function(){openKey=null;setTimeout(ensure,50);});
+  window.sdColoursEnsure=ensure;
   try{HB.apply();}catch(e){}
   ensure();
 })();
