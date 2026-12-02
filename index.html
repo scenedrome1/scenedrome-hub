@@ -1121,18 +1121,20 @@ function morphAttrs(a,b){
  for(const at of Array.from(b.attributes))if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
 function morphKids(a,b){
  const bk=Array.from(b.childNodes);let cur=0;
+ const isLv=n=>!!(n&&n.nodeType===1&&n.classList&&n.classList.contains('lkv'));
  for(const nb of bk){
+  while(isLv(a.childNodes[cur]))cur++;
   const na=a.childNodes[cur];
   if(nb.nodeType===1){
    let hit=null,n=na;
    for(let w=0;n&&w<16;w++,n=n.nextSibling){if(n.nodeType===1&&n.tagName===nb.tagName&&n.id===nb.id&&n.getAttribute('class')===nb.getAttribute('class')){hit=n;break}}
    if(!hit&&na&&na.nodeType===1&&na.tagName===nb.tagName&&na.id===nb.id)hit=na;
-   if(hit){while(a.childNodes[cur]!==hit)a.removeChild(a.childNodes[cur]);morphNode(a,hit,nb)}
+   if(hit){while(a.childNodes[cur]!==hit){const r=a.childNodes[cur];if(isLv(r)){cur++;continue}a.removeChild(r)}morphNode(a,hit,nb)}
    else a.insertBefore(document.importNode(nb,true),na||null)}
   else if(na&&na.nodeType===nb.nodeType)morphNode(a,na,nb);
   else a.insertBefore(document.importNode(nb,true),na||null);
   cur++}
- while(a.childNodes.length>cur)a.removeChild(a.lastChild)}
+ for(let i=a.childNodes.length-1;i>=cur;i--){const r=a.childNodes[i];if(!isLv(r))a.removeChild(r)}}
 function morphNode(p,a,b){
  if(a.nodeType!==b.nodeType||(a.nodeType===1&&a.tagName!==b.tagName)){p.replaceChild(document.importNode(b,true),a);return}
  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
@@ -1141,9 +1143,9 @@ function morphNode(p,a,b){
  const t=a.tagName;
  if(t==='IFRAME'||t==='CANVAS'){if(a.cloneNode(false).outerHTML!==b.cloneNode(false).outerHTML)swap();return}
  if(t==='VIDEO'||t==='AUDIO'){if(a.cloneNode(true).outerHTML!==b.cloneNode(true).outerHTML)swap();return}
- const lk=(t==='INPUT'||t==='TEXTAREA')&&a.dataset.lk==='1',ro=lk&&a.hasAttribute('readonly'),cl=lk&&a.classList.contains('lk'),ti=lk?a.getAttribute('title'):null;
+ const lk=(t==='INPUT'||t==='TEXTAREA')&&a.dataset.lk==='1',ro=lk&&a.hasAttribute('readonly'),cl=lk&&a.classList.contains('lk'),ch=lk&&a.classList.contains('lk-h'),ti=lk?a.getAttribute('title'):null;
  morphAttrs(a,b);
- if(lk){a.dataset.lk='1';if(ro)a.setAttribute('readonly','');if(cl)a.classList.add('lk');if(ti!==null&&!a.hasAttribute('title'))a.setAttribute('title',ti)}
+ if(lk){a.dataset.lk='1';if(ro)a.setAttribute('readonly','');if(cl)a.classList.add('lk');if(ch)a.classList.add('lk-h');if(ti!==null&&!a.hasAttribute('title'))a.setAttribute('title',ti)}
  const foc=a===document.activeElement;
  if(t==='INPUT'){const ty=(a.type||'').toLowerCase();
   if(ty==='checkbox'||ty==='radio')a.checked=b.hasAttribute('checked');
@@ -3594,7 +3596,7 @@ const addPreset=job=>{ACT.newUser();const s=document.querySelector('#modal selec
 ACT.addMember=()=>addPreset('');ACT.addClient=()=>addPreset('client');ACT.addPartner=()=>addPreset('partner');
 const canPeople=()=>can('admin.users')||can('people.add');
 const dirBtn=(act,l)=>canPeople()?`<div class="row" style="margin-bottom:12px"><div class="grow"></div><a class="btn pri" data-act="${act}">${ic('plus',16)}${l}</a></div>`:'';
-['team','clients','partners'].forEach(v=>{const o=VIEWS[v];if(!o)return;VIEWS[v]=()=>{const h=o();return dirBtn(v==='team'?'addMember':v==='clients'?'addClient':'addPartner',v==='team'?'Add member':v==='clients'?'Add':'Add partner')+h}});
+['clients','partners'].forEach(v=>{const o=VIEWS[v];if(!o)return;VIEWS[v]=()=>{const h=o();return dirBtn(v==='team'?'addMember':v==='clients'?'addClient':'addPartner',v==='team'?'Add member':v==='clients'?'Add':'Add partner')+h}});
 /* a pencil on every person card opens their details and access in one place */
 ACT.personEdit=id=>{const x=U(id);if(!x)return;if(!can('admin.users')){go('profile',id);return}ACT.editUser(id);const f=document.querySelector('#modal form[data-form=userEdit]');if(f&&!(isOwner(x)&&!isOwner()))f.insertAdjacentHTML('beforeend',`<div class="full row wrap" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;gap:8px"><span class="tiny faint grow">Account</span><a class="btn sm ghost" data-act="resetPwd" data-arg="${id}">${ic('key',14)}Reset password</a><a class="btn sm ghost" data-act="toggleSuspend" data-arg="${id}">${x.suspended?'Reactivate':'Suspend'}</a><a class="btn sm ghost danger" data-act="delUser" data-arg="${id}">${ic('trash',14)}Remove</a></div>`)};
 function pencils(){if(!['team','clients','partners'].includes(V.v)||!can('admin.users'))return;document.querySelectorAll('#app [data-act=profile][data-arg]').forEach(c=>{if(c.querySelector('.pen'))return;const id=c.dataset.arg;if(id===meId||(isOwner(U(id))&&!isOwner()))return;
@@ -5200,17 +5202,6 @@ function quotePdf(p){const q=p.q||{};const B0=B();const items=qItems(p);const d=
  const w=window.open('','_blank');if(!w){toast('Allow pop-ups for the Hub to save the PDF','bad');return}w.document.open();w.document.write(html);w.document.close()}
 window.hubQuotePdf=quotePdf;
 
-/* ---------- round 4: filled text boxes stay bold and locked until tapped ---------- */
-const LKQ='#app input:not([type]),#app input[type=text],#app input[type=number],#app input[type=email],#app input[type=tel],#app input[type=url],#app textarea';
-const lkSkip=el=>el.readOnly||el.disabled||el.dataset.nolock||el.closest('.sbx,.nbox,[data-nolock],.scsearch,.composer,form[data-form=send],.cmt,.chatbar')||/search|find|filter|msg|message|chat|password|pass|code|otp/i.test((el.id||'')+' '+(el.name||'')+' '+(el.placeholder||''))||!el.hasAttribute('data-change');
-function lkApply(){try{document.querySelectorAll(LKQ).forEach(el=>{if(el===document.activeElement||lkSkip(el))return;if(String(el.value||'').trim()){if(!el.classList.contains('lk')){el.classList.add('lk');el.dataset.lkw='1';el.readOnly=true}}else if(el.classList.contains('lk')){el.classList.remove('lk');if(el.dataset.lkw){el.readOnly=false;delete el.dataset.lkw}}})}catch(e){}}
-function lkOpen(el){if(!el||!el.classList||!el.classList.contains('lk'))return;el.classList.remove('lk');if(el.dataset.lkw){el.readOnly=false;delete el.dataset.lkw}try{el.focus();if(el.setSelectionRange&&el.type!=='number'){const n=el.value.length;el.setSelectionRange(n,n)}}catch(e){}}
-document.addEventListener('pointerdown',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('lk'))lkOpen(el)},true);
-document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('lk'))lkOpen(el)});
-document.addEventListener('focusout',e=>{const el=e.target;if(!el||!el.matches||!el.matches(LKQ))return;setTimeout(()=>{if(document.activeElement!==el&&!lkSkip(el)&&String(el.value||'').trim()){el.classList.add('lk');el.dataset.lkw='1';el.readOnly=true}},220)});
-const _rdLk=render;render=function(){_rdLk();setTimeout(lkApply,60)};
-try{new MutationObserver(()=>{clearTimeout(window.__lkT);window.__lkT=setTimeout(lkApply,120)}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true})}catch(e){}
-
 /* ---------- round 5: project overview polish ---------- */
 const mix=(a,b,t)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B2=h(b);return'#'+A.map((v,i)=>Math.round(v+(B2[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const progCol=pc=>pc<=50?mix('#F0B93A','#C9D24A',pc/50):mix('#C9D24A','#22A06B',(pc-50)/50);
@@ -5845,7 +5836,7 @@ ACT.pgBg=a=>{const[k,v]=String(a).split('|');if(!(isOwner()||can('settings.manag
 window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(location.hash||'').slice(2).split('/')[0]||''}catch(e){}if(!me())v='login';if(!v)v='home';H.setAttribute('data-pg',v);H.setAttribute('data-pgbg',(BRAND.pageBg||{})[v]||'image');if(!document.getElementById('sd-pgbg')){const st=document.createElement('style');st.id='sd-pgbg';st.textContent='html[data-pgbg="plain"] body{background-image:none!important}html[data-pgbg="gradient"] body{background-image:linear-gradient(180deg,var(--bg),var(--panel))!important}';document.head.appendChild(st)}};
 window.addEventListener('hashchange',()=>window.applyPageBg());
 /* ===== Team: one condensed list (search, select, sort & filter in one button); a click reveals the rest ===== */
-const TM={q:'',sort:'default',dir:1,dept:[],ct:[],job:[],sel:new Set(),open:new Set(),panel:false};
+const TM={sort:'default',dir:1,dept:[],ct:[],job:[],sel:new Set(),open:new Set(),panel:false};
 const CONTRACTS=[['full','Full time'],['part','Part time'],['remote','Remotely'],['free','Freelance']];
 const ctOf=x=>x.contract||(isFree(x)?'free':'full');
 const ctLabel=x=>(CONTRACTS.find(c=>c[0]===ctOf(x))||CONTRACTS[0])[1];
@@ -5859,9 +5850,8 @@ function tmSorted(list){const k=TM.sort,d=TM.dir;const val={name:x=>x.name.toLow
  if(!val)return list.slice().sort((a,b)=>(isOwner(b)?1:0)-(isOwner(a)?1:0)||(a.job==='founder'?-1:b.job==='founder'?1:0)||a.name.localeCompare(b.name));
  return list.slice().sort((a,b)=>{const x=val(a),y=val(b);return(x<y?-1:x>y?1:0)*d||a.name.localeCompare(b.name)})}
 function tmFiltered(list){return list.filter(x=>(!TM.dept.length||TM.dept.includes(x.dept||'Unassigned'))&&(!TM.ct.length||TM.ct.includes(ctOf(x)))&&(!TM.job.length||TM.job.includes(jobTitles(x))))}
-const tmHay=x=>[x.name,jobTitles(x),x.title,x.dept,x.email,x.phone,idNo(x),x.address,tmProjects(x).map(p=>p.name).join(' ')].join(' ').toLowerCase();
 function tmField(x,f,lab,type,ed,extra){const v=f==='year'?String(x.joined||'').slice(0,4):f==='title'?(x.title||''):(x[f]||'');
- const inp=!ed?`<span>${esc(v)||'—'}</span>`:f==='dept'?`<select data-change="tmField" data-arg="${x.id}|dept">${DEPTS.map(d=>`<option ${d===(x.dept||'Unassigned')?'selected':''}>${esc(d)}</option>`).join('')}</select>`:`<input type="${type||'text'}" value="${esc(v)}" data-change="tmField" data-arg="${x.id}|${f}" data-nolock="1" ${extra||''}>`;
+ const inp=!ed?`<span>${esc(v)||'—'}</span>`:f==='dept'?`<select data-change="tmField" data-arg="${x.id}|dept">${DEPTS.map(d=>`<option ${d===(x.dept||'Unassigned')?'selected':''}>${esc(d)}</option>`).join('')}</select>`:`<input type="${type||'text'}" value="${esc(v)}" data-change="tmField" data-arg="${x.id}|${f}" ${extra||''}>`;
  return`<div class="tmf"><span class="tiny faint">${lab}</span>${inp}</div>`}
 function tmRow(x,full){const ed=full&&canEditUser(x),open=TM.open.has(x.id),pr=tmProjects(x),tk=tmOpenTasks(x);
  const mgr=can('admin.users')&&x.id!==meId&&!(isOwner(x)&&!isOwner());const uv=typeof canUV==='function'&&canUV()&&x.id!==meId&&!x.suspended&&!(isOwner(x)&&!isOwner());
@@ -5869,22 +5859,22 @@ function tmRow(x,full){const ed=full&&canEditUser(x),open=TM.open.has(x.id),pr=t
  const det=full?`<div class="tmgrid">${tmField(x,'empNo','ID no.','text',ed).replace(/value="[^"]*"/,`value="${esc(idNo(x))}"`)}${tmField(x,'name','Name','text',ed)}${tmField(x,'title','Job title','text',ed).replace(/value="[^"]*"/,`value="${esc(x.title||jobTitles(x))}"`)}${tmField(x,'dept','Department','',ed)}<div class="tmf"><span class="tiny faint">Email</span><span>${esc(x.email||'—')}</span></div>${tmField(x,'phone','Phone','tel',ed)}${tmField(x,'birthday','Birthday','date',ed)}${tmField(x,'year','Starting year','number',ed,'min="1990" max="2100"')}${tmField(x,'address','Address','text',ed)}<div class="tmf tm-mo"><span class="tiny faint">Contract</span>${tmCt(x,ed)}</div></div>
  <div class="tmres"><div><span class="tiny faint">Leave left</span><b>${x.leave||0}d</b></div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Tasks</span><b>${tk}</b></div>${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="Evaluate">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>`:'';
  const prj=`<div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">Projects</span>${pr.length?pr.map(p=>`<span class="chip">${esc(p.name)}</span>`).join(''):'<span class="tiny faint">Not on an active project</span>'}</div>`;
- const hide=TM.q&&!tmHay(x).includes(TM.q.toLowerCase());
- return`<div class="tmi${open?' open':''}" data-hay="${esc(tmHay(x))}" ${hide?'hidden':''}><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}">${full?`<input type="checkbox" class="tmc" data-act="tmSel" data-arg="${x.id}" ${TM.sel.has(x.id)?'checked':''} aria-label="Select">`:'<span></span>'}<span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,36)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span><span class="tmchev">${tmSvg(open?TMI.up:TMI.down,16)}</span></div><div class="tmd">${det}${prj}<div style="margin-top:8px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a></div></div></div>`}
+ return`<div class="tmi${open?' open':''}"><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}">${full?`<input type="checkbox" class="tmc" data-act="tmSel" data-arg="${x.id}" ${TM.sel.has(x.id)?'checked':''} aria-label="Select">`:'<span></span>'}<span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,36)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span><span class="tmchev">${tmSvg(open?TMI.up:TMI.down,16)}</span></div><div class="tmd">${det}${prj}<div style="margin-top:8px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a></div></div></div>`}
 function tmCt(x,ed){return ed?`<a class="btn sm" data-act="tmContract" data-arg="${x.id}" title="Click to change">${ctLabel(x)}</a>`:`<span class="chip">${ctLabel(x)}</span>`}
 function teamList(){const u=me();const full=can('team.view');const all=tmPeople();const rows=tmSorted(tmFiltered(all));
  const depts=[...new Set(all.map(x=>x.dept||'Unassigned'))].sort(),jobs=[...new Set(all.map(x=>jobTitles(x)).filter(Boolean))].sort();
  const nf=TM.dept.length+TM.ct.length+TM.job.length;
  const chip=(g,v,l)=>`<a class="chip ${TM[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="tmFlt" data-arg="${g}|${esc(v)}">${esc(l)}</a>`;
  const SORTS=[['default','Default'],['name','Name'],['job','Job title'],['dept','Department'],['tasks','Tasks'],['start','Start'],['contract','Contract'],['id','ID']];
- const panel=TM.panel?`<div class="card tmpanel"><div class="tmpr"><span class="tiny faint">Sort by</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a></div>
+ const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr"><span class="tiny faint">Sort by</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a></div>
  <div class="tmpr"><span class="tiny faint">Department</span>${depts.map(d=>chip('dept',d,d)).join('')}</div>
  <div class="tmpr"><span class="tiny faint">Contract</span>${CONTRACTS.map(([k,l])=>chip('ct',k,l)).join('')}</div>
  <div class="tmpr"><span class="tiny faint">Job title</span>${jobs.map(j=>chip('job',j,j)).join('')}</div>
  <div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear all</a></div></div>`:'';
  const bulk=TM.sel.size?`<div class="card tmbulk"><b>${TM.sel.size} selected</b><span class="tiny faint">Contract</span>${CONTRACTS.map(([k,l])=>`<a class="btn sm" data-act="tmBulkCt" data-arg="${k}">${l}</a>`).join('')}<select data-change="tmBulkDept"><option value="">Department…</option>${DEPTS.map(d=>`<option>${esc(d)}</option>`).join('')}</select><a class="btn sm ghost" data-act="tmSelClear">Clear selection</a></div>`:'';
  const head=full?`<div class="tmr tmh"><input type="checkbox" class="tmc" data-act="tmAll" ${rows.length&&rows.every(x=>TM.sel.has(x.id))?'checked':''} aria-label="Select all"><span>ID</span><span></span><span>Name</span><span class="tmjob">Job title</span><span class="tmdept">Department</span><span class="tmmail">Email</span><span class="tmtk">Tasks</span><span class="tmph">Phone</span><span class="tmct">Contract</span><span class="tmact"></span><span class="tmchev"></span></div>`:'';
- return`<div class="tmbar"><label class="tmsearch">${tmSvg(TMI.search,16)}<input id="tmq" type="search" value="${esc(TM.q)}" placeholder="Search name, title, department, project…" data-nolock="1" autocomplete="off"></label><a class="btn sm ${TM.panel||nf||TM.sort!=='default'?'pri':''}" data-act="tmPanel" title="Sort and filter">${tmSvg(TMI.filter,15)}<span class="tmbtxt">Sort &amp; filter</span>${nf?`<span class="chip" style="margin-left:4px">${nf}</span>`:''}</a><span class="chip" id="tmcount">${rows.length}</span></div>${panel}${bulk}
+ const sf=`<div class="tmpos"><a class="iconbtn tmsf${TM.panel||nf||TM.sort!=='default'?' on':''}" data-act="tmPanel" title="Sort and filter" aria-label="Sort and filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${panel}</div>`;
+ return`<div class="row tmtop"><div class="grow"></div>${sf}${canPeople()?`<a class="btn pri" data-act="addMember">${ic('plus',16)}Add member</a>`:''}</div>${bulk}
  <div class="card tmwrap"><div class="tmlist">${head}${rows.map(x=>tmRow(x,full)).join('')||'<div class="empty">No one matches</div>'}</div></div>`}
 Object.assign(ACT,{
  tmProfile:id=>go('profile',id),
@@ -5910,24 +5900,35 @@ Object.assign(CHG,{
   save();render();toast('Saved','ok')},
  tmBulkDept:(a,el)=>{const v=el.value;if(!v)return;let n=0;TM.sel.forEach(id=>{const x=U(id);if(x&&canEditUser(x)){x.dept=v;n++}});save();render();toast(`${n} updated`,'ok')}
 });
-document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='tmq')return;TM.q=t.value;const q=TM.q.toLowerCase();let n=0;document.querySelectorAll('.tmi').forEach(r=>{const h=!q||(r.getAttribute('data-hay')||'').includes(q);r.hidden=!h;if(h)n++});const c=document.getElementById('tmcount');if(c)c.textContent=n});
+document.addEventListener('click',e=>{if(TM.panel&&!(e.target.closest&&e.target.closest('.tmpos'))){TM.panel=false;if(V.v==='team')render()}});
 
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
-/* ===== long forms: filled text boxes show as plain text (findable) and unlock when clicked ===== */
+/* ===== in-place text: a filled text box on a page is plain text; a small pencil beside it makes it editable, and it turns back to text when you leave it.
+   Empty boxes (creating something new) are editable straight away. Pop-up forms keep the old tap-to-edit behaviour. ===== */
 (function(){
- const st=document.createElement('style');st.textContent='.lkv{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:38px;white-space:pre-wrap;word-break:break-word;cursor:text;color:var(--text);line-height:1.45}.lkv:hover{border-color:var(--gold)}.lkv.ph{color:var(--faint)}.lk-h{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}';document.head.appendChild(st);
+ const st=document.createElement('style');st.textContent='.lkv{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:38px;white-space:pre-wrap;word-break:break-word;cursor:text;color:var(--text);line-height:1.45}.lkv:hover{border-color:var(--gold)}.lkv.ph{color:var(--faint)}.lk-h{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}'+
+ '#app .lkv.lkpen{position:relative;background:transparent;border-color:transparent;border-radius:6px;padding:6px 34px 6px 0;min-height:30px;cursor:inherit}#app .lkv.lkpen:hover{border-color:transparent}'+
+ '.lkp{position:absolute;right:0;top:50%;transform:translateY(-50%);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--faint);opacity:.55;cursor:pointer;transition:opacity .15s,color .15s,background .15s}.lkp:hover,.lkp:focus{opacity:1;color:var(--gold2);background:color-mix(in srgb,var(--gold) 14%,transparent);outline:none}.lkv.lkpen:hover .lkp{opacity:1}';document.head.appendChild(st);
  const SEL='textarea,input[type=text],input:not([type]),input[type=email],input[type=tel],input[type=url]';
+ const SEL_APP=SEL+',input[type=date],input[type=number]';
+ const PEN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
  const skip=el=>el.dataset.nolock!==undefined||el.disabled||el.readOnly||el.hasAttribute('list')||el.id==='scSearch'||/search|find|@/i.test(el.placeholder||'')||/_in$/.test(el.name||'')||el.closest('[data-nolock],.combo,.scsearch,.psearch,.bellwrap,.login,.login-side,.modal-bg .combo')||(el.parentElement&&el.parentElement.querySelector('input[type=color]'))||el.closest('form[data-form="send"],form[data-form="dm"],form[data-form="unlock"],form[data-form="login"],form[data-form="group"]');
  const long=el=>{const c=el.closest('form,.formgrid,.card');if(!c)return false;return c.querySelectorAll(SEL).length>=3};
+ const inApp=el=>!!el.closest('#app')&&!el.closest('#modal');
+ const wants=el=>inApp(el)?(el.hasAttribute('data-change')||!!el.closest('form')||long(el)):long(el);
  const view=el=>{let v=el.nextElementSibling;return v&&v.classList&&v.classList.contains('lkv')?v:null};
- const paint=(el,v)=>{const t=el.value;v.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
- const lock=el=>{if(!el.value.trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
+ const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;tx.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
+ const lock=el=>{if(!String(el.value).trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=-1;if(inApp(el)){v.classList.add('lkpen');v.innerHTML='<span class="lkt"></span><a class="lkp" role="button" tabindex="0" title="Edit" aria-label="Edit">'+PEN+'</a>'}else v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
  const unlock=(el,focus)=>{const v=view(el);if(v)v.style.display='none';el.classList.remove('lk-h');if(focus){el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}};
- const decorate=()=>{document.querySelectorAll('#app '+SEL.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk)return;if(skip(el)||!long(el))return;el.dataset.lk='1';lock(el)})};
- document.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest('.lkv');if(!v)return;const el=v.previousElementSibling;if(el&&el.dataset.lk)unlock(el,true)},true);
- document.addEventListener('keydown',e=>{const v=e.target.classList&&e.target.classList.contains('lkv')?e.target:null;if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=v.previousElementSibling;if(el)unlock(el,true)}},true);
+ const decorate=()=>{document.querySelectorAll('.lkv').forEach(v=>{const i=v.previousElementSibling;if(!(i&&i.dataset&&i.dataset.lk))v.remove()});document.querySelectorAll('#app '+SEL_APP.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk){const v=view(el);if(v&&v.style.display!=='none'&&el.classList.contains('lk-h'))paint(el,v);return}if(skip(el)||!wants(el))return;el.dataset.lk='1';lock(el)})};
+ document.addEventListener('click',e=>{const t=e.target;const v=t.closest&&t.closest('.lkv');if(!v)return;const el=v.previousElementSibling;if(!(el&&el.dataset.lk))return;
+  if(v.classList.contains('lkpen')){if(t.closest('.lkp')){e.stopPropagation();e.preventDefault();unlock(el,true)}return}
+  unlock(el,true)},true);
+ document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('lkp')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=t.closest('.lkv').previousElementSibling;if(el)unlock(el,true);return}
+  const v=t.classList&&t.classList.contains('lkv')&&!t.classList.contains('lkpen')?t:null;if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=v.previousElementSibling;if(el)unlock(el,true);return}
+  if(e.key==='Enter'&&t&&t.dataset&&t.dataset.lk&&t.tagName==='INPUT'&&inApp(t)){t.blur()}},true);
  document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.lk&&el.classList.contains('lk-h'))unlock(el,false)});
  document.addEventListener('focusout',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.lk==='1')setTimeout(()=>{if(document.activeElement!==el&&document.contains(el))lock(el)},120)},true);
  let q=0;const run=()=>{q=0;try{decorate()}catch(e){}};
@@ -6622,21 +6623,6 @@ const _tbTC=TABS.breakdown;TABS.breakdown=p=>{const h=_tbTC(p);if(!canEditFlow(p
  return `<div class="tcbar"><label class="cbx"><input type="checkbox" data-change="tcOn" data-arg="${p.id}" ${p.tcf?'checked':''}> Timecode with frames (hh:mm:ss:ff) <span class="faint tiny">— 25 fps; typing hhmmss, mmss or ss still works</span></label></div>`+h};
 /* the frames switch is applied to every time shown on a project page */
 const _renderTC=render;render=function(){window.TC_F=!!(V.v==='project'&&P(V.p)&&P(V.p).tcf);_renderTC()};
-/* click-to-edit: every text box is locked until it is clicked or tabbed into; locked again when you leave it */
-const LK_TYPES=['text','email','tel','url','number'];
-function lkApply(el){if(!el||el.dataset.lk!=null)return;if(el.closest('#modal'))return;const tag=el.tagName;if(tag==='INPUT'&&!LK_TYPES.includes((el.type||'text').toLowerCase()))return;
- if(tag!=='INPUT'&&tag!=='TEXTAREA')return;if(el.closest('[data-form=login],[data-form=unlock],[data-form=pwd],[data-form=send],[data-form=dm],.composer,[data-nolock]')||el.hasAttribute('data-nolock'))return;
- if(el.closest('form[data-form]')&&el.closest('form[data-form]').dataset.form==='login')return;
- el.dataset.lk='1';el.setAttribute('readonly','');el.classList.add('lk');if(!el.title)el.title='Click to edit'}
-const _lkStyle=document.createElement('style');_lkStyle.textContent='.lk[readonly]{cursor:pointer;opacity:.92}.lk[readonly]:hover{border-color:var(--gold2,#f0c46a)}.scflags{display:inline-flex;gap:12px;align-items:center;flex-wrap:nowrap;white-space:nowrap}.tcbar{margin:0 0 10px}';document.head.appendChild(_lkStyle);
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'){t.removeAttribute('readonly');t.classList.remove('lk')}});
-document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'){t.setAttribute('readonly','');t.classList.add('lk')}},true);
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lk==='1'&&t.hasAttribute('readonly')){t.removeAttribute('readonly');t.classList.remove('lk')}},true);
-const _lkObs=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input,textarea'))lkApply(n);n.querySelectorAll&&n.querySelectorAll('input,textarea').forEach(lkApply)}))});
-_lkObs.observe(document.body,{childList:true,subtree:true});
-document.querySelectorAll('input,textarea').forEach(lkApply);
-
-
 /* client edit details: offers and new services as on/off badges */
 const _ueOff=ACT.editUser;ACT.editUser=id=>{_ueOff(id);try{const x=U(id);if(!x||x.role!=='client'||!canClients())return;const f=document.querySelector('#modal form[data-form=userEdit]');if(!f||f.querySelector('.cliOffers'))return;
  const offers=x.offers||[];
@@ -8393,9 +8379,9 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 <style id="sd-team">
 /* Team list */
 .tmbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-.tmsearch{flex:1 1 220px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel2);min-width:0}
-.tmsearch input{border:0!important;background:transparent!important;box-shadow:none!important;padding:9px 0!important;flex:1;min-width:0}
-.tmpanel{margin-bottom:10px;padding:10px 14px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0}.tmpr>.tiny{width:84px}
+.tmtop{margin-bottom:12px;gap:8px;align-items:center}.tmpos{position:relative}.tmsf.on{border-color:var(--gold);color:var(--gold2)}.tmdot{position:absolute;top:-5px;right:-5px;background:var(--gold);color:#000;border-radius:99px;font:700 10px/14px var(--body);min-width:15px;text-align:center;font-style:normal}
+.tmmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;width:min(560px,92vw);box-shadow:0 18px 44px -14px rgba(0,0,0,.8)}
+.tmpanel{padding:10px 14px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0}.tmpr>.tiny{width:84px}
 .tmbulk select{width:auto}.tmbulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 14px}
 .tmwrap{padding:0;overflow-x:auto}.tmlist{min-width:1060px}
 .tmr{display:grid;grid-template-columns:26px 50px 36px minmax(140px,1.2fr) minmax(110px,1fr) minmax(90px,.8fr) minmax(150px,1.2fr) 44px 110px 104px 100px 22px;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}
