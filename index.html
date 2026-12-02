@@ -1565,6 +1565,7 @@ const upf=sc=>(b.fonts||[]).filter(f=>f.script!=='arabic'&&sc!=='arabic'||f.scri
 return`<div class="hello"><div class="grow"><div class="eyebrow">Settings</div><h1>Branding</h1><div class="muted">Changes apply instantly and save automatically.</div></div><a class="btn" data-act="brandReset">Reset to SCENEDROME defaults</a></div>
 <div class="sec-title"><h2>Logo & images</h2></div><div class="grid g3">${brandImgCard('logo','Logo','Wide logo · PNG or SVG with transparency')}${brandImgCard('mark','Icon / mark','Square mark · browser tab icon & watermark')}${brandImgCard('bg','Background','Large image behind every page')}</div>
 <div class="sec-title"><h2>Colours</h2></div><div id="sd-colours-slot"></div>
+<div class="sec-title"><h2>Sign-in page</h2></div>${loginSettings()}
 <div class="sec-title"><h2>Page backgrounds</h2></div><div class="card">${pgRows()}</div>
 <div class="sec-title"><h2>Fonts</h2></div><div class="card"><div class="grid g2">${font('display','Headings')}${font('body','Body text')}${font('uiFont','Buttons, labels & table heads',true)}${arFont()}</div><div style="margin-top:14px"><h2 style="font-size:20px">The quick brown fox</h2><div class="muted">Body text looks like this — readable at small sizes in tables and chats.</div></div></div>
 <div class="sec-title"><h2>Names & words</h2></div><div class="card"><div class="formgrid">${txt('studio','Studio name')}${txt('hubName','Portal name (e.g. Hub)')}${txt('domain','Web address shown')}${txt('footer','Login footer line')}${txt('welcome','Login title')}${txt('signinHelp','Login help line')}${txt('headline','Login headline — one line per row, the last row is highlighted',true)}${txt('tagline','Login description',true)}</div></div>`};
@@ -5830,10 +5831,55 @@ function tagCSS(b){const T=(b||BRAND).tags||{};return TAGT.map(([c,,v])=>{const 
   return`${sel}{background:${pv}!important;color:#111!important;border:1px solid transparent!important;font-weight:600!important}`}).join('')}
 {const _abTag=applyBrand;applyBrand=function(b){const r=_abTag.apply(this,arguments);let st=document.getElementById('sd-tags');if(!st){st=document.createElement('style');st.id='sd-tags';document.head.appendChild(st)}st.textContent=tagCSS(b);return r}}
 /* ===== page backgrounds: one choice per page type ===== */
-function pgRows(){if(!isOwner())return '';const cur=BRAND.pageBg||{};let list=[['login','Sign-in'],['project','Project pages']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!list.some(x=>x[0]===p.k))list.push([p.k,p.l])})}catch(e){}
- return list.map(([k,l],n)=>{const v=cur[k]||'image';return`<div class="row wrap" style="gap:6px;padding:6px 0;${n?'border-top:1px solid var(--line)':''}"><span style="width:150px;font-size:13px" class="muted">${esc(l)}</span>${[['image','Image'],['plain','Plain'],['gradient','Gradient']].map(([x,y])=>`<a class="btn sm ${v===x?'pri':''}" data-act="pgBg" data-arg="${esc(k)}|${x}">${y}</a>`).join('')}</div>`}).join('')}
-ACT.pgBg=a=>{const[k,v]=String(a).split('|');if(!(isOwner()||can('settings.manage')))return;BRAND.pageBg=Object.assign({},BRAND.pageBg||{},{[k]:v});brandSave();window.applyPageBg();render()};
-window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(location.hash||'').slice(2).split('/')[0]||''}catch(e){}if(!me())v='login';if(!v)v='home';H.setAttribute('data-pg',v);H.setAttribute('data-pgbg',(BRAND.pageBg||{})[v]||'image');if(!document.getElementById('sd-pgbg')){const st=document.createElement('style');st.id='sd-pgbg';st.textContent='html[data-pgbg="plain"] body{background-image:none!important}html[data-pgbg="gradient"] body{background-image:linear-gradient(180deg,var(--bg),var(--panel))!important}';document.head.appendChild(st)}};
+/* ===== page backgrounds: each page has its own look — its own image, a plain colour, or its own gradient ===== */
+const PG0={mode:'image',img:'',c1:'#06130f',c2:'#0f2c25',type:'linear',angle:180};
+const pgOf=k=>{const v=(BRAND.pageBg||{})[k];return Object.assign({},PG0,typeof v==='string'?{mode:v}:(v||{}))};
+const pgList=()=>{const l=[['project','Project pages']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!l.some(x=>x[0]===p.k))l.push([p.k,p.l])})}catch(e){}return l};
+const pgGrad=g=>g.type==='radial'?`radial-gradient(circle, ${g.c1}, ${g.c2})`:`linear-gradient(${+g.angle||0}deg, ${g.c1}, ${g.c2})`;
+function pgEditor(k){const g=pgOf(k);const M=[['image','image','Image'],['plain','','Plain colour'],['gradient','','Gradient']];
+ const mb=M.map(([m,i,t])=>`<a class="iconbtn sm ${g.mode===m?'on':''}" title="${t}" aria-label="${t}" data-act="pgMode" data-arg="${esc(k)}|${m}" style="${g.mode===m?'border-color:var(--gold);color:var(--gold2)':''}">${m==='image'?ic('img',16):`<span style="width:16px;height:16px;border-radius:4px;display:block;${m==='plain'?'background:currentColor':'background:linear-gradient(135deg,currentColor,transparent)'}"></span>`}</a>`).join('');
+ const cp=(f,t)=>`<input type="color" title="${t}" aria-label="${t}" value="${esc(g[f])}" data-change="pgField" data-arg="${esc(k)}|${f}" style="width:34px;height:30px;padding:2px;border-radius:8px">`;
+ let body='';
+ if(g.mode==='image')body=`<span style="width:54px;height:30px;border-radius:7px;border:1px solid var(--line2);background:${g.img?`center/cover url('${esc(g.img)}')`:'var(--panel2)'}" title="${g.img?'Own image':'Using the studio background'}"></span><label class="iconbtn sm" title="Upload an image" aria-label="Upload an image" style="cursor:pointer">${ic('upload',15)}<input type="file" hidden accept="image/png,image/jpeg,image/webp" data-change="pgImg" data-arg="${esc(k)}"></label>${g.img?`<a class="iconbtn sm" title="Remove image" aria-label="Remove image" data-act="pgField" data-arg="${esc(k)}|img|">${ic('x',14)}</a>`:''}`;
+ else if(g.mode==='plain')body=cp('c1','Colour');
+ else body=`${cp('c1','From')}${cp('c2','To')}<a class="iconbtn sm" title="Linear" aria-label="Linear" data-act="pgField" data-arg="${esc(k)}|type|linear" style="${g.type==='linear'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gLin',16)}</a><a class="iconbtn sm" title="Circular" aria-label="Circular" data-act="pgField" data-arg="${esc(k)}|type|radial" style="${g.type==='radial'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gRad',16)}</a>${g.type==='linear'?`<span class="row" style="gap:6px" title="Direction">${ic('gAng',16)}<input type="range" min="0" max="360" value="${+g.angle||0}" data-change="pgField" data-arg="${esc(k)}|angle" style="width:110px"></span>`:''}`;
+ return`<div class="row wrap" style="gap:8px;align-items:center">${mb}<span style="width:1px;height:20px;background:var(--line2)"></span>${body}</div>`}
+function pgRows(){if(!isOwner())return '';return pgList().map(([k,l],n)=>`<div class="row wrap" style="gap:10px;padding:8px 0;align-items:center;${n?'border-top:1px solid var(--line)':''}"><span style="width:150px;font-size:13px" class="muted">${esc(l)}</span>${pgEditor(k)}</div>`).join('')}
+/* sign-in page: its own settings */
+const LG0={dim:45,sideC:'#03100c',sideA:72,btn:''};
+const lgOf=()=>Object.assign({},LG0,BRAND.login||{});
+function loginSettings(){if(!isOwner())return '';const l=lgOf();const lab=t=>`<span style="width:150px;font-size:13px" class="muted">${t}</span>`;const row=(t,x,n)=>`<div class="row wrap" style="gap:10px;padding:8px 0;align-items:center;${n?'border-top:1px solid var(--line)':''}">${lab(t)}${x}</div>`;
+ const sl=(f,min,max)=>`<input type="range" min="${min}" max="${max}" value="${+l[f]}" data-change="lgField" data-arg="${f}" style="width:160px"><span class="tiny faint" style="width:38px">${+l[f]}%</span>`;
+ const colr=(f,v,t)=>`<input type="color" title="${t}" aria-label="${t}" value="${esc(v)}" data-change="lgField" data-arg="${f}" style="width:34px;height:30px;padding:2px;border-radius:8px">`;
+ const rst=`<a class="iconbtn sm" title="Reset sign-in page" aria-label="Reset sign-in page" data-act="lgReset" style="margin-left:auto">${ic('rst',15)}</a>`;
+ return`<div class="card"><div class="row" style="align-items:center;margin-bottom:4px">${rst}</div>${row('Background',pgEditor('login'),0)}${row('Image dimming',sl('dim',0,90),1)}${row('Side panel colour',colr('sideC',l.sideC,'Side panel colour'),1)}${row('Side panel opacity',sl('sideA',0,100),1)}${row('Sign-in button',colr('btn',l.btn||getComputedStyle(document.documentElement).getPropertyValue('--gold').trim().slice(0,7)||'#d6a03d','Button colour')+(l.btn?`<a class="iconbtn sm" title="Back to accent" aria-label="Back to accent" data-act="lgField" data-arg="btn|">${ic('x',14)}</a>`:''),1)}<div class="tiny faint" style="margin-top:8px">Logo, headline, tagline and welcome text are under Names &amp; words.</div></div>`}
+Object.assign(ACT,{
+ pgMode:a=>{const[k,m]=String(a).split('|');pgSet(k,{mode:m})},
+ pgField:(a,el)=>{const[k,f,v]=String(a).split('|');pgSet(k,{[f]:v!==undefined?v:(el&&el.value)})},
+ lgField:(a,el)=>{const[f,v]=String(a).split('|');BRAND.login=Object.assign({},BRAND.login||{},{[f]:v!==undefined?v:(el&&el.value)});if(['dim','sideA'].includes(f))BRAND.login[f]=+BRAND.login[f];brandSave();window.applyPageBg();render()},
+ lgReset:()=>{delete BRAND.login;const pb=Object.assign({},BRAND.pageBg||{});delete pb.login;BRAND.pageBg=pb;brandSave();window.applyPageBg();render();toast('Sign-in page back to default','ok')},
+ pgImg:async(a,el)=>{const f=el.files[0];if(!f)return;const r=await brandImage(f,1600);if(r.err){toast(r.err,'bad');return}pgSet(a,{img:r.data,mode:'image'})}
+});
+Object.assign(CHG,{pgField:ACT.pgField,lgField:ACT.lgField,pgImg:ACT.pgImg});
+function pgSet(k,patch){if(!(isOwner()||can('settings.manage')))return;const cur=pgOf(k);BRAND.pageBg=Object.assign({},BRAND.pageBg||{},{[k]:Object.assign({},cur,patch)});brandSave();window.applyPageBg();render()}
+ACT.pgBg=a=>{const[k,v]=String(a).split('|');pgSet(k,{mode:v})};
+window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(location.hash||'').slice(2).split('/')[0]||''}catch(e){}if(!me())v='login';if(!v)v='home';H.setAttribute('data-pg',v);
+ const g=pgOf(v);H.setAttribute('data-pgbg',g.mode);
+ let css='';const q=x=>String(x).replace(/["\\()]/g,'');
+ Object.keys(BRAND.pageBg||{}).concat(['login']).filter((k,i,a)=>a.indexOf(k)===i).forEach(k=>{const p=pgOf(k);const S=`html[data-pg="${k}"]`;const own=(BRAND.pageBg||{})[k]!=null;
+  if(k==='login'){const l=lgOf();const d=l.dim/100;
+   if(own&&p.mode==='image'&&p.img)css+=`${S} .login-art{background:linear-gradient(rgba(1,8,6,${d}),rgba(1,8,6,${d})),url("${q(p.img)}") center/cover no-repeat!important}`;
+   else if(own&&p.mode==='plain')css+=`${S} .login,${S} .login-art{background:${q(p.c1)}!important}`;
+   else if(own&&p.mode==='gradient')css+=`${S} .login,${S} .login-art{background:${pgGrad(p)}!important}`;
+   else if(BRAND.login&&BRAND.login.dim!=null)css+=`${S} .login-art{background:linear-gradient(rgba(1,8,6,${d}),rgba(1,8,6,${d})),var(--bgimg,none) center/cover no-repeat!important}`;
+   return}
+  if(!own)return;
+  if(p.mode==='image'&&p.img)css+=`${S} body{background-image:url("${q(p.img)}")!important;background-size:cover!important}`;
+  else if(p.mode==='plain')css+=`${S} body{background-image:none!important;background-color:${q(p.c1)}!important}`;
+  else if(p.mode==='gradient')css+=`${S} body{background-image:${pgGrad(p)}!important}`;
+  else if(p.mode==='image'&&!p.img)css+=''});
+ if(BRAND.login){const l=lgOf();const hx=l.sideC.replace('#','');const rgb=[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)||0).join(',');css+=`html[data-pg="login"] .login-side{background:rgba(${rgb},${l.sideA/100})!important}`;if(l.btn)css+=`html[data-pg="login"] .login-card .btn.pri[type]{background:${q(l.btn)}!important}`}
+ let st=document.getElementById('sd-pgbg');if(!st){st=document.createElement('style');st.id='sd-pgbg';document.head.appendChild(st)}if(st.textContent!==css)st.textContent=css};
 window.addEventListener('hashchange',()=>window.applyPageBg());
 /* ===== Team: one condensed list (search, select, sort & filter in one button); a click reveals the rest ===== */
 const TM={sort:'default',dir:1,dept:[],ct:[],job:[],open:new Set(),panel:false};
@@ -5897,6 +5943,7 @@ Object.assign(CHG,{
 });
 document.addEventListener('click',e=>{if(TM.panel&&!(e.target.closest&&e.target.closest('.tmpos'))){TM.panel=false;if(V.v==='team')render()}});
 
+{const _rdPg=render;render=function(){_rdPg.apply(this,arguments);try{window.applyPageBg()}catch(e){}}}
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
@@ -7596,6 +7643,11 @@ HD60.forEach(([k,,,a,z])=>{BRAND0[k]=a;BRAND0.grad=BRAND0.grad||{};BRAND0.grad[k
 {const _abHd=applyBrand;applyBrand=function(b){const r0=_abHd.apply(this,arguments);b=b||BRAND;const R=document.documentElement.style,G=b.grad||{};
  HD60.forEach(([k,,n])=>{const c=b[k]||BRAND0[k];const g=Object.assign({},BRAND0.grad[k],G[k]);R.setProperty('--hd-'+n,c);
   const gr=g.on?(g.type==='radial'?`radial-gradient(circle, ${c} ${+g.pos||0}%, ${g.c2})`:`linear-gradient(${+g.angle||0}deg, ${c} ${+g.pos||0}%, ${g.c2})`):c;R.setProperty('--hd-'+n+'-paint',gr)});return r0}}
+/* scroll guard: a button click that redraws the page must never throw the reader up the page */
+{let lastIn=0;['wheel','touchmove','keydown','mousedown'].forEach(t=>window.addEventListener(t,e=>{if(t==='mousedown'&&!(e.target.closest&&e.target.closest('[data-act],[data-change]')))lastIn=Date.now();else if(t!=='mousedown')lastIn=Date.now()},{passive:true,capture:true}));
+ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const act=el.getAttribute('data-act')||'';if(/^(go|open|openP|openProject|nav|back|top|logout|demoLogin)$/.test(act)||el.closest('.modal,#modal,.mlov,#rvw'))return;
+  const y=window.scrollY,rk=routeOf(),t0=Date.now();if(y<120)return;
+  [60,180,400,900].forEach(d=>setTimeout(()=>{if(routeOf()!==rk||lastIn>t0)return;if(document.getElementById('modal')&&document.getElementById('modal').innerHTML)return;if(window.scrollY<y-40)window.scrollTo(0,y)},d))},true)}
 window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,sig:SIG60,st:ST60,save:()=>brandSave(),render:()=>render(),toast:(m,t)=>toast(m,t),apply:x=>applyBrand(x),wrapApply:fn=>{const prev=applyBrand;applyBrand=function(x){const r=prev.apply(this,arguments);try{fn(x||BRAND)}catch(e){}return r}}});
 })();
 
