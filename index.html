@@ -5828,11 +5828,11 @@ Object.assign(ACT,{
  kitSet:a=>{if(!isOwner())return;const i=a.indexOf('|');const key=a.slice(0,i),val=a.slice(i+1);BRAND.kit=Object.assign({},BRAND.kit||{});BRAND.kit[key]=val;brandSave();render()},
  kitPreset:n=>{if(!isOwner())return;const P={sharp:{btnR:'0',iconR:'4',chipR:'0',cardR:'0',fieldR:'0',menuR:'0',btnCase:'upper',cardBorder:'strong',cardGlass:'off',tabShape:'box'},soft:{btnR:'16',iconR:'50%',chipR:'99',cardR:'26',fieldR:'16',menuR:'22',btnLook:'soft',cardBorder:'none',cardShadow:'soft',tabShape:'pill',density:'airy'},pill:{btnR:'99',iconR:'50%',chipR:'99',cardR:'18',fieldR:'99',menuR:'22',btnSize:'compact',btnLook:'outline',btnPri:'solid',tabShape:'pill'}};BRAND.kit=n==='reset'?{}:Object.assign({},P[n]);brandSave();render();toast(n==='reset'?'Shapes back to the original':'Look applied — adjust anything below','ok')}
 });
-const _vb6=VIEWS.branding;VIEWS.branding=function(){const h=_vb6();if(!isOwner())return h;const k=kitOf();const groups=[];kitCtrl().forEach(c=>{let g=groups.find(x=>x[0]===c[0]);if(!g){g=[c[0],[]];groups.push(g)}g[1].push(c)});
+function kitCardHTML(){if(!isOwner())return '';const k=kitOf();const groups=[];kitCtrl().forEach(c=>{let g=groups.find(x=>x[0]===c[0]);if(!g){g=[c[0],[]];groups.push(g)}g[1].push(c)});
  const sample=`<div class="card" style="margin-bottom:12px"><div class="eyebrow" style="margin-bottom:10px">Live preview — every control below changes this and the whole app</div><div class="row wrap" style="gap:8px;margin-bottom:12px"><a class="btn pri">Primary</a><a class="btn">Secondary</a><a class="btn sm">Small</a><a class="iconbtn">${ic('plus',16)}</a><span class="chip">Chip</span><span class="chip gold">Gold</span><span class="chip ok">Done</span></div><div class="row wrap" style="gap:10px;margin-bottom:12px"><input placeholder="Text field" style="max-width:200px"><select style="max-width:160px"><option>Menu</option></select></div><div class="tabs" style="margin:0 0 12px"><a class="on">Overview</a><a>Tasks</a><a>Files</a></div><div class="card" style="padding:12px;max-width:320px"><b style="font-weight:500">A card</b><div class="tiny faint">Panels, lists and pop-ups follow the same shapes.</div></div></div>`;
  const rows=groups.map(([gn,cs])=>`<div style="margin-top:12px"><div class="eyebrow" style="margin-bottom:6px">${esc(gn)}</div>${cs.map(([,key,lab,opts,def])=>{const cur=k[key]==null?def:k[key];return`<div class="row wrap" style="gap:6px;padding:5px 0;border-top:1px solid var(--line)"><span style="width:130px;font-size:13px" class="muted">${esc(lab)}</span>${opts.map(([v,l])=>`<a class="btn sm ${cur===v?'pri':''}" data-act="kitSet" data-arg="${key}|${v}">${esc(l)}</a>`).join('')}</div>`}).join('')}</div>`).join('');
  const card=`<div class="sec-title"><h2>UI kit · shapes of every component</h2></div><div class="card"><div class="tiny faint" style="margin-bottom:10px">Buttons, icon buttons, chips, cards, fields, tabs, menus and pop-ups. Start from a look, then fine-tune any piece.</div><div class="row wrap" style="gap:8px;margin-bottom:12px"><a class="btn sm" data-act="kitPreset" data-arg="sharp">Sharp studio</a><a class="btn sm" data-act="kitPreset" data-arg="soft">Soft & airy</a><a class="btn sm" data-act="kitPreset" data-arg="pill">Pill & light</a><a class="btn sm ghost" data-act="kitPreset" data-arg="reset">Back to original</a></div>${sample}${rows}</div>`;
- const mk='<div class="sec-title"><h2>Font library</h2></div>';return h.includes(mk)?h.replace(mk,card+mk):h+card};
+ return card}
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
@@ -6874,6 +6874,7 @@ function tkTimingBody(){const c=tkT(),row='class="row" style="gap:12px;align-ite
  <div class="row" style="gap:10px;margin-top:14px"><button class="btn pri" type="submit">Save timing</button><a class="btn" data-act="tkTimingReset">Back to defaults</a></div>
  <div class="tiny faint" style="margin-top:8px">Changes apply to everyone. The scheduled checks run every 15 minutes, so a new time takes effect within that window.</div></form>`}
 {const _vs=VIEWS.settings;VIEWS.settings=function(){const h=_vs.apply(this,arguments);if(typeof h!=='string'||!isOwner())return h;return h+sec('stRem','Task reminders','When people are reminded, and how often',V.open.stRem?tkTimingBody():'')}}
+{const _vsd=VIEWS.settings;VIEWS.settings=function(){const h=_vsd.apply(this,arguments);if(typeof h!=='string'||!isOwner())return h;return h+(window.sdEditing&&window.sdEditing()?sec('stDesign','Design','Buttons, cards, badges, tags and text boxes',kitCardHTML()):'')}}
 {const _rr=render;render=function(){const r=_rr.apply(this,arguments);try{tkRemind()}catch(e){console.warn('[hub] reminders',e)}return r}}
 
 /* Needs me: overdue, due today, waiting on me, then the rest */
@@ -8173,6 +8174,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 (function(){
   'use strict';
   var editing=false;
+  window.sdEditing=function(){return editing;};
   // [label, CSS variable, saved brand key or null, gradient group or null]
   var COLOURS=[['Background','--bg','bgColor','bg'],['Panel','--panel','panel','panel'],['Text','--text','text',null],['Muted text','--muted',null,null],['Gold accent','--gold','gold','gold'],['Gold light','--gold2','gold2',null],['Good','--ok',null,null],['Warning','--warn',null,null],['Bad','--bad',null,null],['Info','--info',null,null]];
   function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'#000000';}
@@ -8271,7 +8273,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
       '<div class="sd-body"><div class="sd-grid">'+sw+'</div></div>';
     wrap.addEventListener('click',function(e){
       var t=e.target;
-      if(t.closest('.sd-pen')){editing=!editing;paint();return;}
+      if(t.closest('.sd-pen')){editing=!editing;paint();if(typeof render==='function')render();return;}
       if(t.closest('.sd-all')){resetAll();return;}
       var r=t.closest('.sd-rst');if(r){resetKey(r.getAttribute('data-k'),r.getAttribute('data-g'));return;}
       var gt=t.closest('.sd-gt');if(gt){var box=gt.closest('.sd-gr');var g=box.getAttribute('data-g');setGrad(g,'on',!gsaved(g).on);return;}
