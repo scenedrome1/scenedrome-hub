@@ -8160,46 +8160,64 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .sec{margin-top:8px}
 </style>
 <style id="sd-phase2">
-/* SCENEDROME Hub · phase 2 · Design overview styles */
+/* SCENEDROME Hub · Settings → Design overview (editable) */
 .sd-design{padding:0}
 .sd-dh{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;cursor:default}
 .sd-dh>span:first-child{font-weight:700;font-size:13px}
-.sd-ro{margin-left:auto;font-size:11.5px;color:var(--faint);letter-spacing:.02em}
-.sd-pen{margin-left:8px}
+.sd-acts{margin-left:auto;display:flex;gap:6px}
 .sd-body{padding:4px 12px 12px}
-.sd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-bottom:12px}
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .sd-sw{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--sd-radius-control);background:var(--panel2)}
-.sd-sw b{display:block;font-size:12.5px;font-weight:600}
-.sd-sw small{display:block;font-size:11px;color:var(--muted);word-break:break-all}
-.sd-chipc{flex:0 0 26px;height:26px;border-radius:7px;border:1px solid var(--line2)}
-.sd-sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px}
-.sd-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
-.sd-row span{color:var(--muted)}
-.sd-note{margin:12px 0 0;font-size:12px;color:var(--muted)}
-.sd-editing .sd-note{color:var(--text)}
+.sd-sw b{font-size:12.5px;font-weight:600;flex:1}
+.sd-chipc{flex:0 0 34px;height:34px;border-radius:8px;border:1px solid var(--line2);position:relative;overflow:hidden}
+.sd-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
+.sd-rst{flex:0 0 auto}
 .sd-picker-off{display:none!important}
 </style>
 <script id="sd-phase2">
-/* SCENEDROME Hub · phase 2 · Settings → Design overview (28 Nov 2026)
-   Read-only overview of the design elements in one place. A pen button
-   reveals the existing UI Design pickers (studio-wide, unchanged). */
+/* SCENEDROME Hub · Settings → Design overview (editable).
+   Colours with a saved brand value are picked by clicking the chip.
+   Each one has its own Reset; Reset all puts every editable colour back to the SCENEDROME defaults. */
 (function(){
   'use strict';
   var editing=false;
-  var COLOURS=[['Background','--bg'],['Panel','--panel'],['Text','--text'],['Muted text','--muted'],['Gold accent','--gold'],['Gold light','--gold2'],['Good','--ok'],['Warning','--warn'],['Bad','--bad'],['Info','--info']];
-  var SIZES=[['Button height','34 px (small 28 px)'],['Status chip height','22 px'],['Card header height','40 px'],['Corner radius (cards)','12 px'],['Corner radius (controls)','8 px'],['Spacing between cards','8 px'],['Touch target on phones','40 px minimum']];
-  function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'not set';}
+  // [label, CSS variable, saved brand key or null when the stylesheet sets the colour]
+  var COLOURS=[['Background','--bg','bgColor'],['Panel','--panel','panel'],['Text','--text','text'],['Muted text','--muted',null],['Gold accent','--gold','gold'],['Gold light','--gold2','gold2'],['Good','--ok',null],['Warning','--warn',null],['Bad','--bad',null],['Info','--info',null]];
+  function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'#000000';}
+  function hex(v){return /^#[0-9a-f]{6}$/i.test(v)?v:'#000000';}
+  function saved(k){return (BRAND&&BRAND[k])||BRAND0[k];}
   function isSettings(){return location.hash.indexOf('#/settings')===0;}
   function pickerSec(){
     var hs=document.querySelectorAll('.sec .sh');
     for(var i=0;i<hs.length;i++){if(/UI Design/.test(hs[i].textContent))return hs[i].closest('.sec');}
     return null;
   }
+  function setKey(k,v){BRAND=Object.assign({},BRAND);BRAND[k]=v;brandSave();paint();}
+  function resetKey(k){setKey(k,BRAND0[k]);}
+  function resetAll(){
+    BRAND=Object.assign({},BRAND);
+    COLOURS.forEach(function(c){if(c[2])BRAND[c[2]]=BRAND0[c[2]];});
+    brandSave();paint();
+    if(typeof toast==='function')toast('Design back to the SCENEDROME defaults','ok');
+  }
   function paint(){
     var wrap=document.getElementById('sd-design');if(!wrap)return;
     wrap.classList.toggle('sd-editing',editing);
     var pen=wrap.querySelector('.sd-pen');
-    if(pen){var lbl=editing?'Done':'✎ Edit';if(pen.textContent!==lbl){pen.textContent=lbl;pen.setAttribute('aria-pressed',String(editing));}}
+    if(pen){var lbl=editing?'Done':'Edit';if(pen.textContent!==lbl){pen.textContent=lbl;pen.setAttribute('aria-pressed',String(editing));}}
+    var all=wrap.querySelector('.sd-all');if(all)all.style.display=editing?'':'none';
+    wrap.querySelectorAll('.sd-rst').forEach(function(b){
+      var k=b.getAttribute('data-k');
+      b.style.display=(editing&&saved(k)!==BRAND0[k])?'':'none';
+    });
+    wrap.querySelectorAll('.sd-pick').forEach(function(p){
+      var k=p.getAttribute('data-k');
+      p.value=hex(saved(k));
+      p.style.pointerEvents=editing?'auto':'none';
+    });
+    wrap.querySelectorAll('.sd-chipc').forEach(function(el){
+      el.style.background=cssVal(el.getAttribute('data-v'));
+    });
     var ps=pickerSec();
     if(ps){ps.classList.toggle('sd-picker-off',!editing);
       if(editing&&ps.getBoundingClientRect().height<60){var h=ps.querySelector('.sh');if(h)h.click();}
@@ -8209,23 +8227,26 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     var wrap=document.createElement('section');
     wrap.id='sd-design';wrap.className='sec sd-design';
     var sw=COLOURS.map(function(c){
-      return '<div class="sd-sw"><span class="sd-chipc" data-v="'+c[1]+'"></span><div><b>'+c[0]+'</b><small>'+c[1]+'</small></div></div>';
+      var pick=c[2]?'<input type="color" class="sd-pick" data-k="'+c[2]+'" aria-label="'+c[0]+'" value="'+hex(saved(c[2]))+'">':'';
+      var rst=c[2]?'<button type="button" class="btn sm sd-rst" data-k="'+c[2]+'">Reset</button>':'';
+      return '<div class="sd-sw"><span class="sd-chipc" data-v="'+c[1]+'">'+pick+'</span><b>'+c[0]+'</b>'+rst+'</div>';
     }).join('');
-    var sz=SIZES.map(function(s){return '<div class="sd-row"><span>'+s[0]+'</span><b>'+s[1]+'</b></div>';}).join('');
     wrap.innerHTML=
-      '<div class="sh sd-dh"><span>Design overview</span><span class="sd-ro">Read only</span>'+
-      '<button type="button" class="btn sm sd-pen" aria-pressed="false" aria-label="Edit design">✎ Edit</button></div>'+
-      '<div class="sd-body"><div class="sd-grid">'+sw+'</div><div class="sd-sizes">'+sz+'</div>'+
-      '<p class="sd-note">Pick styles for buttons, badges, menus, cards and filters with Edit. Changes apply to everyone in the studio.</p></div>';
-    wrap.querySelector('.sd-pen').addEventListener('click',function(){editing=!editing;paint();});
-    return wrap;
-  }
-  function paintSwatches(wrap){
-    wrap.querySelectorAll('.sd-chipc').forEach(function(el){
-      var v=cssVal(el.getAttribute('data-v'));
-      var t=el.getAttribute('data-v')+' · '+v,sm=el.parentElement.querySelector('small');
-      if(sm.textContent!==t){el.style.background=v;sm.textContent=t;}
+      '<div class="sh sd-dh"><span>Design overview</span><span class="sd-acts">'+
+      '<button type="button" class="btn sm sd-all" style="display:none">Reset all</button>'+
+      '<button type="button" class="btn sm sd-pen" aria-pressed="false">Edit</button></span></div>'+
+      '<div class="sd-body"><div class="sd-grid">'+sw+'</div></div>';
+    wrap.addEventListener('click',function(e){
+      var t=e.target;
+      if(t.closest('.sd-pen')){editing=!editing;paint();return;}
+      if(t.closest('.sd-all')){resetAll();return;}
+      var r=t.closest('.sd-rst');if(r){resetKey(r.getAttribute('data-k'));}
     });
+    wrap.addEventListener('change',function(e){
+      var p=e.target;
+      if(p.classList&&p.classList.contains('sd-pick'))setKey(p.getAttribute('data-k'),p.value);
+    });
+    return wrap;
   }
   function ensure(){
     if(!isSettings())return;
@@ -8233,7 +8254,6 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     if(!first||!first.parentElement)return;
     var wrap=document.getElementById('sd-design');
     if(!wrap||!wrap.isConnected){wrap=build();first.parentElement.insertBefore(wrap,first);}
-    paintSwatches(wrap);
     paint();
   }
   var q=false;
