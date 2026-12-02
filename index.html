@@ -7604,6 +7604,11 @@ HD60.forEach(([k,,,a,z])=>{BRAND0[k]=a;BRAND0.grad=BRAND0.grad||{};BRAND0.grad[k
 {const _abHd=applyBrand;applyBrand=function(b){const r0=_abHd.apply(this,arguments);b=b||BRAND;const R=document.documentElement.style,G=b.grad||{};
  HD60.forEach(([k,,n])=>{const c=b[k]||BRAND0[k];const g=Object.assign({},BRAND0.grad[k],G[k]);R.setProperty('--hd-'+n,c);
   const gr=g.on?(g.type==='radial'?`radial-gradient(circle, ${c} ${+g.pos||0}%, ${g.c2})`:`linear-gradient(${+g.angle||0}deg, ${c} ${+g.pos||0}%, ${g.c2})`):c;R.setProperty('--hd-'+n+'-paint',gr)});return r0}}
+/* scroll guard: a button click that redraws the page must never throw the reader up the page */
+{let lastIn=0;['wheel','touchmove','keydown','mousedown'].forEach(t=>window.addEventListener(t,e=>{if(t==='mousedown'&&!(e.target.closest&&e.target.closest('[data-act],[data-change]')))lastIn=Date.now();else if(t!=='mousedown')lastIn=Date.now()},{passive:true,capture:true}));
+ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const act=el.getAttribute('data-act')||'';if(/^(go|open|openP|openProject|nav|back|top|logout|demoLogin)$/.test(act)||el.closest('.modal,#modal,.mlov,#rvw'))return;
+  const y=window.scrollY,rk=routeOf(),t0=Date.now();if(y<120)return;
+  [60,180,400,900].forEach(d=>setTimeout(()=>{if(routeOf()!==rk||lastIn>t0)return;if(document.getElementById('modal')&&document.getElementById('modal').innerHTML)return;if(window.scrollY<y-40)window.scrollTo(0,y)},d))},true)}
 window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,sig:SIG60,st:ST60,save:()=>brandSave(),render:()=>render(),toast:(m,t)=>toast(m,t),apply:x=>applyBrand(x),wrapApply:fn=>{const prev=applyBrand;applyBrand=function(x){const r=prev.apply(this,arguments);try{fn(x||BRAND)}catch(e){}return r}}});
 })();
 
