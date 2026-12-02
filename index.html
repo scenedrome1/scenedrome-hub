@@ -123,7 +123,7 @@ td input,td select{padding:5px 8px;font-size:12.5px}
 .phead{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .stages{display:flex;gap:3px;margin-top:6px}.stages .st{flex:1;text-align:center;min-width:0}
 .stages .st.skip i{background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 7px)}.stages .st.skip span{text-decoration:line-through;opacity:.6}
-.stages .st i{display:block;height:6px;border-radius:99px;background:var(--line);margin-bottom:6px}.stages .st.done i{background:var(--ok)}.stages .st.cur i{background:var(--grad);box-shadow:0 0 12px rgba(240,196,106,.55)}
+.stages .st i{display:block;height:6px;border-radius:99px;background:var(--line);margin-bottom:6px}.stages .st.done i{background:var(--ok-paint,var(--ok))}.stages .st.cur i{background:var(--grad);box-shadow:0 0 12px rgba(240,196,106,.55)}
 .stages .st span{font-size:10px;color:var(--faint);line-height:1.2;display:block;overflow:hidden;text-overflow:ellipsis}.stages .st.cur span{color:var(--gold2);font-weight:500}.stages .st.done span{color:var(--muted)}
 /* chat */
 .chat{display:flex;flex-direction:column;height:min(640px,calc(100vh - 300px));min-height:420px;padding:0;overflow:hidden}
@@ -180,7 +180,7 @@ td input,td select{padding:5px 8px;font-size:12.5px}
 .kv{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr);gap:7px 12px;font-size:13px;margin:0}.kv dt{color:var(--faint)}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .switch{width:36px;height:20px;border-radius:99px;background:var(--line);border:1px solid var(--line2);position:relative;cursor:pointer;display:inline-block;transition:background .2s;vertical-align:middle;flex:none}
 .switch::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s,background .2s}
-.switch.on{background:var(--gold-paint);border-color:var(--gold)}.switch.on::after{left:18px;background:var(--gold2)}.switch.fixed{opacity:.45;cursor:not-allowed}
+.switch.on{background:var(--gold-paint);border-color:var(--gold)}.switch.on::after{left:18px;background:var(--gold2-paint,var(--gold2))}.switch.fixed{opacity:.45;cursor:not-allowed}
 .permgroup{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:rgba(4,22,17,.6)}
 .permgroup h4{font:400 10.5px var(--body);letter-spacing:.26em;color:var(--gold2);margin-bottom:8px}
 .perm{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.perm:first-of-type{border-top:0}
@@ -1557,14 +1557,14 @@ return`<div class="hello">${av(x,54)}<div class="grow"><div class="eyebrow">${es
 
 /* ================= branding ================= */
 function brandImgCard(k,label,hint){const v=B()[k];return`<div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px"><div><div class="eyebrow">${label}</div><div class="tiny faint">${hint}</div></div></div><div style="height:96px;border-radius:10px;border:1px dashed var(--line2);display:grid;place-items:center;background:${k==='bg'?(v?`url('${v}') center/cover`:'var(--field)'):'var(--field)'};overflow:hidden">${k!=='bg'&&v?`<img src="${esc(v)}" alt="" style="max-width:90%;max-height:80px;object-fit:contain">`:!v?'<span class="tiny faint">None</span>':''}</div><div class="row wrap" style="margin-top:8px;gap:6px"><label class="btn sm" style="letter-spacing:normal;text-transform:none;color:var(--text)">${ic('upload',13)}Upload<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml" data-change="brandImg" data-arg="${k}"></label><a class="btn sm ghost" data-act="brandImgReset" data-arg="${k}">Default</a>${k==='bg'?`<a class="btn sm ghost" data-act="brandImgNone" data-arg="${k}">None</a>`:''}</div></div>`}
-VIEWS.branding=()=>{if(!isOwner())return deny();const b=B();const col=(k,l)=>`<label>${l}<div class="row" style="margin-top:6px"><input type="color" value="${esc(b[k])}" data-change="brandSet" data-arg="${k}" style="width:46px;height:36px;padding:2px"></div></label>`;
+VIEWS.branding=()=>{if(!isOwner())return deny();const b=B();const col=(k,l)=>`<label>${l}<div class="row" style="margin-top:6px"><input type="color" value="${esc(b[k]||(()=>{const v=getComputedStyle(document.documentElement).getPropertyValue({bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2'}[k]||'--'+k).trim();return /^#[0-9a-f]{6}$/i.test(v)?v:'#000000'})())}" data-change="brandSet" data-arg="${k}" style="width:46px;height:36px;padding:2px"></div></label>`;
 const txt=(k,l,area)=>`<label class="${area?'full':''}">${l}${area?`<textarea rows="${k==='headline'?3:2}" data-change="brandSet" data-arg="${k}">${esc(b[k])}</textarea>`:`<input value="${esc(b[k])}" data-change="brandSet" data-arg="${k}">`}</label>`;
 const AR_FONTS=[['','Default (no Arabic override)'],['DIN Next LT Arabic','Din Next LT Arabic (only on devices where it is installed)'],['Noto Kufi Arabic','Noto Kufi Arabic'],['IBM Plex Sans Arabic','IBM Plex Sans Arabic'],['Cairo','Cairo'],['Tajawal','Tajawal']];
 const arFont=()=>`<label>Arabic letters only <span class="tiny faint">(English keeps Headings and Body fonts)</span><select data-change="brandSet" data-arg="arabic">${[...AR_FONTS,...upf('arabic').map(n=>[n,n+' (uploaded)'])].map(([v,l])=>`<option value="${esc(v)}" ${(b.arabic||'')===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
 const upf=sc=>(b.fonts||[]).filter(f=>f.script!=='arabic'&&sc!=='arabic'||f.script==='arabic'&&sc==='arabic').map(f=>f.name);const font=(k,l,same)=>`<label>${l}<select data-change="brandSet" data-arg="${k}">${same?`<option value="" ${!b[k]?'selected':''}>Same as Body text</option>`:''}${[...FONTS,...upf()].map(f=>`<option ${b[k]===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label>`;
 return`<div class="hello"><div class="grow"><div class="eyebrow">Settings</div><h1>Branding</h1><div class="muted">Changes apply instantly and save automatically.</div></div><a class="btn" data-act="brandReset">Reset to SCENEDROME defaults</a></div>
 <div class="sec-title"><h2>Logo & images</h2></div><div class="grid g3">${brandImgCard('logo','Logo','Wide logo · PNG or SVG with transparency')}${brandImgCard('mark','Icon / mark','Square mark · browser tab icon & watermark')}${brandImgCard('bg','Background','Large image behind every page')}</div>
-<div class="sec-title"><h2>Colours</h2></div><div class="card"><div class="grid g3">${col('gold','Accent')}${col('gold2','Accent light')}${col('text','Text')}${col('bgColor','Page background')}${col('panel','Cards & panels')}</div><div class="row wrap" style="margin-top:14px;gap:10px"><span class="tiny faint">Preview</span><a class="btn pri sm">Primary button</a><span class="chip gold">Gold chip</span><span class="chip ok">Done</span><div style="width:160px">${bar(62)}</div></div></div>
+<div class="sec-title"><h2>Colours</h2></div><div class="card"><div class="grid g3">${col('gold','Accent')}${col('gold2C','Accent light')}${col('textC','Text')}${col('bgC','Page background')}${col('panelC','Cards & panels')}</div><div class="row wrap" style="margin-top:14px;gap:10px"><span class="tiny faint">Preview</span><a class="btn pri sm">Primary button</a><span class="chip gold">Gold chip</span><span class="chip ok">Done</span><div style="width:160px">${bar(62)}</div></div></div>
 <div class="sec-title"><h2>Fonts</h2></div><div class="card"><div class="grid g2">${font('display','Headings')}${font('body','Body text')}${font('uiFont','Buttons, labels & table heads',true)}${arFont()}</div><div style="margin-top:14px"><h2 style="font-size:20px">The quick brown fox</h2><div class="muted">Body text looks like this — readable at small sizes in tables and chats.</div></div></div>
 <div class="sec-title"><h2>Names & words</h2></div><div class="card"><div class="formgrid">${txt('studio','Studio name')}${txt('hubName','Portal name (e.g. Hub)')}${txt('domain','Web address shown')}${txt('footer','Login footer line')}${txt('welcome','Login title')}${txt('signinHelp','Login help line')}${txt('headline','Login headline — one line per row, the last row is highlighted',true)}${txt('tagline','Login description',true)}</div></div>`};
 async function brandImage(f,max){if(f.type==='image/svg+xml'){if(f.size>400000)return{err:'SVG is over 400 KB'};return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r({data:fr.result});fr.readAsDataURL(f)})}
@@ -2252,7 +2252,7 @@ function rewardOffers(u){const offers=(u.offers||[]).filter(o=>!o.closed&&(!o.un
 const _osK=FORM.offerSend;FORM.offerSend=(fd,id)=>{const x=U(id);const n=(x&&x.offers||[]).length;const r=_osK(fd,id);if(x&&x.offers&&x.offers.length>n){x.offers[0].kind=fd.get('kind')==='service'?'service':'offer';save()}return r};
 ACT.offerEdit=a=>{const[id,oid]=a.split('|');const x=U(id);if(!x||!canClients())return;const o=(x.offers||[]).find(z=>z.id===oid);if(o)modal('Edit offer',offFormHtml(x,o))};
 FORM.offerEdit=(fd,a)=>{const[id,oid]=String(a).split('|');const x=U(id);if(!x||!canClients())return;const o=(x.offers||[]).find(z=>z.id===oid);if(!o)return;const t=String(fd.get('title')||'').trim().slice(0,80);if(!t)return toast('Give the offer a title','bad');o.title=t;o.kind=fd.get('kind')==='service'?'service':'offer';o.text=String(fd.get('text')||'').slice(0,400);o.until=fd.get('until')?new Date(String(fd.get('until'))).getTime()+12*H:null;save();closeModal();render();toast('Offer saved','ok')};
-ACT.offerDel=a=>{const[id,oid]=a.split('|');const x=U(id);if(!x||!canClients())return;const o=(x.offers||[]).find(z=>z.id===oid);if(!o)return;modal('Delete this offer?',`<div class="muted">“${esc(o.title)}” is removed for ${esc(x.company||x.name)}. This can’t be undone.</div><div class="row" style="margin-top:14px;justify-content:flex-end"><a class="btn ghost" data-act="closeModal">Keep it</a><a class="btn" data-act="offerDelOk" data-arg="${esc(id)}|${esc(oid)}" style="background:var(--bad);color:#fff">Delete</a></div>`)};
+ACT.offerDel=a=>{const[id,oid]=a.split('|');const x=U(id);if(!x||!canClients())return;const o=(x.offers||[]).find(z=>z.id===oid);if(!o)return;modal('Delete this offer?',`<div class="muted">“${esc(o.title)}” is removed for ${esc(x.company||x.name)}. This can’t be undone.</div><div class="row" style="margin-top:14px;justify-content:flex-end"><a class="btn ghost" data-act="closeModal">Keep it</a><a class="btn" data-act="offerDelOk" data-arg="${esc(id)}|${esc(oid)}" style="background:var(--bad-paint,var(--bad));color:#fff">Delete</a></div>`)};
 ACT.offerDelOk=a=>{const[id,oid]=a.split('|');const x=U(id);if(!x||!canClients())return;x.offers=(x.offers||[]).filter(z=>z.id!==oid);OFF_I=0;save();closeModal();render()};
 const _homeClient=homeClient;homeClient=function(){const u=me();const asks=(u.asks||[]).filter(a=>!a.answer);const offers=(u.offers||[]).filter(o=>!o.closed&&(!o.until||o.until>Date.now()));const svc=(B().services||[]).filter(s=>!(u.svcOff||[]).includes(s.id));
  const top=`${asks.map(a=>`<div class="card" style="border-color:var(--gold);margin-bottom:12px"><div class="eyebrow" style="color:var(--gold2)">From your studio</div><h3 style="margin:6px 0">${esc(a.q)}</h3><form data-form="askReply" data-arg="${a.id}" class="formgrid mini"><label class="full">Your answer<textarea name="answer" rows="2" required placeholder="A new season, a campaign, an idea…"></textarea></label><label>Roughly when<select name="when"><option>Not sure yet</option><option>This month</option><option>Next 3 months</option><option>Later this year</option></select></label><div class="row" style="align-items:flex-end"><button class="btn pri right" type="submit">Send</button></div></form></div>`).join('')}
@@ -5446,7 +5446,10 @@ const _kSearch=q=>{q=String(q||'').trim().toLowerCase();if(q.length<2)return[];c
  try{if(_me&&!_ext){const ids=new Set(ps.map(p=>p.id));(S.msgs||[]).filter(m=>ids.has(m.project)&&m.text&&toks.every(t=>String(m.text).toLowerCase().includes(t))).slice(-200).reverse().slice(0,8).forEach(m=>{const p=P(m.project);let ok=true;try{ok=channelsFor(p,_me).includes(m.ch)}catch(e){}if(!ok)return;const a=U(m.user);res.push({k:'Messages',text:String(m.text).slice(0,90),s:(p?p.name:'')+' › '+(a?a.name:'Thread'),act:'openProject',arg:m.project+'|thread',hit:m.text})})}}catch(e){}
  return res.slice(0,70)};
 const TYPE_KEYS=[['breakdown','Episodes & scenes / flow'],['report','Episodes report'],['briefs','VFX & sound briefs'],['tasks','Tasks'],['thread','Thread'],['files','Files & links'],['drives','Drives'],['money','Deal & money']];
-function typeGrid(){const off=(BRAND.typeOff||{});return`<div class="tiny faint" style="margin-bottom:10px">Tick the project details each type includes. Unticked details are hidden for every project of that type. Overview is always included.</div><div class="grid g2">${Object.entries(TYPES).map(([t,T])=>{const o=new Set(off[t]||[]);return`<div class="card"><h3 style="margin:0 0 8px">${esc(T.label)}</h3><div class="col" style="gap:6px">${TYPE_KEYS.filter(([k])=>T.episodic||!['report','breakdown'].includes(k)||k==='breakdown').map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;margin:0;width:auto;font-weight:400"><input type="checkbox" style="width:auto;height:auto;margin:0;flex:none" data-change="typeInc" data-arg="${t}|${k}" ${o.has(k)?'':'checked'}><span>${esc(k==='breakdown'&&!T.episodic?'Flow':l)}</span></label>`).join('')}</div></div>`}).join('')}</div>`}
+function typeGrid(){const off=(BRAND.typeOff||{});const cols=[...SVCS.map(([k,l,ic2])=>[k,l,ic2]),['storage','Storage','drive']];const seen=new Set();const rows=Object.entries(TYPES).filter(([t,T])=>{if(seen.has(T.label))return false;seen.add(T.label);return true});
+ return`<div style="overflow-x:auto"><table class="sd-types"><thead><tr><th></th>${cols.map(([k,l,ic2])=>`<th title="${esc(l)}">${ic(ic2,16)}<div class="tiny">${esc(l)}</div></th>`).join('')}</tr></thead><tbody>${rows.map(([t,T])=>{const o=new Set(off[t]||[]);return`<tr><th>${esc(T.label)}</th>${cols.map(([k,l])=>{const on=!o.has(k);return`<td><a class="sd-tt ${on?'on':''}" data-act="typeTog" data-arg="${t}|${k}" role="switch" aria-checked="${on}" aria-label="${esc(T.label)} · ${esc(l)}">${on?'●':'○'}</a></td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+ <style>.sd-types{border-collapse:collapse;width:100%}.sd-types th,.sd-types td{padding:6px 8px;text-align:center;border-top:1px solid var(--line)}.sd-types tbody th{text-align:left;font-weight:500;white-space:nowrap}.sd-types thead th{color:var(--muted);font-weight:500}.sd-tt{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;color:var(--faint);font-size:15px}.sd-tt.on{color:var(--gold)}</style>`}
+ACT.typeTog=a=>{if(!(isOwner()||can('settings.manage')))return;const[t,k]=String(a).split('|');BRAND.typeOff=Object.assign({},BRAND.typeOff||{});const o=new Set(BRAND.typeOff[t]||[]);if(o.has(k))o.delete(k);else o.add(k);BRAND.typeOff[t]=[...o];const T=TYPES[t];Object.entries(TYPES).forEach(([t2,T2])=>{if(t2!==t&&T2.label===T.label)BRAND.typeOff[t2]=[...o]});brandSave();if(window.hubKit&&window.hubKit.refreshTypes)window.hubKit.refreshTypes();render()};
 CHG.typeInc=(a,el)=>{const[t,k]=String(a).split('|');BRAND.typeOff=BRAND.typeOff||{};const o=new Set(BRAND.typeOff[t]||[]);if(el.checked)o.delete(k);else o.add(k);BRAND.typeOff[t]=[...o];brandSave();if(window.hubKit&&window.hubKit.refreshTypes)window.hubKit.refreshTypes();render()};
 const DLV_PREV=[['h264','H.264 1080p review'],['proxy','ProRes proxy'],['web720','Web 720p'],['screener','Client screener']];
 const DLV_MAST=[['bcast','Broadcast HD master'],['uhd','UHD / 4K master'],['textless','Textless master'],['clean','Clean version'],['stems','M&E stems']];
@@ -5508,7 +5511,7 @@ VIEWS.settings=()=>{if(!(isOwner()||can('settings.manage')))return deny();const 
  const link=(t,sub,btn)=>`<div class="row" style="gap:12px;align-items:center;padding:6px 0"><div class="grow muted">${sub}</div>${btn}</div>`;
  return`<div class="hello"><div class="grow"><h1>Settings</h1><div class="muted">Studio-wide look and configuration</div></div></div>
  ${sec('stBrand','Branding','Colours, fonts, logo',V.open.stBrand?VIEWS.branding():'')}
- ${sec('stTypes','Project types','Choose which project details each type includes',V.open.stTypes?typeGrid():'')}
+ ${sec('stTypes','Project types','Which tabs each type shows',V.open.stTypes?typeGrid():'')}
  ${sec('stHand','Studio Handbook','Jobs, scenarios and how the studio works',V.open.stHand?link('','Open the handbook.','<a class="btn" data-act="go" data-arg="handbook">Open Studio Handbook</a>'):'')}
  ${sec('stUI','UI Design','Pick a style for each part of the interface — applies live',V.open.stUI?ui+prev:'')}`};
 /* ================= New task form: short title, people and freelancers with a + picker, priority and level, no spec sheet ================= */
@@ -5833,8 +5836,19 @@ Object.assign(ACT,{
 function kitCardHTML(){if(!isOwner())return '';const k=kitOf();const groups=[];kitCtrl().forEach(c=>{let g=groups.find(x=>x[0]===c[0]);if(!g){g=[c[0],[]];groups.push(g)}g[1].push(c)});
  const sample=`<div class="card" style="margin-bottom:12px"><div class="eyebrow" style="margin-bottom:10px">Preview</div><div class="row wrap" style="gap:8px;margin-bottom:12px"><a class="btn pri">Primary</a><a class="btn">Secondary</a><a class="btn sm">Small</a><a class="iconbtn">${ic('plus',16)}</a><span class="chip">Chip</span><span class="chip gold">Gold</span><span class="chip ok">Done</span></div><div class="row wrap" style="gap:10px;margin-bottom:12px"><input placeholder="Text field" style="max-width:200px"><select style="max-width:160px"><option>Menu</option></select></div><div class="tabs" style="margin:0 0 12px"><a class="on">Overview</a><a>Tasks</a><a>Files</a></div><div class="card" style="padding:12px;max-width:320px"><b style="font-weight:500">A card</b><div class="tiny faint">Panels, lists and pop-ups follow the same shapes.</div></div></div>`;
  const rows=groups.map(([gn,cs])=>`<div style="margin-top:12px"><div class="eyebrow" style="margin-bottom:6px">${esc(gn)}</div>${cs.map(([,key,lab,opts,def])=>{const cur=k[key]==null?def:k[key];return`<div class="row wrap" style="gap:6px;padding:5px 0;border-top:1px solid var(--line)"><span style="width:130px;font-size:13px" class="muted">${esc(lab)}</span>${opts.map(([v,l])=>`<a class="btn sm ${cur===v?'pri':''}" data-act="kitSet" data-arg="${key}|${v}">${esc(l)}</a>`).join('')}</div>`}).join('')}</div>`).join('');
- const card=`<div class="sec-title"><h2>UI kit · shapes of every component</h2></div><div class="card"><div class="row wrap" style="gap:8px;margin-bottom:12px"><a class="btn sm" data-act="kitPreset" data-arg="sharp">Sharp studio</a><a class="btn sm" data-act="kitPreset" data-arg="soft">Soft & airy</a><a class="btn sm" data-act="kitPreset" data-arg="pill">Pill & light</a><a class="btn sm ghost" data-act="kitPreset" data-arg="reset">Back to original</a></div>${sample}${rows}${pgRows()}</div>`;
+ const card=`<div class="sec-title"><h2>UI kit · shapes of every component</h2></div><div class="card"><div class="row wrap" style="gap:8px;margin-bottom:12px"><a class="btn sm" data-act="kitPreset" data-arg="sharp">Sharp studio</a><a class="btn sm" data-act="kitPreset" data-arg="soft">Soft & airy</a><a class="btn sm" data-act="kitPreset" data-arg="pill">Pill & light</a><a class="btn sm ghost" data-act="kitPreset" data-arg="reset">Back to original</a></div>${sample}${rows}${tagRows()}${pgRows()}</div>`;
  return card}
+/* ===== fixed tag types: each has its own colour and style ===== */
+const TAGT=[['gold','In progress','--gold','gold'],['ok','Done','--ok','okC'],['warn','Waiting','--warn','warnC'],['bad','Blocked','--bad','badC'],['info','Info','--info','infoC'],['lilac','Note','--lilac','lilacC'],['','Not started','--muted','mutedC']];
+const tagHex=v=>{const x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return /^#[0-9a-f]{6}$/i.test(x)?x:'#888888'};
+function tagRows(){if(!isOwner())return '';const T=BRAND.tags||{};
+ return`<div style="margin-top:12px"><div class="eyebrow" style="margin-bottom:6px">Tags</div>${TAGT.map(([c,l,v,k])=>{const cur=T[c||'plain']||'auto';return`<div class="row wrap" style="gap:6px;padding:5px 0;border-top:1px solid var(--line);align-items:center"><span style="width:130px"><span class="chip ${c}">${esc(l)}</span></span><input type="color" value="${BRAND[k]||tagHex(v)}" data-change="brandSet" data-arg="${k}" aria-label="${esc(l)} colour" style="width:34px;height:28px;padding:2px">${[['auto','Default'],['soft','Soft'],['outline','Outline'],['solid','Solid']].map(([x,y])=>`<a class="btn sm ${cur===x?'pri':''}" data-act="tagSet" data-arg="${c||'plain'}|${x}">${y}</a>`).join('')}</div>`}).join('')}</div>`}
+ACT.tagSet=a=>{if(!(isOwner()||can('settings.manage')))return;const[c,v]=String(a).split('|');BRAND.tags=Object.assign({},BRAND.tags||{},{[c]:v});brandSave();render()};
+function tagCSS(b){const T=(b||BRAND).tags||{};return TAGT.map(([c,,v])=>{const st=T[c||'plain'];if(!st||st==='auto')return'';const sel=c?`html[data-theme] body .chip.${c},body .chip.${c}`:`html[data-theme] body .chip:not(.gold):not(.ok):not(.warn):not(.bad):not(.info):not(.lilac)`;const pv=`var(${v}-paint,var(${v}))`;
+  if(st==='soft')return`${sel}{background:color-mix(in srgb,var(${v}) 20%,transparent)!important;color:var(${v})!important;border:1px solid transparent!important}`;
+  if(st==='outline')return`${sel}{background:transparent!important;color:var(${v})!important;border:1px solid var(${v})!important}`;
+  return`${sel}{background:${pv}!important;color:#111!important;border:1px solid transparent!important;font-weight:600!important}`}).join('')}
+{const _abTag=applyBrand;applyBrand=function(b){const r=_abTag.apply(this,arguments);let st=document.getElementById('sd-tags');if(!st){st=document.createElement('style');st.id='sd-tags';document.head.appendChild(st)}st.textContent=tagCSS(b);return r}}
 /* ===== page backgrounds: one choice per page type ===== */
 function pgRows(){if(!isOwner())return '';const cur=BRAND.pageBg||{};let list=[['login','Sign-in'],['project','Project pages']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!list.some(x=>x[0]===p.k))list.push([p.k,p.l])})}catch(e){}
  const rows=list.map(([k,l])=>{const v=cur[k]||'image';return`<div class="row wrap" style="gap:6px;padding:5px 0;border-top:1px solid var(--line)"><span style="width:130px;font-size:13px" class="muted">${esc(l)}</span>${[['image','Image'],['plain','Plain'],['gradient','Gradient']].map(([x,y])=>`<a class="btn sm ${v===x?'pri':''}" data-act="pgBg" data-arg="${esc(k)}|${x}">${y}</a>`).join('')}</div>`}).join('');
@@ -7019,7 +7033,7 @@ ACT.invNew=()=>{if(!suCan())return;const el=document.getElementById('inv-note');
 ACT.invCopy=c=>{const t=invMsg(c);(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Invite message copied','ok')).catch(()=>modal('Invite message',`<textarea rows="4" style="width:100%" readonly data-nolock="1">${esc(t)}</textarea>`))};
 ACT.invRevoke=c=>{if(!suCan())return;adminCall({action:'invite_revoke',code:c}).then(()=>{INV=null;render();toast('Code revoked','ok')}).catch(e=>toast(e.message,'bad'))};
 ACT.suApprove=id=>{const x=U(id);if(!x||!suCan()||!x.pending)return;x.pending=false;x.approvedAt=Date.now();notify([id],`You’re approved — welcome to the ${B().hubName}`,{v:'home'});save();render();toast(first(x)+' approved — now set their job and access','ok');setTimeout(()=>{try{ACT.editUser(id)}catch(e){}},50)};
-ACT.suDecline=id=>{const x=U(id);if(!x||!suCan()||!x.pending)return;modal('Decline '+esc(first(x))+'?',`<div class="muted">${esc(x.name)} won’t be able to sign in. You can lift this later from Users &amp; access.</div><div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><a class="btn ghost" data-act="closeModal">Keep waiting</a><a class="btn" data-act="suDeclineOk" data-arg="${esc(id)}" style="background:var(--bad);color:#fff">Decline</a></div>`)};
+ACT.suDecline=id=>{const x=U(id);if(!x||!suCan()||!x.pending)return;modal('Decline '+esc(first(x))+'?',`<div class="muted">${esc(x.name)} won’t be able to sign in. You can lift this later from Users &amp; access.</div><div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><a class="btn ghost" data-act="closeModal">Keep waiting</a><a class="btn" data-act="suDeclineOk" data-arg="${esc(id)}" style="background:var(--bad-paint,var(--bad));color:#fff">Decline</a></div>`)};
 ACT.suDeclineOk=id=>{const x=U(id);if(!x||!suCan())return;adminCall({action:'suspend',id,suspended:true}).then(()=>{x.suspended=true;x.pending=false;x.declined=true;save();closeModal();render();toast('Declined')}).catch(e=>toast(e.message,'bad'))};
 const _vHomeSU=VIEWS.home;VIEWS.home=()=>{const h=_vHomeSU();if(typeof h!=='string'||!suCan())return h;const n=S.users.filter(u=>u.pending).length;if(!n)return h;return`<div class="card" style="border-color:var(--gold);margin-bottom:14px"><div class="row" style="align-items:center"><div class="grow"><b style="font-weight:500">${n} ${n===1?'person is':'people are'} waiting for approval</b><div class="tiny faint">They signed up with an invite code.</div></div><a class="btn sm pri" data-act="go" data-arg="admin">Review</a></div></div>`+h};
 
@@ -7512,6 +7526,20 @@ const stageNotes=(rp,k)=>{const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episod
 window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clientCrew||[]).length)&&isStaff()&&canManage(p))};
 {const _opV=ACT.openProject;ACT.openProject=function(a){const p=P(String(a).split('|')[0]);if(p&&!visibleProjects().includes(p)){toast('This project isn’t shared with you','bad');return}return _opV.apply(this,arguments)}}
 {const _rwV=VIEWS.rewards;if(_rwV)VIEWS.rewards=function(){return String(_rwV.apply(this,arguments)).replace(/<div class="grid g3">\s*<\/div>/,'<div class="card"><div class="empty">No offers right now. New offers from the studio will appear here.</div></div>')}}
+/* every editable colour: a saved value overrides the theme, otherwise the theme colour stays; gradients paint through --x-paint */
+{const TK={bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2',mutedC:'--muted',okC:'--ok',warnC:'--warn',badC:'--bad',infoC:'--info',lilacC:'--lilac'};
+ const GP=[['bg','bgC','--bg'],['panel','panelC','--panel'],['gold','gold','--gold'],['gold2C','gold2C','--gold2'],['mutedC','mutedC','--muted'],['okC','okC','--ok'],['warnC','warnC','--warn'],['badC','badC','--bad'],['infoC','infoC','--info'],['lilacC','lilacC','--lilac']];
+ const _abPaint=applyBrand;applyBrand=function(b){const r0=_abPaint.apply(this,arguments);b=b||BRAND;const R=document.documentElement.style,G=b.grad||{};
+  Object.keys(TK).forEach(k=>{if(b[k])R.setProperty(TK[k],b[k]);else R.removeProperty(TK[k])});
+  GP.forEach(([g,k,v])=>{const c=G[g];const z=(c&&c.c2)||`var(${v})`;const gr=c&&c.on?(c.type==='radial'?`radial-gradient(circle, var(${v}) ${+c.pos||50}%, ${z})`:`linear-gradient(${+c.angle||0}deg, var(${v}) ${+c.pos||50}%, ${z})`):null;
+   if(g==='bg'){R.setProperty('--bg-paint',gr||'var(--bg)');R.setProperty('--bg-grad',gr||'none')}
+   else if(g==='panel')R.setProperty('--panel-paint',gr||'var(--panel)');
+   else if(g==='gold')R.setProperty('--gold-paint',gr||'var(--gold)');
+   else if(gr)R.setProperty(v+'-paint',gr);else R.removeProperty(v+'-paint')});
+  return r0}}
+
+/* bridge for the Settings → Design overview script, which lives outside this closure */
+window.hubBrand=Object.freeze({b:()=>BRAND,def:BRAND0,sig:SIG60,st:ST60,save:()=>brandSave(),render:()=>render(),toast:(m,t)=>toast(m,t),apply:x=>applyBrand(x),wrapApply:fn=>{const prev=applyBrand;applyBrand=function(x){const r=prev.apply(this,arguments);try{fn(x||BRAND)}catch(e){}return r}}});
 })();
 
 </script>
@@ -8182,42 +8210,44 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
    (on/off, linear or circular, direction, position, second colour). Text stays solid. Every control is an icon. */
 (function(){
   'use strict';
+  var HB=window.hubBrand;if(!HB)return;
   var editing=false;
   window.sdEditing=function(){return editing;};
   // [label, CSS variable, saved brand key or null, gradient group or null]
-  var COLOURS=[['Background','--bg','bgColor','bg'],['Panel','--panel','panel','panel'],['Text','--text','text',null],['Muted text','--muted',null,null],['Gold accent','--gold','gold','gold'],['Gold light','--gold2','gold2',null],['Good','--ok',null,null],['Warning','--warn',null,null],['Bad','--bad',null,null],['Info','--info',null,null]];
-  COLOURS=COLOURS.concat(SIG60.map(([k,l,v])=>[l,'--sig-'+v,k,k]),ST60.map(([k,l,v])=>[l,'--st-'+v,k,k]));
+  var COLOURS=[['Background','--bg','bgC','bg'],['Panel','--panel','panelC','panel'],['Text','--text','textC',null],['Muted text','--muted','mutedC','mutedC'],['Gold accent','--gold','gold','gold'],['Gold light','--gold2','gold2C','gold2C'],['Good','--ok','okC','okC'],['Warning','--warn','warnC','warnC'],['Bad','--bad','badC','badC'],['Info','--info','infoC','infoC'],['Lilac','--lilac','lilacC','lilacC']];
+  COLOURS=COLOURS.concat(HB.sig.map(([k,l,v])=>[l,'--sig-'+v,k,k]),HB.st.map(([k,l,v])=>[l,'--st-'+v,k,k]));
   function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'#000000';}
   function hex(v){return /^#[0-9a-f]{6}$/i.test(v)?v:'#000000';}
-  function saved(k){return (BRAND&&BRAND[k])||BRAND0[k];}
-  function gsaved(g){var d=BRAND0.grad[g];return Object.assign({},d,(BRAND.grad||{})[g]||{});}
+  var THEMEK={bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2',mutedC:'--muted',okC:'--ok',warnC:'--warn',badC:'--bad',infoC:'--info',lilacC:'--lilac'};
+  function saved(k){if(THEMEK[k])return (HB.b()&&HB.b()[k])||cssVal(THEMEK[k]);return (HB.b()&&HB.b()[k])||HB.def[k];}
+  try{HB.apply();}catch(e){}
+  COLOURS.forEach(function(c){if(c[3]&&!HB.def.grad[c[3]])HB.def.grad[c[3]]={on:false,c2:'#0F2C25',pos:50,type:'linear',angle:90};});
+  function gsaved(g){var d=HB.def.grad[g]||{on:false,c2:'#0F2C25',pos:50,type:'linear',angle:90};return Object.assign({},d,(HB.b().grad||{})[g]||{});}
   function isSettings(){return location.hash.indexOf('#/settings')===0;}
   function pickerSec(){
     var hs=document.querySelectorAll('.sec .sh');
     for(var i=0;i<hs.length;i++){if(/UI Design/.test(hs[i].textContent))return hs[i].closest('.sec');}
     return null;
   }
-  function commit(){brandSave();paint();}
-  function setKey(k,v){BRAND=Object.assign({},BRAND);BRAND[k]=v;commit();}
+  function commit(){HB.save();paint();}
+  function setKey(k,v){HB.b()[k]=v;commit();}
   function setGrad(g,field,v){
-    BRAND=Object.assign({},BRAND);
-    BRAND.grad=Object.assign({},BRAND.grad||{});
-    BRAND.grad[g]=Object.assign({},gsaved(g));
-    BRAND.grad[g][field]=v;
+    HB.b().grad=Object.assign({},HB.b().grad||{});
+    HB.b().grad[g]=Object.assign({},gsaved(g));
+    HB.b().grad[g][field]=v;
     commit();
   }
-  function gradDiffers(g){var d=BRAND0.grad[g],c=gsaved(g);return JSON.stringify(d)!==JSON.stringify(c);}
+  function gradDiffers(g){var d=HB.def.grad[g],c=gsaved(g);return JSON.stringify(d)!==JSON.stringify(c);}
   function resetKey(k,g){
-    BRAND=Object.assign({},BRAND);
-    if(k)BRAND[k]=BRAND0[k];
-    if(g){BRAND.grad=Object.assign({},BRAND.grad||{});BRAND.grad[g]=Object.assign({},BRAND0.grad[g]);}
+    if(k){if(THEMEK[k])delete HB.b()[k];else HB.b()[k]=HB.def[k];}
+    if(g){HB.b().grad=Object.assign({},HB.b().grad||{});HB.b().grad[g]=Object.assign({},HB.def.grad[g]);}
     commit();
   }
   function resetAll(){
-    BRAND=Object.assign({},BRAND,{grad:Object.assign({},BRAND0.grad)});
-    COLOURS.forEach(function(c){if(c[2])BRAND[c[2]]=BRAND0[c[2]];});
+    HB.b().grad=Object.assign({},HB.def.grad);
+    COLOURS.forEach(function(c){if(c[2]){if(THEMEK[c[2]])delete HB.b()[c[2]];else HB.b()[c[2]]=HB.def[c[2]];}});
     commit();
-    if(typeof toast==='function')toast('Design back to the SCENEDROME defaults','ok');
+    HB.toast('Design back to the SCENEDROME defaults','ok');
   }
   function paint(){
     var wrap=document.getElementById('sd-design');if(!wrap)return;
@@ -8228,7 +8258,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     wrap.querySelectorAll('.sd-card').forEach(function(card){
       var k=card.getAttribute('data-k'),g=card.getAttribute('data-g');
       var rst=card.querySelector('.sd-rst');
-      if(rst)rst.style.display=(saved(k)!==BRAND0[k]||(g&&gradDiffers(g)))?'':'none';
+      if(rst)rst.style.display=((THEMEK[k]?!!(HB.b()&&HB.b()[k]):saved(k)!==HB.def[k])||(g&&gradDiffers(g)))?'':'none';
     });
     wrap.querySelectorAll('.sd-pick').forEach(function(p){
       var k=p.getAttribute('data-k');p.value=hex(saved(k));p.style.pointerEvents='auto';
@@ -8249,9 +8279,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
       var sc=box.querySelector('.sd-gc');if(sc){sc.disabled=dis;}
     });
     var ps=pickerSec();
-    if(ps){ps.classList.remove('sd-picker-off');
-      if(ps.getBoundingClientRect().height<60){var h=ps.querySelector('.sh');if(h)h.click();}
-    }
+    if(ps)ps.classList.remove('sd-picker-off');
   }
   function gradBox(g,showSecond){
     var c=gsaved(g);
@@ -8271,7 +8299,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     wrap.id='sd-design';wrap.className='sec sd-design';
     var sw=COLOURS.map(function(c){
       var pick=c[2]?'<input type="color" class="sd-pick" data-k="'+c[2]+'" aria-label="'+c[0]+'" value="'+hex(saved(c[2]))+'">':'';
-      var rst=c[2]?'<button type="button" class="btn sm sd-rst" data-k="'+c[2]+'"'+(c[3]?' data-g="'+c[3]+'"':'')+'><i class="ti ti-restore" aria-hidden="true"></i></button>':'';
+      var rst=c[2]?'<button type="button" class="btn sm sd-rst" data-ck="'+c[2]+'"'+(c[3]?' data-g="'+c[3]+'"':'')+'><i class="ti ti-restore" aria-hidden="true"></i></button>':'';
       var grad=c[3]?gradBox(c[3],c[3]!=='gold'):'';
       return '<div class="sd-sw sd-card" data-k="'+(c[2]||'')+'" data-g="'+(c[3]||'')+'">'+
         '<div class="sd-row"><span class="sd-chipc" data-v="'+c[1]+'">'+pick+'</span><b>'+c[0]+'</b>'+rst+'</div>'+grad+'</div>';
@@ -8283,9 +8311,9 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
       '<div class="sd-body"><div class="sd-grid">'+sw+'</div></div>';
     wrap.addEventListener('click',function(e){
       var t=e.target;
-      if(t.closest('.sd-pen')){editing=!editing;paint();if(typeof render==='function')render();return;}
+      if(t.closest('.sd-pen')){editing=!editing;paint();HB.render();return;}
       if(t.closest('.sd-all')){resetAll();return;}
-      var r=t.closest('.sd-rst');if(r){resetKey(r.getAttribute('data-k'),r.getAttribute('data-g'));return;}
+      var r=t.closest('.sd-rst');if(r){resetKey(r.getAttribute('data-ck'),r.getAttribute('data-g'));return;}
       var gt=t.closest('.sd-gt');if(gt){var box=gt.closest('.sd-gr');var g=box.getAttribute('data-g');setGrad(g,'on',!gsaved(g).on);return;}
       var gy=t.closest('.sd-gty');if(gy){var b2=gy.closest('.sd-gr');setGrad(b2.getAttribute('data-g'),'type',gy.getAttribute('data-t'));return;}
     });
