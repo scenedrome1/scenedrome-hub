@@ -1990,7 +1990,7 @@ const _login=FORM.login;FORM.login=fd=>{markUnlocked();return _login(fd)};
 
 /* ================= people: owners, editing, profiles, history, passwords ================= */
 const isMainOwner=u=>{u=u||me();return!!u&&u.role==='owner'&&u.job==='founder'};
-const inhouse=u=>isStaff(u)&&u.inhouse!==false&&u.job!=='freelancer';
+const inhouse=u=>isStaff(u)&&(u.contract?u.contract!=='free':(u.inhouse!==false&&u.job!=='freelancer'));
 const isMgmt=u=>{u=u||me();return!!u&&(u.role==='owner'||u.role==='manager')};
 function canEditUser(x){const v=me();if(!v||!x)return false;if(isMainOwner(v))return true;if(isOwner(v))return!isOwner(x)||x.id===v.id;if(isOwner(x))return false;return x.id!==v.id&&(can('admin.users')||can('people.add'))}
 function canAccessUser(x){const v=me();if(!x||!isStaff(x)||x.job==='founder')return false;if(isOwner(x))return isMainOwner(v)&&x.id!==v.id;return can('admin.users')}
@@ -5909,7 +5909,7 @@ function tmRow(x,full){const ed=full&&canEditUser(x),open=TM.open.has(x.id),pr=t
  const mgr=can('admin.users')&&x.id!==meId&&!(isOwner(x)&&!isOwner());const vv=me();const uv=!!vv&&isStaff(vv)&&(isMgmt(vv)||can('admin.users')||can('people.add')||can('clients.manage'))&&x.id!==meId&&!x.suspended&&!(isOwner(x)&&!isOwner());
  const acts=`${mgr?`<a class="iconbtn sm${TM.edit.has(x.id)?' on':''}" data-act="tmEdit" data-arg="${x.id}" title="Edit" aria-label="Edit">${ic('edit',14)}</a><a class="iconbtn sm" data-act="access" data-arg="${x.id}" title="Access" aria-label="Access">${ic('key',14)}</a>`:''}${uv?`<a class="iconbtn sm" data-act="userView" data-arg="${x.id}" title="View as this person" aria-label="View as this person">${tmSvg(TMI.eye,14)}</a>`:''}`;
  const det=full?`<div class="tmgrid">${tmField(x,'empNo','ID no.','text',ed)}${tmField(x,'name','Name','text',ed)}${tmField(x,'title','Job title','text',ed)}${tmField(x,'dept','Department','',ed)}<div class="tmf"><span class="tiny faint">Email</span><span>${esc(x.email||'—')}</span></div>${tmField(x,'phone','Phone','tel',ed)}${tmField(x,'birthday','Birthday','date',ed)}${tmField(x,'year','Starting year','number',ed,'min="1990" max="2100"')}${tmField(x,'address','Address','text',ed)}<div class="tmf tm-mo"><span class="tiny faint">Contract</span>${tmCt(x,ed)}</div></div>
- <div class="tmres"><div><span class="tiny faint">Leave left</span>${ed&&TM.edit.has(x.id)?`<input type="number" min="0" data-nolock="1" value="${+x.leave||0}" data-change="tmField" data-arg="${x.id}|leave" style="width:60px">`:`<b>${x.leave||0}d</b>`}</div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Tasks</span><b>${tk}</b></div>${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="Evaluate">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>`:'';
+ <div class="tmres"><div><span class="tiny faint">Leave left</span>${ed&&TM.edit.has(x.id)?`<input type="number" min="0" data-nolock="1" value="${+x.leave||0}" data-change="tmField" data-arg="${x.id}|leave" style="width:60px">`:`<b>${x.leave||0}d</b>`}</div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Tasks</span><b>${tk}</b></div>${isStaff(x)&&!isOwner(x)&&(ed&&TM.edit.has(x.id)&&isOwner()?`<label class="cbx tmmg"><input type="checkbox" data-nolock="1" ${x.mgmt||x.role==='manager'?'checked':''} data-change="tmMgmt" data-arg="${x.id}"> Management</label>`:(x.mgmt||x.role==='manager'?'<span class="chip gold"><span class="dot"></span>Management</span>':''))}${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="Evaluate">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>`:'';
  const prj=`<div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">Projects</span>${pr.length?pr.map(p=>`<span class="chip">${esc(p.name)}</span>`).join(''):'<span class="tiny faint">Not on an active project</span>'}</div>`;
  return`<div class="tmi${open?' open':''}"><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}"><span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,28)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span></div><div class="tmd">${det}${prj}<div class="row" style="margin-top:6px;gap:10px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a>${TM.edit.has(x.id)?`<a class="btn sm pri" data-act="tmEdit" data-arg="${x.id}">${ic('check',13)}Done</a>`:''}</div></div></div>`}
 const CTC={full:'ok',part:'info',remote:'gold',free:'warn'};
@@ -5940,7 +5940,7 @@ Object.assign(ACT,{
  tmFlt:a=>{const[g,...r]=String(a).split('|');const v=r.join('|');const l=TM[g];const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);render()},
  tmClear:()=>{TM.dept=[];TM.ct=[];TM.job=[];TM.sort='default';TM.dir=1;render()},
  tmCtMenu:id=>{TM.ctm=TM.ctm===id?null:id;render()},
- tmCtSet:a=>{const[id,k]=String(a).split('|');const x=U(id);if(x&&canEditUser(x)){x.contract=k;save()}TM.ctm=null;render()},
+ tmCtSet:a=>{const[id,k]=String(a).split('|');const x=U(id);if(x&&canEditUser(x)){x.contract=k;x.inhouse=k!=='free';save()}TM.ctm=null;render()},
  lvEdit:id=>{TM.lv.has(id)?TM.lv.delete(id):TM.lv.add(id);render()},
  tmEdit:id=>{const x=U(id);if(!x||!canEditUser(x))return;if(TM.edit.has(id)){TM.edit.delete(id)}else{TM.edit.add(id);TM.open.add(id)}render()},
 });
@@ -5950,6 +5950,7 @@ Object.assign(CHG,{
   if(f==='days'){l.days=Math.max(1,+v||1)}else if(f==='status'){l.status=v}else if(['type','from','note'].includes(f))l[f]=v;
   if(x&&l.status==='approved')x.leave=Math.max(0,(x.leave||0)-(+l.days||0));
   save();render();toast('Saved','ok')},
+ tmMgmt:(a,el)=>{const x=U(a);if(!x||!isOwner()||isOwner(x))return;x.mgmt=!!el.checked;if(x.mgmt)x.role='manager';else if(x.role==='manager')x.role='artist';save();render()},
  tmField:(a,el)=>{const[id,f]=String(a).split('|');const x=U(id);if(!x||!canEditUser(x))return;const v=String(el.value||'').trim();
   if(f==='year'){if(/^\d{4}$/.test(v))x.joined=v+String(x.joined||'-01-01').slice(4)}
   else if(f==='title'){x.titleCustom=!!v;x.title=v||jobTitles(x)}
