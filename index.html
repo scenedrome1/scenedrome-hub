@@ -5892,7 +5892,7 @@ const tmProjects=x=>S.projects.filter(p=>onProject(p,x)&&p.status!=='done'&&p.st
 const tmSvg=(d,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const TMI={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>'};
 function tmPeople(){const u=me();const full=can('team.view');return S.users.filter(x=>isStaff(x)&&!x.suspended&&!x.removed&&(full?(!isFree(x)||seesFree(u)):inhouse(x)))}
-function tmSorted(list){const k=TM.sort,d=TM.dir;const val={name:x=>x.name.toLowerCase(),job:x=>jobTitles(x).toLowerCase(),dept:x=>String(x.dept||'').toLowerCase(),tasks:x=>tmOpenTasks(x),start:x=>String(x.joined||''),contract:x=>CONTRACTS.findIndex(c=>c[0]===ctOf(x)),id:x=>idNo(x)}[k];
+function tmSorted(list){const k=TM.sort,d=TM.dir;const val={name:x=>x.name.toLowerCase(),job:x=>jobTitles(x).toLowerCase(),dept:x=>String(x.dept||'').toLowerCase(),tasks:x=>tmOpenTasks(x),start:x=>String(x.joined||''),contract:x=>CONTRACTS.findIndex(c=>c[0]===ctOf(x)),id:x=>idNo(x),mail:x=>String(x.email||'').toLowerCase(),phone:x=>String(x.phone||'')}[k];
  if(!val)return list.slice().sort((a,b)=>(isOwner(b)?1:0)-(isOwner(a)?1:0)||(a.job==='founder'?-1:b.job==='founder'?1:0)||a.name.localeCompare(b.name));
  return list.slice().sort((a,b)=>{const x=val(a),y=val(b);return(x<y?-1:x>y?1:0)*d||a.name.localeCompare(b.name)})}
 function tmFiltered(list){return list.filter(x=>(!TM.dept.length||TM.dept.includes(x.dept||'Unassigned'))&&(!TM.ct.length||TM.ct.includes(ctOf(x)))&&(!TM.job.length||TM.job.includes(jobTitles(x))))}
@@ -5914,19 +5914,20 @@ function teamList(){const u=me();const full=can('team.view');const all=tmPeople(
  const chip=(g,v,l,n)=>`<a class="chip ${TM[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="tmFlt" data-arg="${g}|${esc(v)}">${esc(l)}<span style="opacity:.6;margin-left:4px">${n}</span></a>`;
  /* smart options only: a group appears only when it can actually change the list */
  const grp=(t,g,list,lab)=>list.length>1?`<div class="tmpr"><span class="tiny faint">${t}</span>${list.map(([v,n])=>chip(g,v,lab?lab(v):v,n)).join('')}</div>`:'';
- const SORTS=[['default','Default'],['name','Name'],...(depts.length>1?[['dept','Department']]:[]),...(jobs.length>1?[['job','Job title']]:[]),...(all.some(x=>tmOpenTasks(x))?[['tasks','Busiest']]:[]),...(new Set(all.map(x=>x.joined)).size>1?[['start','Newest']]:[])];
- if(!SORTS.some(x=>x[0]===TM.sort))TM.sort='default';
+ const SORTS=[['name','Name'],['dept','Department'],['job','Job title'],['tasks','Busiest']];
  const ctl=CONTRACTS.reduce((m,c)=>(m[c[0]]=c[1],m),{});
- const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr"><span class="tiny faint">Sort</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}${TM.sort!=='default'?`<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a>`:''}</div>${grp('Department','dept',depts)}${grp('Contract','ct',cts,v=>ctl[v])}${grp('Job title','job',jobs)}${nf||TM.sort!=='default'?`<div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear</a></div>`:''}</div>`:'';
- const head=full?`<div class="tmr tmh"><span>ID</span><span></span><span>Name</span><span class="tmjob">Job title</span><span class="tmdept">Department</span><span class="tmmail">Email</span><span class="tmtk">Tasks</span><span class="tmph">Phone</span><span class="tmct">Contract</span><span class="tmact"></span><span class="tmchev"></span></div>`:'';
- const sf=`<div class="tmpos"><a class="iconbtn tmsf${TM.panel||nf||TM.sort!=='default'?' on':''}" data-act="tmPanel" title="Sort and filter" aria-label="Sort and filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${panel}</div>`;
+ const hasG=depts.length>1||jobs.length>1||cts.length>1;
+ const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr tm-mo"><span class="tiny faint">Sort</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}${TM.sort===k?(TM.dir>0?' ▲':' ▼'):''}</a>`).join('')}</div>${grp('Department','dept',depts)}${grp('Contract','ct',cts,v=>ctl[v])}${grp('Job title','job',jobs)}${nf?`<div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear</a></div>`:''}</div>`:'';
+ const H=(k,l,c)=>`<span class="tmsh${c?' '+c:''}${TM.sort===k?' on':''}" data-act="tmSort" data-arg="${k}" title="Sort by ${l}">${l}${TM.sort===k?`<i>${TM.dir>0?'▲':'▼'}</i>`:''}</span>`;
+ const head=full?`<div class="tmr tmh">${H('id','ID')}<span></span>${H('name','Name')}${H('job','Job title','tmjob')}${H('dept','Department','tmdept')}${H('mail','Email','tmmail')}${H('tasks','Tasks','tmtk')}${H('phone','Phone','tmph')}${H('contract','Contract','tmct')}<span class="tmact"></span><span class="tmchev"></span></div>`:'';
+ const sf=!hasG&&!nf?'':`<div class="tmpos"><a class="iconbtn tmsf${TM.panel||nf?' on':''}" data-act="tmPanel" title="Sort and filter" aria-label="Sort and filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${panel}</div>`;
  return`<div class="row tmtop"><div class="grow"></div>${sf}${canPeople()?`<a class="btn pri" data-act="addMember">${ic('plus',16)}Add member</a>`:''}</div>
  <div class="card tmwrap"><div class="tmlist">${head}${rows.map(x=>tmRow(x,full)).join('')||'<div class="empty">No one matches</div>'}</div></div>`}
 Object.assign(ACT,{
  tmProfile:id=>go('profile',id),
  tmOpen:id=>{TM.open.has(id)?TM.open.delete(id):TM.open.add(id);render()},
  tmPanel:()=>{TM.panel=!TM.panel;render()},
- tmSort:k=>{if(TM.sort===k)TM.dir=-TM.dir;else{TM.sort=k;TM.dir=k==='tasks'?-1:1}render()},
+ tmSort:k=>{if(TM.sort!==k){TM.sort=k;TM.dir=k==='tasks'?-1:1}else if(TM.dir===(k==='tasks'?-1:1))TM.dir=-TM.dir;else{TM.sort='default';TM.dir=1}render()},
  tmDir:()=>{TM.dir=-TM.dir;render()},
  tmFlt:a=>{const[g,...r]=String(a).split('|');const v=r.join('|');const l=TM[g];const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);render()},
  tmClear:()=>{TM.dept=[];TM.ct=[];TM.job=[];TM.sort='default';TM.dir=1;render()},
@@ -8434,6 +8435,7 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .tmr{display:grid;grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) minmax(130px,1.2fr) 40px 96px 92px 84px 16px;gap:8px;align-items:center;padding:5px 10px;border-top:1px solid var(--line2);cursor:pointer;font-size:12.5px;line-height:1.25}
 .tmr.tmlim{grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) 84px 16px}
 .tmr .avatar,.tmr .av{width:28px!important;height:28px!important;font-size:11px!important}
+.tmsh{cursor:pointer;user-select:none;white-space:nowrap}.tmsh:hover,.tmsh.on{color:var(--gold2)}.tmsh i{font-style:normal;font-size:8px;margin-left:3px}
 .tmr.tmh{cursor:default;border-top:0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:6px;padding-bottom:2px}
 .tmi:first-of-type .tmr{border-top:0}.tmi+.tmi{border-top:1px solid color-mix(in srgb,var(--line2) 70%,transparent)}.tmi+.tmi>.tmr{border-top:0}.tmi:nth-of-type(even)>.tmr{background:color-mix(in srgb,var(--text) 4%,transparent)}.tmi:hover>.tmr{background:color-mix(in srgb,var(--text) 7%,transparent)}.tmi.open>.tmr{background:color-mix(in srgb,var(--gold) 6%,transparent)}
 .tmr>span,.tmn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmn b{font-weight:600}.tmsub{display:none}
