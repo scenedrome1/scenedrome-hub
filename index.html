@@ -5836,11 +5836,11 @@ ACT.pgBg=a=>{const[k,v]=String(a).split('|');if(!(isOwner()||can('settings.manag
 window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(location.hash||'').slice(2).split('/')[0]||''}catch(e){}if(!me())v='login';if(!v)v='home';H.setAttribute('data-pg',v);H.setAttribute('data-pgbg',(BRAND.pageBg||{})[v]||'image');if(!document.getElementById('sd-pgbg')){const st=document.createElement('style');st.id='sd-pgbg';st.textContent='html[data-pgbg="plain"] body{background-image:none!important}html[data-pgbg="gradient"] body{background-image:linear-gradient(180deg,var(--bg),var(--panel))!important}';document.head.appendChild(st)}};
 window.addEventListener('hashchange',()=>window.applyPageBg());
 /* ===== Team: one condensed list (search, select, sort & filter in one button); a click reveals the rest ===== */
-const TM={sort:'default',dir:1,dept:[],ct:[],job:[],sel:new Set(),open:new Set(),panel:false};
+const TM={sort:'default',dir:1,dept:[],ct:[],job:[],open:new Set(),panel:false};
 const CONTRACTS=[['full','Full time'],['part','Part time'],['remote','Remotely'],['free','Freelance']];
 const ctOf=x=>x.contract||(isFree(x)?'free':'full');
 const ctLabel=x=>(CONTRACTS.find(c=>c[0]===ctOf(x))||CONTRACTS[0])[1];
-const idNo=x=>x.empNo||String(S.users.filter(u=>isStaff(u)).indexOf(x)+1).padStart(3,'0');
+const idNo=x=>x.empNo||String(S.users.filter(u=>isStaff(u)).indexOf(x)+1).padStart(2,'0');
 const tmOpenTasks=x=>S.tasks.filter(t=>tAs(t,x.id)&&t.status!=='done').length;
 const tmProjects=x=>S.projects.filter(p=>onProject(p,x)&&p.status!=='done'&&p.status!=='cancelled');
 const tmSvg=(d,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -5859,36 +5859,32 @@ function tmRow(x,full){const ed=full&&canEditUser(x),open=TM.open.has(x.id),pr=t
  const det=full?`<div class="tmgrid">${tmField(x,'empNo','ID no.','text',ed).replace(/value="[^"]*"/,`value="${esc(idNo(x))}"`)}${tmField(x,'name','Name','text',ed)}${tmField(x,'title','Job title','text',ed).replace(/value="[^"]*"/,`value="${esc(x.title||jobTitles(x))}"`)}${tmField(x,'dept','Department','',ed)}<div class="tmf"><span class="tiny faint">Email</span><span>${esc(x.email||'—')}</span></div>${tmField(x,'phone','Phone','tel',ed)}${tmField(x,'birthday','Birthday','date',ed)}${tmField(x,'year','Starting year','number',ed,'min="1990" max="2100"')}${tmField(x,'address','Address','text',ed)}<div class="tmf tm-mo"><span class="tiny faint">Contract</span>${tmCt(x,ed)}</div></div>
  <div class="tmres"><div><span class="tiny faint">Leave left</span><b>${x.leave||0}d</b></div><div><span class="tiny faint">Overtime</span><b>${x.overtime||0}h</b></div><div><span class="tiny faint">Tasks</span><b>${tk}</b></div>${can('team.evaluate')&&!isOwner(x)?`<a class="evstar ${x.perf?'on':''}" data-act="evalUser" data-arg="${x.id}" title="Evaluate">${x.perf?'★ '+(+x.perf).toFixed(1):'☆'}</a>`:''}</div>`:'';
  const prj=`<div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">Projects</span>${pr.length?pr.map(p=>`<span class="chip">${esc(p.name)}</span>`).join(''):'<span class="tiny faint">Not on an active project</span>'}</div>`;
- return`<div class="tmi${open?' open':''}"><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}">${full?`<input type="checkbox" class="tmc" data-act="tmSel" data-arg="${x.id}" ${TM.sel.has(x.id)?'checked':''} aria-label="Select">`:'<span></span>'}<span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,36)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span><span class="tmchev">${tmSvg(open?TMI.up:TMI.down,16)}</span></div><div class="tmd">${det}${prj}<div style="margin-top:8px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a></div></div></div>`}
+ return`<div class="tmi${open?' open':''}"><div class="tmr${full?'':' tmlim'}" data-act="tmOpen" data-arg="${x.id}"><span class="tmid tiny faint">${esc(idNo(x))}</span>${av(x,28)}<div class="tmn"><b>${esc(x.name)}</b>${mockChip(x)}<div class="tiny faint tmsub">${esc(jobTitles(x)||x.title||'')}</div></div><span class="tmjob">${esc(x.title||jobTitles(x))}</span><span class="tmdept">${esc(x.dept||'Unassigned')}</span>${full?`<span class="tmmail">${esc(x.email||'')}</span><span class="tmtk">${tk}</span><span class="tmph">${esc(x.phone||'')}</span><span class="tmct">${tmCt(x,ed)}</span>`:''}<span class="tmact">${acts}</span><span class="tmchev">${tmSvg(open?TMI.up:TMI.down,16)}</span></div><div class="tmd">${det}${prj}<div style="margin-top:8px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a></div></div></div>`}
 function tmCt(x,ed){return ed?`<a class="btn sm" data-act="tmContract" data-arg="${x.id}" title="Click to change">${ctLabel(x)}</a>`:`<span class="chip">${ctLabel(x)}</span>`}
 function teamList(){const u=me();const full=can('team.view');const all=tmPeople();const rows=tmSorted(tmFiltered(all));
- const depts=[...new Set(all.map(x=>x.dept||'Unassigned'))].sort(),jobs=[...new Set(all.map(x=>jobTitles(x)).filter(Boolean))].sort();
+ const cnt=(f)=>{const m={};all.forEach(x=>{const k=f(x);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0]))};
+ const depts=cnt(x=>x.dept||'Unassigned'),jobs=cnt(x=>jobTitles(x)),cts=cnt(x=>ctOf(x));
  const nf=TM.dept.length+TM.ct.length+TM.job.length;
- const chip=(g,v,l)=>`<a class="chip ${TM[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="tmFlt" data-arg="${g}|${esc(v)}">${esc(l)}</a>`;
- const SORTS=[['default','Default'],['name','Name'],['job','Job title'],['dept','Department'],['tasks','Tasks'],['start','Start'],['contract','Contract'],['id','ID']];
- const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr"><span class="tiny faint">Sort by</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a></div>
- <div class="tmpr"><span class="tiny faint">Department</span>${depts.map(d=>chip('dept',d,d)).join('')}</div>
- <div class="tmpr"><span class="tiny faint">Contract</span>${CONTRACTS.map(([k,l])=>chip('ct',k,l)).join('')}</div>
- <div class="tmpr"><span class="tiny faint">Job title</span>${jobs.map(j=>chip('job',j,j)).join('')}</div>
- <div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear all</a></div></div>`:'';
- const bulk=TM.sel.size?`<div class="card tmbulk"><b>${TM.sel.size} selected</b><span class="tiny faint">Contract</span>${CONTRACTS.map(([k,l])=>`<a class="btn sm" data-act="tmBulkCt" data-arg="${k}">${l}</a>`).join('')}<select data-change="tmBulkDept"><option value="">Department…</option>${DEPTS.map(d=>`<option>${esc(d)}</option>`).join('')}</select><a class="btn sm ghost" data-act="tmSelClear">Clear selection</a></div>`:'';
- const head=full?`<div class="tmr tmh"><input type="checkbox" class="tmc" data-act="tmAll" ${rows.length&&rows.every(x=>TM.sel.has(x.id))?'checked':''} aria-label="Select all"><span>ID</span><span></span><span>Name</span><span class="tmjob">Job title</span><span class="tmdept">Department</span><span class="tmmail">Email</span><span class="tmtk">Tasks</span><span class="tmph">Phone</span><span class="tmct">Contract</span><span class="tmact"></span><span class="tmchev"></span></div>`:'';
+ const chip=(g,v,l,n)=>`<a class="chip ${TM[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="tmFlt" data-arg="${g}|${esc(v)}">${esc(l)}<span style="opacity:.6;margin-left:4px">${n}</span></a>`;
+ /* smart options only: a group appears only when it can actually change the list */
+ const grp=(t,g,list,lab)=>list.length>1?`<div class="tmpr"><span class="tiny faint">${t}</span>${list.map(([v,n])=>chip(g,v,lab?lab(v):v,n)).join('')}</div>`:'';
+ const SORTS=[['default','Default'],['name','Name'],...(depts.length>1?[['dept','Department']]:[]),...(jobs.length>1?[['job','Job title']]:[]),...(all.some(x=>tmOpenTasks(x))?[['tasks','Busiest']]:[]),...(new Set(all.map(x=>x.joined)).size>1?[['start','Newest']]:[])];
+ if(!SORTS.some(x=>x[0]===TM.sort))TM.sort='default';
+ const ctl=CONTRACTS.reduce((m,c)=>(m[c[0]]=c[1],m),{});
+ const panel=TM.panel?`<div class="card tmpanel tmmenu"><div class="tmpr"><span class="tiny faint">Sort</span>${SORTS.map(([k,l])=>`<a class="chip ${TM.sort===k?'gold':''}" style="cursor:pointer" data-act="tmSort" data-arg="${k}">${l}</a>`).join('')}${TM.sort!=='default'?`<a class="iconbtn sm" data-act="tmDir" title="${TM.dir>0?'Ascending':'Descending'}" aria-label="Direction">${tmSvg(TM.dir>0?TMI.up:TMI.down,14)}</a>`:''}</div>${grp('Department','dept',depts)}${grp('Contract','ct',cts,v=>ctl[v])}${grp('Job title','job',jobs)}${nf||TM.sort!=='default'?`<div class="tmpr"><a class="btn sm ghost" data-act="tmClear">Clear</a></div>`:''}</div>`:'';
+ const head=full?`<div class="tmr tmh"><span>ID</span><span></span><span>Name</span><span class="tmjob">Job title</span><span class="tmdept">Department</span><span class="tmmail">Email</span><span class="tmtk">Tasks</span><span class="tmph">Phone</span><span class="tmct">Contract</span><span class="tmact"></span><span class="tmchev"></span></div>`:'';
  const sf=`<div class="tmpos"><a class="iconbtn tmsf${TM.panel||nf||TM.sort!=='default'?' on':''}" data-act="tmPanel" title="Sort and filter" aria-label="Sort and filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${panel}</div>`;
- return`<div class="row tmtop"><div class="grow"></div>${sf}${canPeople()?`<a class="btn pri" data-act="addMember">${ic('plus',16)}Add member</a>`:''}</div>${bulk}
+ return`<div class="row tmtop"><div class="grow"></div>${sf}${canPeople()?`<a class="btn pri" data-act="addMember">${ic('plus',16)}Add member</a>`:''}</div>
  <div class="card tmwrap"><div class="tmlist">${head}${rows.map(x=>tmRow(x,full)).join('')||'<div class="empty">No one matches</div>'}</div></div>`}
 Object.assign(ACT,{
  tmProfile:id=>go('profile',id),
  tmOpen:id=>{TM.open.has(id)?TM.open.delete(id):TM.open.add(id);render()},
- tmSel:id=>{TM.sel.has(id)?TM.sel.delete(id):TM.sel.add(id);render()},
- tmAll:()=>{const rows=tmSorted(tmFiltered(tmPeople()));const all=rows.every(x=>TM.sel.has(x.id));rows.forEach(x=>all?TM.sel.delete(x.id):TM.sel.add(x.id));render()},
- tmSelClear:()=>{TM.sel.clear();render()},
  tmPanel:()=>{TM.panel=!TM.panel;render()},
  tmSort:k=>{if(TM.sort===k)TM.dir=-TM.dir;else{TM.sort=k;TM.dir=k==='tasks'?-1:1}render()},
  tmDir:()=>{TM.dir=-TM.dir;render()},
  tmFlt:a=>{const[g,...r]=String(a).split('|');const v=r.join('|');const l=TM[g];const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);render()},
  tmClear:()=>{TM.dept=[];TM.ct=[];TM.job=[];TM.sort='default';TM.dir=1;render()},
- tmContract:id=>{const x=U(id);if(!x||!canEditUser(x))return;const i=CONTRACTS.findIndex(c=>c[0]===ctOf(x));x.contract=CONTRACTS[(i+1)%CONTRACTS.length][0];save();render()},
- tmBulkCt:k=>{let n=0;TM.sel.forEach(id=>{const x=U(id);if(x&&canEditUser(x)){x.contract=k;n++}});save();render();toast(`${n} updated`,'ok')}
+ tmContract:id=>{const x=U(id);if(!x||!canEditUser(x))return;const i=CONTRACTS.findIndex(c=>c[0]===ctOf(x));x.contract=CONTRACTS[(i+1)%CONTRACTS.length][0];save();render()}
 });
 Object.assign(CHG,{
  tmField:(a,el)=>{const[id,f]=String(a).split('|');const x=U(id);if(!x||!canEditUser(x))return;const v=String(el.value||'').trim();
@@ -5897,8 +5893,7 @@ Object.assign(CHG,{
   else if(f==='name'){if(!v)return;x.name=v}
   else if(['dept','phone','address','birthday','empNo'].includes(f))x[f]=v;
   else return;
-  save();render();toast('Saved','ok')},
- tmBulkDept:(a,el)=>{const v=el.value;if(!v)return;let n=0;TM.sel.forEach(id=>{const x=U(id);if(x&&canEditUser(x)){x.dept=v;n++}});save();render();toast(`${n} updated`,'ok')}
+  save();render();toast('Saved','ok')}
 });
 document.addEventListener('click',e=>{if(TM.panel&&!(e.target.closest&&e.target.closest('.tmpos'))){TM.panel=false;if(V.v==='team')render()}});
 
@@ -8383,22 +8378,27 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .tmmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;width:min(560px,92vw);box-shadow:0 18px 44px -14px rgba(0,0,0,.8)}
 .tmpanel{padding:10px 14px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0}.tmpr>.tiny{width:84px}
 .tmbulk select{width:auto}.tmbulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 14px}
-.tmwrap{padding:0;overflow-x:auto}.tmlist{min-width:1060px}
-.tmr{display:grid;grid-template-columns:26px 50px 36px minmax(140px,1.2fr) minmax(110px,1fr) minmax(90px,.8fr) minmax(150px,1.2fr) 44px 110px 104px 100px 22px;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}
-.tmr.tmlim{grid-template-columns:26px 50px 36px minmax(140px,1.2fr) minmax(110px,1fr) minmax(90px,.8fr) 100px 22px}
-.tmr.tmh{cursor:default;border-top:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.tmwrap{padding:0;overflow-x:auto}.tmlist{min-width:900px}
+.tmr{display:grid;grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) minmax(130px,1.2fr) 40px 96px 92px 84px 16px;gap:8px;align-items:center;padding:4px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:12.5px;line-height:1.25}
+.tmr.tmlim{grid-template-columns:3ch 28px minmax(120px,1.2fr) minmax(100px,1fr) minmax(80px,.8fr) 84px 16px}
+.tmr .avatar,.tmr .av{width:28px!important;height:28px!important;font-size:11px!important}
+.tmr.tmh{cursor:default;border-top:0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:6px;padding-bottom:2px}
 .tmi:first-of-type .tmr{border-top:0}.tmi.open>.tmr{background:color-mix(in srgb,var(--gold) 6%,transparent)}
 .tmr>span,.tmn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmn b{font-weight:600}.tmsub{display:none}
-.tmtk{text-align:center}.tmact{display:flex;gap:4px;justify-content:flex-end}.tmchev{color:var(--faint);display:flex}
-.tmd{display:none;padding:6px 14px 14px 60px;border-top:1px dashed var(--line)}.tmi.open>.tmd{display:block}
-.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:8px}
-.tmf{display:flex;flex-direction:column;gap:3px;min-width:0}.tmf input,.tmf select{width:100%}.tmf>span:not(.tiny){padding:7px 0;overflow:hidden;text-overflow:ellipsis}
-.tmres{display:flex;gap:22px;align-items:center;margin-top:12px;flex-wrap:wrap}.tmres>div{display:flex;flex-direction:column}
+.tmtk{text-align:center}.tmact{display:flex;gap:3px;justify-content:flex-end}.tmact .iconbtn{width:24px;height:24px;min-width:0;padding:0}.tmchev{color:var(--faint);display:flex}
+html body .tmr .btn.sm{padding:2px 8px!important;font-size:11.5px!important;min-height:0!important;height:24px!important;line-height:1.5}
+.tmd{display:none;padding:2px 10px 8px 42px;border-top:1px dashed var(--line)}.tmi.open>.tmd{display:block}
+.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 8px;margin-top:4px}
+.tmf{display:flex;flex-direction:column;gap:0;min-width:0}.tmf>.tiny{font-size:10px}html body .tmf input,html body .tmf select{width:100%;padding:0 7px!important;font-size:12.5px!important;min-height:0!important;height:26px!important;box-sizing:border-box}.tmf>span:not(.tiny){padding:3px 0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.tmd .lkv.lkpen{padding:3px 28px 3px 0;min-height:24px;font-size:12.5px}
+.tmres{display:flex;gap:16px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:12.5px}.tmres>div{display:flex;flex-direction:column;line-height:1.2}.tmres b{font-weight:600}
+.tmd .row.wrap{margin-top:4px!important}.tmd .chip{font-size:11px;padding:0 8px}
 .tm-mo{display:none}
+.tmpanel{padding:6px 10px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 0}.tmpr>.tiny{width:70px;font-size:10.5px}.tmpr .chip{font-size:11px;padding:0 8px}
 @media(max-width:760px){
- .tmlist{min-width:0}.tmr,.tmr.tmlim{grid-template-columns:24px 34px 34px minmax(0,1fr) auto;gap:8px;padding:8px 10px}
- .tmjob,.tmdept,.tmmail,.tmtk,.tmph,.tmct,.tmchev,.tmbtxt{display:none}.tmsub{display:block}.tmr.tmh{display:none}
- .tmd{padding:6px 12px 12px}.tm-mo{display:flex}.tmgrid{grid-template-columns:1fr 1fr}.tmpr>.tiny{width:100%}}
+ .tmlist{min-width:0}.tmr,.tmr.tmlim{grid-template-columns:3ch 28px minmax(0,1fr) auto;gap:8px;padding:5px 8px}
+ .tmjob,.tmdept,.tmmail,.tmtk,.tmph,.tmct,.tmchev,.tmbtxt{display:none}.tmsub{display:block;font-size:11px}.tmr.tmh{display:none}
+ .tmd{padding:2px 10px 8px}.tm-mo{display:flex}.tmgrid{grid-template-columns:1fr 1fr}.tmpr>.tiny{width:100%}}
 </style>
 <style id="sd-phonebar">
 /* SCENEDROME Hub · phone bottom bar: Home · Projects · Chat · ••• · Profile */
