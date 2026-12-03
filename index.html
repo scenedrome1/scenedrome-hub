@@ -1573,6 +1573,7 @@ return`<div class="hello"><div class="grow"><div class="eyebrow">Settings</div><
 <div class="sec-title"><h2>Colours</h2></div><div id="sd-colours-slot"></div>
 <div class="sec-title"><h2>Sign-in page</h2></div>${loginSettings()}
 <div class="sec-title"><h2>Page backgrounds</h2></div><div class="card">${pgRows()}</div>
+<div class="sec-title"><h2>List rows</h2></div>${rowSettings()}
 <div class="sec-title"><h2>Fonts</h2></div><div class="card"><div class="grid g2">${font('display','Headings')}${font('body','Body text')}${font('uiFont','Buttons, labels & table heads',true)}${arFont()}</div><div style="margin-top:14px"><h2 style="font-size:20px">The quick brown fox</h2><div class="muted">Body text looks like this — readable at small sizes in tables and chats.</div></div></div>
 <div class="sec-title"><h2>Names & words</h2></div><div class="card"><div class="formgrid">${txt('studio','Studio name')}${txt('hubName','Portal name (e.g. Hub)')}${txt('domain','Web address shown')}${txt('footer','Login footer line')}${txt('welcome','Login title')}${txt('signinHelp','Login help line')}${txt('headline','Login headline — one line per row, the last row is highlighted',true)}${txt('tagline','Login description',true)}</div></div>`};
 async function brandImage(f,max){if(f.type==='image/svg+xml'){if(f.size>400000)return{err:'SVG is over 400 KB'};return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r({data:fr.result});fr.readAsDataURL(f)})}
@@ -6059,6 +6060,20 @@ Object.assign(CHG,{
  clCoName:(a,el)=>{const old=decodeURIComponent(a);const v=String(el.value||'').trim();const ms=clMembers(old);if(!v||v===old||!ms.length)return;if(!ms.some(canEditUser))return;ms.forEach(m=>{if(canEditUser(m))m.company=v});if(CL.cedit.delete(old))CL.cedit.add(v);if(CL.copen.delete(old))CL.copen.add(v);save();render();toast('Saved','ok')}
 });
 document.addEventListener('click',e=>{const t=e.target.closest?e.target:null;let r=false;if(CL.panel&&!(t&&t.closest('.tmpos'))){CL.panel=null;r=true}if(CL.stm&&!(t&&t.closest('.tmctw'))){CL.stm=null;r=true}if(r&&V.v==='clients')render()});
+/* ===== List rows: divider colour, contrast, height (Team, Clients, Partners) ===== */
+const rwOf=()=>Object.assign({line:'',off:false,shade:4,h:'normal'},BRAND.rows||{});
+function applyRows(){const r=rwOf();const pad={compact:4,normal:7,roomy:11}[r.h]||7;let st=document.getElementById('sd-rows');if(!st){st=document.createElement('style');st.id='sd-rows';document.head.appendChild(st)}
+ const css=`:root{--rw-pad:${pad}px;--rw-shade:${+r.shade}%;${r.off?'--rw-line:transparent;':r.line?`--rw-line:${r.line};`:''}}`;if(st.textContent!==css)st.textContent=css}
+function rowSettings(){if(!(isOwner()||can('settings.manage')))return'';const r=rwOf();const lab=t=>`<span style="width:150px;font-size:13px" class="muted">${t}</span>`;const row=(t,x,n)=>`<div class="row wrap" style="gap:10px;padding:8px 0;align-items:center;${n?'border-top:1px solid var(--line)':''}">${lab(t)}${x}</div>`;
+ const cur=r.line||getComputedStyle(document.documentElement).getPropertyValue('--line2').trim()||'#24524a';const hex=/^#[0-9a-f]{6}$/i.test(cur)?cur:'#24524a';
+ const seg=[['compact','Compact'],['normal','Normal'],['roomy','Roomy']].map(([k,l])=>`<a class="chip ${r.h===k?'gold':''}" style="cursor:pointer" data-act="rwField" data-arg="h|${k}">${l}</a>`).join('');
+ return`<div class="card"><div class="row" style="align-items:center;margin-bottom:4px"><span class="tiny faint">Applies to the Team, Clients and Partner lists</span><a class="iconbtn sm" title="Reset list rows" aria-label="Reset list rows" data-act="rwReset" style="margin-left:auto">${ic('rst',15)}</a></div>${row('Divider line',`<input type="color" title="Divider colour" aria-label="Divider colour" value="${esc(hex)}" data-change="rwField" data-arg="line" style="width:34px;height:30px;padding:2px;border-radius:8px"><a class="chip ${r.off?'gold':''}" style="cursor:pointer" data-act="rwField" data-arg="off|${r.off?'':'1'}">${r.off?'Hidden':'Hide'}</a>${r.line?`<a class="iconbtn sm" title="Back to theme" aria-label="Back to theme" data-act="rwField" data-arg="line|">${ic('x',14)}</a>`:''}`,0)}${row('Row contrast',`<input type="range" min="0" max="12" value="${+r.shade}" data-change="rwField" data-arg="shade" style="width:160px"><span class="tiny faint" style="width:38px">${+r.shade}%</span>`,1)}${row('Row height',seg,1)}</div>`}
+Object.assign(ACT,{
+ rwField:(a,el)=>{if(!(isOwner()||can('settings.manage')))return;const[f,...v]=String(a).split('|');let val=v.length?v.join('|'):(el&&el.value);if(f==='off')val=!!val;if(f==='shade')val=+val;BRAND.rows=Object.assign({},BRAND.rows||{},{[f]:val});if(f==='line'&&!val)delete BRAND.rows.line;brandSave();applyRows();render()},
+ rwReset:()=>{delete BRAND.rows;brandSave();applyRows();render();toast('List rows back to default','ok')}
+});
+Object.assign(CHG,{rwField:ACT.rwField});
+{const _rdRw=render;render=function(){_rdRw.apply(this,arguments);try{applyRows()}catch(e){}}}
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
@@ -8546,12 +8561,12 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .tmpanel{padding:10px 14px}.tmpr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0}.tmpr>.tiny{width:84px}
 .tmbulk select{width:auto}.tmbulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 14px}
 .tmwrap{padding:0;overflow-x:auto}.tmlist{min-width:820px}
-.tmr{display:grid;grid-template-columns:3ch 32px minmax(140px,1.3fr) minmax(120px,1.1fr) minmax(90px,.8fr) 48px 112px 92px;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid var(--line2);cursor:pointer;font-size:14px;line-height:1.3}
+.tmr{display:grid;grid-template-columns:3ch 32px minmax(140px,1.3fr) minmax(120px,1.1fr) minmax(90px,.8fr) 48px 112px 92px;gap:10px;align-items:center;padding:var(--rw-pad,7px) 12px;border-top:1px solid var(--rw-line,var(--line2));cursor:pointer;font-size:14px;line-height:1.3}
 .tmr.tmlim{grid-template-columns:3ch 32px minmax(140px,1.3fr) minmax(120px,1.1fr) minmax(90px,.8fr) 92px}
 .tmr .avatar,.tmr .av{width:32px!important;height:32px!important;font-size:12px!important}
 .tmsh{cursor:pointer;user-select:none;white-space:nowrap}.tmsh:hover,.tmsh.on{color:var(--gold2)}.tmsh i{font-style:normal;font-size:8px;margin-left:3px}
 .tmr.tmh{cursor:default;border-top:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:8px;padding-bottom:3px}
-.tmi:first-of-type .tmr{border-top:0}.tmi+.tmi{border-top:1px solid color-mix(in srgb,var(--line2) 70%,transparent)}.tmi+.tmi>.tmr{border-top:0}.tmi:nth-of-type(even)>.tmr{background:color-mix(in srgb,var(--text) 4%,transparent)}.tmi:hover>.tmr{background:color-mix(in srgb,var(--text) 7%,transparent)}.tmi.open>.tmr{background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.tmi:first-of-type .tmr{border-top:0}.tmi+.tmi{border-top:1px solid color-mix(in srgb,var(--rw-line,var(--line2)) 70%,transparent)}.tmi+.tmi>.tmr{border-top:0}.tmi:nth-of-type(even)>.tmr{background:color-mix(in srgb,var(--text) var(--rw-shade,4%),transparent)}.tmi:hover>.tmr{background:color-mix(in srgb,var(--text) 7%,transparent)}.tmi.open>.tmr{background:color-mix(in srgb,var(--gold) 6%,transparent)}
 .tmr>span,.tmn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmn b{font-weight:600}.tmsub{display:none}
 .tmtk{text-align:center}.tmact{display:flex;gap:3px;justify-content:flex-end}.tmact .iconbtn{width:26px;height:26px;min-width:0;padding:0}.tmchev{color:var(--faint);display:flex}
 html body .tmr .btn.sm{padding:2px 8px!important;font-size:11.5px!important;min-height:0!important;height:24px!important;line-height:1.5}
