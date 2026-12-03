@@ -5956,7 +5956,7 @@ Object.assign(CHG,{
   else if(f==='title'){x.titleCustom=!!v;x.title=v||jobTitles(x)}
   else if(f==='name'){if(!v)return;x.name=v}
   else if(f==='leave'){x.leave=Math.max(0,+v||0)}
-  else if(f==='email'){const em=v.toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Enter a valid email','bad');render();return}if(S.users.some(u=>u.id!==x.id&&String(u.email||'').toLowerCase()===em)){toast('That email is already used','bad');render();return}x.email=em}
+  else if(f==='email'){const em=v.toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Enter a valid email','bad');render();return}if(S.users.some(u=>u.id!==x.id&&String(u.email||'').toLowerCase()===em)){toast('That email is already used','bad');render();return}emailSet(x,em);return}
   else if(['dept','phone','address','birthday','empNo'].includes(f))x[f]=v;
   else return;
   save();render();toast('Saved','ok')}
@@ -5964,6 +5964,101 @@ Object.assign(CHG,{
 document.addEventListener('click',e=>{const t=e.target.closest?e.target:null;let r=false;if(TM.panel&&!(t&&t.closest('.tmpos'))){TM.panel=false;r=true}if(TM.ctm&&!(t&&t.closest('.tmctw'))){TM.ctm=null;r=true}if(r&&V.v==='team')render()});
 
 {const _rdPg=render;render=function(){_rdPg.apply(this,arguments);try{window.applyPageBg()}catch(e){}}}
+/* ===== Clients: two condensed lists — People and Companies (same system as Team) ===== */
+const CL={p:{k:'default',d:1},c:{k:'default',d:1},f:{st:[],co:[],ro:[],ti:[]},open:new Set(),edit:new Set(),copen:new Set(),cedit:new Set(),stm:null,panel:null};
+const emailSet=(x,em)=>{const fin=()=>{x.email=em;save();render();toast('Saved','ok')};if(LIVE){toast('Updating sign-in email…');adminCall({action:'email',id:x.id,email:em}).then(fin).catch(e=>{toast(e.message,'bad');render()})}else fin()};
+const CLST=[['new','New client','info'],['pot','Potential client','gold'],['cur','Current client','ok'],['bl','Blacklist','bad']];
+const clProjs=x=>S.projects.filter(p=>p.client===x.id||crewList(p).some(k=>k.id===x.id));
+const clSt=x=>x.cstatus||(S.projects.some(p=>p.client===x.id&&p.status==='active')?'cur':'new');
+const clIdNo=x=>x.empNo||String(S.users.filter(u=>u.role==='client'&&!u.removed).indexOf(x)+1).padStart(2,'0');
+const clCo=x=>x.company||'Independent';
+const clMembers=n=>S.users.filter(u=>u.role==='client'&&!u.removed&&clCo(u)===n);
+const clFin=()=>can('fin.receivables');
+function clStBtn(x,ed){const c=clSt(x),m=CLST.find(s=>s[0]===c)||CLST[0];const chip=`<span class="chip ${m[2]}"><span class="dot"></span>${m[1]}</span>`;
+ if(!ed)return chip;
+ return`<span class="tmctw"><a class="tmctb" data-act="clStMenu" data-arg="${x.id}" title="Change status">${chip}</a>${CL.stm===x.id?`<span class="tmctm card">${CLST.map(([k,l,cc])=>`<a class="chip ${cc}${k===c?' on':''}" data-act="clStSet" data-arg="${x.id}|${k}"><span class="dot"></span>${l}</a>`).join('')}</span>`:''}</span>`}
+function clF(x,f,lab,type,on){const v=f==='title'?(x.title||''):f==='company'?(x.company||''):f==='empNo'?clIdNo(x):(x[f]||'');
+ const inp=!on?`<span>${esc(v)||'—'}</span>`:`<input type="${type||'text'}" data-nolock="1" value="${esc(v)}" data-change="clField" data-arg="${x.id}|${f}">`;
+ return`<div class="tmf"><span class="tiny faint">${lab}</span>${inp}</div>`}
+function clExtra(x,on){const L=x.links||{},nl=LINKS.filter(([k])=>L[k]).length,offers=x.offers||[],deal=canSetDeal();let h='';
+ const offc=offers.map(o=>`<a class="chip ${o.closed?'':'gold'}" data-act="offTog" data-arg="${x.id}|${o.id}" style="cursor:pointer">${o.closed?'○ Off':'● On'} · ${esc(o.title)}</a>`).join('');
+ if(on){h+=`<div class="row wrap" style="gap:6px;margin-top:8px;align-items:center">${deal?`<label class="cbx" title="Sees quotation and payments on every project they’re on"><input type="checkbox" data-nolock="1" ${x.deal?'checked':''} data-change="dealSet" data-arg="${x.id}"> Deal &amp; money</label>`:''}<span class="tiny faint" style="margin-left:6px">Offers</span>${offc||'<span class="tiny faint">None yet</span>'}${canClients()?`<a class="btn sm ghost" data-act="offerNew" data-arg="${x.id}|offer">+ Add offer</a><a class="btn sm ghost" data-act="offerNew" data-arg="${x.id}|service">+ Add new service</a>`:''}</div>
+ <details class="tmlinks"><summary class="tiny">Social links${nl?' · '+nl:''}</summary><div class="tmgrid">${LINKS.map(([k,l])=>`<div class="tmf"><span class="tiny faint">${l}</span><input type="url" data-nolock="1" placeholder="https://" value="${esc(L[k]||'')}" data-change="clLink" data-arg="${x.id}|${k}"></div>`).join('')}</div></details>
+ <div class="row wrap" style="gap:6px;margin-top:8px;align-items:center"><span class="tiny faint">Account</span>${canPwdUser(x)?`<a class="btn sm ghost" data-act="resetPwd" data-arg="${x.id}">${ic('key',13)}Reset password</a>`:''}${can('admin.users')&&x.job!=='founder'&&!(isOwner(x)&&!isMainOwner())?`<a class="btn sm ghost" data-act="toggleSuspend" data-arg="${x.id}">${x.suspended?'Activate':'Suspend'}</a>`:''}${can('admin.users')&&x.id!==meId&&!isOwner(x)?`<a class="btn sm ghost" style="color:var(--bad);border-color:var(--bad)" data-act="delUser" data-arg="${x.id}">Remove</a>`:''}${x.suspended?'<span class="chip bad">Suspended</span>':''}</div>`}
+ else{const lk=LINKS.filter(([k])=>L[k]).map(([k,l])=>`<a class="chip" target="_blank" rel="noopener" href="${esc(L[k])}" onclick="event.stopPropagation()">${l}</a>`).join('');
+  if(deal&&x.deal||offc||lk)h+=`<div class="row wrap" style="gap:4px;margin-top:8px">${deal&&x.deal?'<span class="chip gold">Deal &amp; money</span>':''}${offc?`<span class="tiny faint" style="margin:0 4px">Offers</span>${offc}`:''}${lk}</div>`}
+ return h}
+function clPeopleRow(x,u){const ed=canEditUser(x),on=ed&&CL.edit.has(x.id),open=CL.open.has(x.id),ps=clProjs(x),show=typeof canSeeContact==='function'?canSeeContact(x,u):true;
+ const mgr=can('admin.users')&&x.id!==meId&&!(isOwner(x)&&!isOwner());const uv=!!u&&isStaff(u)&&(isMgmt(u)||can('admin.users')||can('people.add')||can('clients.manage'))&&x.id!==meId&&!x.suspended&&!(isOwner(x)&&!isOwner());
+ const acts=`${ed?`<a class="iconbtn sm${on?' on':''}" data-act="clEdit" data-arg="${x.id}" title="Edit" aria-label="Edit">${ic('edit',14)}</a>`:''}${mgr?`<a class="iconbtn sm" data-act="access" data-arg="${x.id}" title="Access" aria-label="Access">${ic('key',14)}</a>`:''}${uv?`<a class="iconbtn sm" data-act="userView" data-arg="${x.id}" title="View as this person" aria-label="View as this person">${tmSvg(TMI.eye,14)}</a>`:''}`;
+ const tags=ps.map(p=>{const c=typeof ccOf==='function'?ccOf(p,x.id):null;const tl=p.client===x.id?'Main contact':(c&&c.title)||'';return`<a class="chip" style="cursor:pointer" data-act="openProject" data-arg="${p.id}">${esc(p.name)}${tl?`<i style="opacity:.65;font-style:normal"> · ${esc(tl)}</i>`:''}</a>`}).join('');
+ const det=`<div class="tmgrid">${clF(x,'empNo','ID no.','text',on)}${clF(x,'name','Name','text',on)}${clF(x,'title','Role','text',on)}${clF(x,'company','Company','text',on)}${show?clF(x,'email','Email','email',on)+clF(x,'phone','Phone','tel',on)+clF(x,'birthday','Birthday','date',on):''}${clF(x,'address','Address','text',on)}<div class="tmf tm-mo"><span class="tiny faint">Status</span>${clStBtn(x,ed)}</div></div>
+ <div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">Projects</span>${tags||'<span class="tiny faint">No project yet</span>'}</div>
+ ${clExtra(x,on)}
+ <div class="row" style="margin-top:6px;gap:10px"><a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="tmProfile" data-arg="${x.id}">Open full profile</a>${on?`<a class="btn sm pri" data-act="clEdit" data-arg="${x.id}">${ic('check',13)}Done</a>`:''}</div>`;
+ return`<div class="tmi${open?' open':''}"><div class="tmr" data-act="clOpen" data-arg="${x.id}"><span class="tmid tiny faint">${esc(clIdNo(x))}</span>${av(x,32)}<div class="tmn"><b>${esc(x.name)}</b><div class="tiny faint tmsub">${esc([x.title,clCo(x)].filter(Boolean).join(' · '))}</div></div><span class="tmjob">${esc(x.title||'Role not set')}</span><span class="tmdept">${esc(clCo(x))}</span><span class="tmtk">${ps.length}</span><span class="tmct">${clStBtn(x,ed)}</span><span class="tmact">${acts}</span></div><div class="tmd">${det}</div></div>`}
+function clCoData(n){const ms=clMembers(n);const ids=ms.map(m=>m.id);const vp=visibleProjects();const ps=S.projects.filter(p=>ids.includes(p.client)&&vp.includes(p));const q=ps.reduce((a,p)=>a+(+p.quote||0),0),pd=ps.reduce((a,p)=>a+(+p.paid||0),0);
+ const main=ms.find(m=>S.projects.some(p=>p.client===m.id))||ms[0];const since=Math.min(...ms.map(m=>new Date(m.joined).getFullYear()||9999));
+ return{n,ms,ps,q,pd,main,since:since===9999?0:since,act:ps.filter(p=>p.status==='active').length,done:ps.filter(p=>p.status==='done').length,tier:tierOf(pd)[0]}}
+const CLTIER=['Bronze','Silver','Gold','Platinum'];
+function clCoRow(d,fin){const k=encodeURIComponent(d.n),open=CL.copen.has(d.n),can0=d.ms.some(canEditUser),on=can0&&CL.cedit.has(d.n);
+ const acts=can0?`<a class="iconbtn sm${on?' on':''}" data-act="clcEdit" data-arg="${k}" title="Edit" aria-label="Edit">${ic('edit',14)}</a>`:'';
+ const pl=d.ps.map(p=>`<a class="chip ${p.status==='done'?'ok':'gold'}" style="cursor:pointer" data-act="openProject" data-arg="${p.id}">${esc(p.name)}<i style="opacity:.65;font-style:normal"> · ${p.status==='done'?'Delivered':projProg(p)+'%'}</i></a>`).join('');
+ const pe=d.ms.map(m=>`<a class="chip" style="cursor:pointer" data-act="tmProfile" data-arg="${m.id}">${esc(m.name)}${m.title?`<i style="opacity:.65;font-style:normal"> · ${esc(m.title)}</i>`:''}</a>`).join('');
+ const nm=on?`<div class="tmf"><span class="tiny faint">Company name</span><input type="text" data-nolock="1" value="${esc(d.n)}" data-change="clCoName" data-arg="${esc(k)}"></div>`:'';
+ const bar=fin?`<span class="clx clpd"><span class="tiny faint">${money(d.pd)} of ${money(d.q)}</span>${bar0(d.q?d.pd/d.q*100:0)}</span>`:'';
+ return`<div class="tmi${open?' open':''}"><div class="tmr clc${fin?'':' nofin'}" data-act="clcOpen" data-arg="${k}"><span class="clm">${esc(d.n.charAt(0).toUpperCase())}</span><div class="tmn"><b>${esc(d.n)}</b><div class="tiny faint tmsub">${esc(d.main?d.main.name:'')}</div></div><span class="clx">${esc(d.main?d.main.name:'—')}</span><span class="clx"><span class="chip gold">${d.tier}</span></span><span class="clx tmtk">${d.act}</span><span class="clx tmtk">${d.done}</span><span class="clx tmtk">${d.since||'—'}</span>${bar}<span class="tmact">${acts}</span></div><div class="tmd">${nm}<div class="row wrap" style="gap:4px;margin-top:6px"><span class="tiny faint" style="margin-right:4px">Projects</span>${pl||'<span class="tiny faint">No project yet</span>'}</div><div class="row wrap" style="gap:4px;margin-top:8px"><span class="tiny faint" style="margin-right:4px">People</span>${pe}</div><div class="row" style="margin-top:6px;gap:10px">${d.main?`<a class="tiny" style="cursor:pointer;color:var(--gold2)" data-act="clientOpen" data-arg="${d.main.id}">Open relationship page</a>`:''}${on?`<a class="btn sm pri" data-act="clcEdit" data-arg="${k}">${ic('check',13)}Done</a>`:''}</div></div></div>`}
+const bar0=v=>`<span class="clbar"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></span>`;
+const clSortFn=(list,s,val)=>{const f=val[s.k];if(!f)return list;return list.slice().sort((a,b)=>{const x=f(a),y=f(b);return(x<y?-1:x>y?1:0)*s.d})};
+function clPanel(which,groups,nf){return`<div class="tmpos"><a class="iconbtn tmsf${CL.panel===which||nf?' on':''}" data-act="clPanel" data-arg="${which}" title="Filter" aria-label="Filter">${tmSvg(TMI.filter,17)}${nf?`<i class="tmdot">${nf}</i>`:''}</a>${CL.panel===which?`<div class="card tmpanel tmmenu">${groups}${nf?`<div class="tmpr"><a class="btn sm ghost" data-act="clClear" data-arg="${which}">Clear</a></div>`:''}</div>`:''}</div>`}
+VIEWS.clients=()=>{const u=me();if(!(isOwner()||seesClients(u)))return deny();
+ const all=S.users.filter(x=>x.role==='client'&&!x.removed);
+ const cnt=f=>{const m={};all.forEach(x=>{const k=f(x);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0]))};
+ const chip=(g,v,l,n)=>`<a class="chip ${CL.f[g].includes(v)?'gold':''}" style="cursor:pointer" data-act="clFlt" data-arg="${g}|${esc(v)}">${esc(l)}<span style="opacity:.6;margin-left:4px">${n}</span></a>`;
+ const grp=(t,g,list,lab)=>list.length>1?`<div class="tmpr"><span class="tiny faint">${t}</span>${list.map(([v,n])=>chip(g,v,lab?lab(v):v,n)).join('')}</div>`:'';
+ const sts=cnt(clSt),cos=cnt(clCo),ros=cnt(x=>x.title);const stl=CLST.reduce((m,s)=>(m[s[0]]=s[1],m),{});
+ const nfp=CL.f.st.length+CL.f.co.length+CL.f.ro.length;
+ const rows=all.filter(x=>(!CL.f.st.length||CL.f.st.includes(clSt(x)))&&(!CL.f.co.length||CL.f.co.includes(clCo(x)))&&(!CL.f.ro.length||CL.f.ro.includes(x.title)));
+ const ord=r=>{const i=CLIENT_ROLES.findIndex(c=>c.toLowerCase()===String(r||'').toLowerCase());return i<0?99:i};
+ const pv={name:x=>x.name.toLowerCase(),role:x=>ord(x.title),company:x=>clCo(x).toLowerCase(),projects:x=>clProjs(x).length,status:x=>CLST.findIndex(s=>s[0]===clSt(x)),id:x=>clIdNo(x)};
+ const sorted=CL.p.k==='default'?rows.slice().sort((a,b)=>clCo(a).localeCompare(clCo(b))||ord(a.title)-ord(b.title)||a.name.localeCompare(b.name)):clSortFn(rows,CL.p,pv);
+ const H=(w,k,l,c)=>{const s=CL[w];return`<span class="tmsh${c?' '+c:''}${s.k===k?' on':''}" data-act="clSort" data-arg="${w}|${k}" title="Sort by ${l}">${l}${s.k===k?`<i>${s.d>0?'▲':'▼'}</i>`:''}</span>`};
+ const phead=`<div class="tmr tmh">${H('p','id','ID')}<span></span>${H('p','name','Name')}${H('p','role','Role','tmjob')}${H('p','company','Company','tmdept')}${H('p','projects','Proj.','tmtk')}${H('p','status','Status','tmct')}<span class="tmact"></span></div>`;
+ const pgr=grp('Status','st',sts,v=>stl[v])+grp('Company','co',cos)+grp('Role','ro',ros);
+ let h=`<div class="row tmtop"><h2 class="clh2">People</h2><span class="chip">${rows.length}</span><div class="grow"></div>${pgr||nfp?clPanel('p',pgr,nfp):''}${canPeople()?`<a class="btn pri" data-act="addClient">${ic('plus',16)}Add</a>`:''}</div>
+ <div class="card tmwrap"><div class="tmlist">${phead}${sorted.map(x=>clPeopleRow(x,u)).join('')||'<div class="empty">No one matches</div>'}</div></div>`;
+ if(can('clients.view')){const fin=clFin();const names=[...new Set(all.map(clCo))];let ds=names.map(clCoData);
+  const tis=Object.entries(ds.reduce((m,d)=>(m[d.tier]=(m[d.tier]||0)+1,m),{})).sort((a,b)=>CLTIER.indexOf(b[0])-CLTIER.indexOf(a[0]));
+  const nfc=CL.f.ti.length;ds=ds.filter(d=>!CL.f.ti.length||CL.f.ti.includes(d.tier));
+  const cv={name:d=>d.n.toLowerCase(),contact:d=>d.main?d.main.name.toLowerCase():'',tier:d=>CLTIER.indexOf(d.tier),active:d=>d.act,done:d=>d.done,since:d=>d.since,paid:d=>d.q?d.pd/d.q:0};
+  ds=CL.c.k==='default'?ds.sort((a,b)=>a.n.localeCompare(b.n)):clSortFn(ds,CL.c,cv);
+  const chead=`<div class="tmr tmh clc${fin?'':' nofin'}"><span></span>${H('c','name','Company')}${H('c','contact','Contact','clx')}${H('c','tier','Tier','clx')}${H('c','active','Active','clx tmtk')}${H('c','done','Done','clx tmtk')}${H('c','since','Since','clx tmtk')}${fin?H('c','paid','Paid','clx'):''}<span class="tmact"></span></div>`;
+  h+=`<div class="row tmtop" style="margin-top:22px"><h2 class="clh2">Companies</h2><span class="chip">${ds.length}</span><div class="grow"></div>${tis.length>1||nfc?clPanel('c',tis.length>1?`<div class="tmpr"><span class="tiny faint">Tier</span>${tis.map(([v,n])=>chip('ti',v,v,n)).join('')}</div>`:'',nfc):''}</div>
+  <div class="card tmwrap"><div class="tmlist">${chead}${ds.map(d=>clCoRow(d,fin)).join('')||'<div class="empty">No companies</div>'}</div></div>`}
+ return h};
+Object.assign(ACT,{
+ clOpen:id=>{CL.open.has(id)?CL.open.delete(id):CL.open.add(id);render()},
+ clcOpen:k=>{const n=decodeURIComponent(k);CL.copen.has(n)?CL.copen.delete(n):CL.copen.add(n);render()},
+ clPanel:w=>{CL.panel=CL.panel===w?null:w;render()},
+ clSort:a=>{const[w,k]=String(a).split('|');const s=CL[w];const num=['projects','tier','active','done','paid'].includes(k);const first=num?-1:1;if(s.k!==k){s.k=k;s.d=first}else if(s.d===first)s.d=-s.d;else{s.k='default';s.d=1}render()},
+ clFlt:a=>{const[g,...r]=String(a).split('|');const v=r.join('|');const l=CL.f[g];const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);render()},
+ clClear:w=>{if(w==='p'){CL.f.st=[];CL.f.co=[];CL.f.ro=[];CL.p={k:'default',d:1}}else{CL.f.ti=[];CL.c={k:'default',d:1}}render()},
+ clStMenu:id=>{CL.stm=CL.stm===id?null:id;render()},
+ clStSet:a=>{const[id,k]=String(a).split('|');const x=U(id);if(x&&canEditUser(x)){x.cstatus=k;save()}CL.stm=null;render()},
+ clEdit:id=>{const x=U(id);if(!x||!canEditUser(x))return;if(CL.edit.has(id))CL.edit.delete(id);else{CL.edit.add(id);CL.open.add(id)}render()},
+ clcEdit:k=>{const n=decodeURIComponent(k);if(CL.cedit.has(n))CL.cedit.delete(n);else{CL.cedit.add(n);CL.copen.add(n)}render()}
+});
+Object.assign(CHG,{
+ clField:(a,el)=>{const[id,f]=String(a).split('|');const x=U(id);if(!x||!canEditUser(x))return;const v=String(el.value||'').trim();
+  if(f==='name'){if(!v)return;x.name=v}
+  else if(f==='email'){const em=v.toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Enter a valid email','bad');render();return}if(S.users.some(u=>u.id!==x.id&&String(u.email||'').toLowerCase()===em)){toast('That email is already used','bad');render();return}emailSet(x,em);return}
+  else if(['title','company','phone','address','birthday','empNo'].includes(f))x[f]=v;
+  else return;
+  save();render();toast('Saved','ok')},
+ clLink:(a,el)=>{const[id,k]=String(a).split('|');const x=U(id);if(!x||!canEditUser(x))return;const v=String(el.value||'').trim();x.links=x.links||{};if(v)x.links[k]=v;else delete x.links[k];save();toast('Saved','ok')},
+ clCoName:(a,el)=>{const old=decodeURIComponent(a);const v=String(el.value||'').trim();const ms=clMembers(old);if(!v||v===old||!ms.length)return;if(!ms.some(canEditUser))return;ms.forEach(m=>{if(canEditUser(m))m.company=v});if(CL.cedit.delete(old))CL.cedit.add(v);if(CL.copen.delete(old))CL.copen.add(v);save();render();toast('Saved','ok')}
+});
+document.addEventListener('click',e=>{const t=e.target.closest?e.target:null;let r=false;if(CL.panel&&!(t&&t.closest('.tmpos'))){CL.panel=null;r=true}if(CL.stm&&!(t&&t.closest('.tmctw'))){CL.stm=null;r=true}if(r&&V.v==='clients')render()});
 /* ===== owner can delete messages (project threads and the studio chat) ===== */
 (function(){const st=document.createElement('style');st.textContent='.msgdel{opacity:0;cursor:pointer;font-size:11.5px;margin-left:10px;color:var(--faint);text-decoration:none}.msg:hover .msgdel,.msgdel:focus{opacity:.8}.msgdel:hover{opacity:1;color:#ef7d6c}@media (hover:none){.msgdel{opacity:.55}}';document.head.appendChild(st)})();
 Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id===id);if(!m)return;if(!confirm('Delete this message for everyone? This cannot be undone.'))return;S.msgs=S.msgs.filter(x=>x.id!==id);save();render();toast('Message deleted','ok')}});
@@ -8476,6 +8571,11 @@ html body .tmr .btn.sm{padding:2px 8px!important;font-size:11.5px!important;min-
  .tmlist{min-width:0}.tmr,.tmr.tmlim{grid-template-columns:3ch 28px minmax(0,1fr) auto;gap:8px;padding:5px 8px}
  .tmjob,.tmdept,.tmmail,.tmtk,.tmph,.tmct,.tmchev,.tmbtxt{display:none}.tmsub{display:block;font-size:12px}.tmr.tmh{display:none}
  .tmd{padding:2px 10px 8px}.tm-mo{display:flex}.tmgrid{grid-template-columns:1fr 1fr}.tmpr>.tiny{width:100%}}
+.clh2{margin:0;font-size:18px;font-family:var(--display)}
+.tmr.clc{grid-template-columns:32px minmax(150px,1.4fr) minmax(120px,1fr) 84px 56px 56px 60px minmax(130px,1fr) 40px}.tmr.clc.nofin{grid-template-columns:32px minmax(150px,1.4fr) minmax(120px,1fr) 84px 56px 56px 60px 40px}
+.clm{width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.clpd{display:flex;flex-direction:column;gap:3px;min-width:0}.clbar{display:block;height:4px;border-radius:9px;background:var(--line2);overflow:hidden}.clbar i{display:block;height:100%;background:var(--ok,#3ecf8e)}
+@media(max-width:760px){.tmr.clc,.tmr.clc.nofin{grid-template-columns:32px minmax(0,1fr) auto}.clx{display:none}}
 </style>
 <style id="sd-phonebar">
 /* SCENEDROME Hub · phone bottom bar: Home · Projects · Chat · ••• · Profile */
