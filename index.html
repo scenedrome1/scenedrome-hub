@@ -272,6 +272,8 @@ td input,td select,.shot input,.shot select{font-size:15px}
 .tabs a{padding:10px 10px;letter-spacing:.08em}
 }
 @media (min-width:600px) and (max-width:860px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:1fr 1fr}.kanban{grid-auto-columns:46%}.modal,.modal.wide{width:min(680px,100%)}.modal-bg{align-items:center!important}}
+/* TOP ZONE RULE: the status-bar area and the top bar (page title, back, search, bell) are reserved. Toasts, pills, banners and floating panels start below --topzone and never cover the title. */
+.top{padding-top:max(12px,env(safe-area-inset-top,0px));min-height:calc(env(safe-area-inset-top,0px) + 56px)}
 @media (display-mode: standalone){.top{padding-top:calc(12px + env(safe-area-inset-top))}.login{padding-top:env(safe-area-inset-top)}#modal .modal-bg{padding-top:calc(10px + env(safe-area-inset-top))!important}}
 .jobpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:260px;overflow:auto;padding:2px}
 .jp{display:flex!important;align-items:flex-start;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer;letter-spacing:normal!important;text-transform:none!important;font-size:13px!important;color:var(--text)!important}
@@ -5401,12 +5403,12 @@ const _fpS=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);const f=documen
  const key=[pid,kind,amt,ref,date,line,item].join('|');if(twin&&pendDup!==key){pendDup=key;toast('This looks like a duplicate of an entry already logged — press Save again if it really is a separate one','bad');return}
  pendDup=null;return _fe(fd,a)}})();
 /* ---------- 7. pull down from the top to refresh ---------- */
-(function(){const bar=document.createElement('div');bar.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-70px);z-index:300;padding:8px 14px;border-radius:999px;background:var(--panel-paint);border:1px solid var(--line2,var(--line));font-size:13px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)';bar.textContent='↓ Pull to refresh';document.body.appendChild(bar);
+(function(){const bar=document.createElement('div');bar.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-140px);z-index:19;padding:8px 14px;border-radius:999px;background:var(--panel-paint);border:1px solid var(--line2,var(--line));font-size:13px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)';bar.textContent='↓ Pull to refresh';document.body.appendChild(bar);
  let y0=null,dy=0,go_=false;const TH=90;
  const free=t=>{if(document.getElementById('modal').innerHTML||(window.scrollY||document.documentElement.scrollTop)>0)return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;for(let el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollTop>0)return false}return true};
  document.addEventListener('touchstart',e=>{y0=null;dy=0;go_=false;if(e.touches.length!==1||!me()||!free(e.target))return;y0=e.touches[0].clientY},{passive:true});
- document.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0){bar.style.transform='translate(-50%,-70px)';return}if(!free(e.target)){y0=null;return}const k=Math.min(dy,TH*1.4)*.5;go_=dy>=TH;bar.textContent=go_?'↑ Release to refresh':'↓ Pull to refresh';bar.style.transform=`translate(-50%,${k-70+30}px)`},{passive:true});
- const end=()=>{if(y0!=null&&go_){bar.textContent='Refreshing…';bar.style.transform='translate(-50%,24px)';setTimeout(()=>location.reload(),150)}else bar.style.transform='translate(-50%,-70px)';y0=null;dy=0;go_=false};
+ document.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0){bar.style.transform='translate(-50%,-140px)';return}if(!free(e.target)){y0=null;return}const k=Math.min(dy,TH*1.4)*.5;go_=dy>=TH;bar.textContent=go_?'↑ Release to refresh':'↓ Pull to refresh';bar.style.transform=`translate(-50%,${k-70+30}px)`},{passive:true});
+ const end=()=>{if(y0!=null&&go_){bar.textContent='Refreshing…';bar.style.transform='translate(-50%,24px)';setTimeout(()=>location.reload(),150)}else bar.style.transform='translate(-50%,-140px)';y0=null;dy=0;go_=false};
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
  const c=document.createElement('style');c.textContent='';document.head.appendChild(c)})();
 })();
@@ -7403,7 +7405,7 @@ ACT.sndTog=()=>{const on=!SNDON();try{localStorage.setItem('sd-snd',on?'1':'0')}
 
 /* iPhone / notch and Dynamic Island: keep headers, pages, menus and sheets clear of the hidden top area and the home bar */
 (()=>{const st=document.createElement('style');st.textContent=`
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+:root{--topzone:calc(env(safe-area-inset-top,0px) + 62px);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 @media (max-width:860px){
  html body .top{padding-top:calc(var(--sat) + 12px)!important;padding-left:calc(14px + var(--sal))!important;padding-right:calc(14px + var(--sar))!important}
  html body .content{padding-left:calc(14px + var(--sal))!important;padding-right:calc(14px + var(--sar))!important;padding-bottom:calc(110px + var(--sab))!important}
@@ -7413,7 +7415,7 @@ ACT.sndTog=()=>{const on=!SNDON();try{localStorage.setItem('sd-snd',on?'1':'0')}
  html body .bellpanel,html body #dotspanel,html body .acctpanel,html body .acctpanel.dots,html body .acctpanel.dots.open{top:calc(var(--sat) + 60px)!important;max-height:calc(100dvh - var(--sat) - var(--sab) - 80px)!important}
  html body #ukmenu{left:10px!important;right:10px!important;top:auto!important;bottom:calc(var(--sab) + 84px)!important;width:auto!important;min-width:0!important;max-height:60dvh;overflow:auto;border-radius:16px!important}
  html body #ukfpop{left:10px!important;right:10px!important;top:calc(var(--sat) + 70px)!important;width:auto!important;max-width:none!important}
- html body #toasts{top:calc(var(--sat) + 8px);bottom:auto!important}
+ html body #toasts{top:calc(var(--topzone) + 8px);bottom:auto!important}
  html body .side{padding-bottom:var(--sab)}
  html body #qchat{bottom:calc(var(--sab) + 86px)!important;right:calc(14px + var(--sar))!important}
 }
