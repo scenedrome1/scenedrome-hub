@@ -6927,7 +6927,7 @@ libBody=function(p,cur,page){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout
  SORTP=p.id;const subsS=sortF(s,subs);const gsS=sortG(groups(s).filter(g=>inFolder(s,g,cur)));
  const gs=gsS;const unl=MS.linked===false;const ctx=p.id+'|'+(cur||'');
  const trail=`<div class="mlcr"><a data-act="mlGo" data-arg="${p.id}|" data-dt="f|${p.id}|">Library</a>${bc.map(f=>`<span>/</span><a data-act="mlGo" data-arg="${p.id}|${f.id}" data-dt="f|${p.id}|${f.id}">${esc(f.name)}</a>`).join('')}</div>`;
- const head=`<div class="row wrap" style="gap:8px;align-items:center">${page?`<a class="btn sm ghost" data-act="mlBack" data-arg="${p.id}">${cur?'← Back':'✕ Close'}</a><h2 style="margin:0">Review · ${esc(p.name)}</h2>`:'<span class="tiny faint">Drop files or whole folders here · drag to organise · right-click for more</span>'}<div class="right row" style="gap:8px"><a class="btn sm ghost" data-act="mlSortMenu" data-arg="${p.id}" title="Sort files by">⇅ ${SORTS[sortOf().k][0]}${sortOf().d>0?' ↑':' ↓'}</a><a class="btn sm" data-act="mlMenu" data-arg="${ctx}|b" title="Upload / new folder">+ Add</a></div></div>`;
+ const head=`<div class="row wrap" style="gap:8px;align-items:center">${page?`<a class="btn sm ghost" data-act="mlBack" data-arg="${p.id}">${cur?'← Back':'✕ Close'}</a><h2 style="margin:0">Review · ${esc(p.name)}</h2>`:'<span class="tiny faint">Drop files or whole folders here · drag to organise · right-click for more</span>'}<div class="right row" style="gap:8px"><a class="btn sm ghost" data-act="mlSortMenu" data-arg="${p.id}" title="Sort: ${SORTS[sortOf().k][0]}${sortOf().d>0?' ↑':' ↓'}" aria-label="Sort">⇅</a><a class="btn sm" data-act="mlMenu" data-arg="${ctx}|b" title="Upload / new folder">+ Add</a></div></div>`;
  const warn=unl?`<div class="card" style="border-color:var(--warn,#DE9D1A);margin-top:10px"><b>File storage isn’t connected yet.</b> ${isOwner()?`<a class="btn sm pri" data-act="mlLink" style="margin-left:8px">Connect storage</a>`:'Ask the owner to connect it from this page.'}</div>`:'';
  const err=s.err?`<div class="card" style="border-color:#e0704f;margin-top:10px"><b>Couldn’t load the library.</b> <span class="tiny">${esc(s.err)}</span></div>`:'';
  const prog=upTiles(p)+(UP&&UP.pid===p.id?`<div class="card mlprog" style="margin-top:10px"><div class="row"><b>Uploading ${esc(UP.name)}</b><span class="tiny faint right" id="mlpct">${UP.pct}%</span></div><div class="mlbar"><u id="mlbar" style="width:${UP.pct}%"></u></div>${UP.of>1?`<div class="tiny faint" style="margin-top:4px">File ${UP.n} of ${UP.of}</div>`:''}</div>`:'');
@@ -9725,8 +9725,8 @@ html body .content .mlsec .mllib>.sd-mlcount{grid-column:1!important;grid-row:2;
 html body .content .mlsec .mllib>.sd-mlcount::after{content:" ▾";color:var(--gold2)}
 html body .content .mlsec .mllib.sd-open>.sd-mlcount::after{content:" ▴"}
 html body .content .mlsec .mllib:has(>.sd-mlcount):not(.sd-open)>:is(.mlgrid,.card.empty,.mlcr){display:none!important}
-html body .content .mlsec [data-act="mlSortMenu"]{width:36px;height:34px;min-height:34px!important;padding:0!important;justify-content:center;font-size:0!important;line-height:0}
-html body .content .mlsec [data-act="mlSortMenu"]::before{content:"⇅";font:600 16px/1 var(--body);color:var(--text)}
+html body .mllib [data-act="mlSortMenu"]{width:36px;height:34px;min-height:34px!important;padding:0!important;justify-content:center;font-size:0!important;line-height:0}
+html body .mllib [data-act="mlSortMenu"]::before{content:"⇅";font:600 16px/1 var(--body);color:var(--text)}
 
 /* ---- Episodes and Shooting days: three figures each ---- */
 html body .content .bdg .bdr{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
