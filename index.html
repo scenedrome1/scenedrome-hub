@@ -5841,18 +5841,19 @@ function tagCSS(b){const T=(b||BRAND).tags||{};return TAGT.map(([c,,v])=>{const 
 {const _abTag=applyBrand;applyBrand=function(b){const r=_abTag.apply(this,arguments);let st=document.getElementById('sd-tags');if(!st){st=document.createElement('style');st.id='sd-tags';document.head.appendChild(st)}st.textContent=tagCSS(b);return r}}
 /* ===== page backgrounds: one choice per page type ===== */
 /* ===== page backgrounds: each page has its own look — its own image, a plain colour, or its own gradient ===== */
-const PG0={mode:'image',img:'',c1:'#06130f',c2:'#0f2c25',type:'linear',angle:180};
+const PGD={};const PG0={mode:'image',img:'',c1:'#06130f',c2:'#0f2c25',type:'linear',angle:180};
 const pgOf=k=>{const v=(BRAND.pageBg||{})[k];return Object.assign({},PG0,typeof v==='string'?{mode:v}:(v||{}))};
 const pgList=()=>{const l=[['project','Project pages']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!l.some(x=>x[0]===p.k))l.push([p.k,p.l])})}catch(e){}return l};
 const pgGrad=g=>g.type==='radial'?`radial-gradient(circle, ${g.c1}, ${g.c2})`:`linear-gradient(${+g.angle||0}deg, ${g.c1}, ${g.c2})`;
-function pgEditor(k){const g=pgOf(k);const M=[['image','image','Image'],['plain','','Plain colour'],['gradient','','Gradient']];
+function pgEditor(k){const g=Object.assign(pgOf(k),PGD[k]||{});const M=[['image','image','Image'],['plain','','Plain colour'],['gradient','','Gradient']];
  const mb=M.map(([m,i,t])=>`<a class="iconbtn sm ${g.mode===m?'on':''}" title="${t}" aria-label="${t}" data-act="pgMode" data-arg="${esc(k)}|${m}" style="${g.mode===m?'border-color:var(--gold);color:var(--gold2)':''}">${m==='image'?ic('img',16):`<span style="width:16px;height:16px;border-radius:4px;display:block;${m==='plain'?'background:currentColor':'background:linear-gradient(135deg,currentColor,transparent)'}"></span>`}</a>`).join('');
- const cp=(f,t)=>`<input type="color" title="${t}" aria-label="${t}" value="${esc(g[f])}" data-change="pgField" data-arg="${esc(k)}|${f}" style="width:34px;height:30px;padding:2px;border-radius:8px">`;
+ const cp=(f,t)=>`<input type="color" title="${t}" aria-label="${t}" value="${esc(g[f])}" data-change="pgDraft" data-arg="${esc(k)}|${f}" style="width:34px;height:30px;padding:2px;border-radius:8px">`;
  let body='';
  if(g.mode==='image')body=`<span style="width:54px;height:30px;border-radius:7px;border:1px solid var(--line2);background:${g.img?`center/cover url('${esc(g.img)}')`:'var(--panel2)'}" title="${g.img?'Own image':'Using the studio background'}"></span><label class="iconbtn sm" title="Upload an image" aria-label="Upload an image" style="cursor:pointer">${ic('upload',15)}<input type="file" hidden accept="image/png,image/jpeg,image/webp" data-change="pgImg" data-arg="${esc(k)}"></label>${g.img?`<a class="iconbtn sm" title="Remove image" aria-label="Remove image" data-act="pgField" data-arg="${esc(k)}|img|">${ic('x',14)}</a>`:''}`;
  else if(g.mode==='plain')body=cp('c1','Colour');
- else body=`${cp('c1','From')}${cp('c2','To')}<a class="iconbtn sm" title="Linear" aria-label="Linear" data-act="pgField" data-arg="${esc(k)}|type|linear" style="${g.type==='linear'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gLin',16)}</a><a class="iconbtn sm" title="Circular" aria-label="Circular" data-act="pgField" data-arg="${esc(k)}|type|radial" style="${g.type==='radial'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gRad',16)}</a>${g.type==='linear'?`<span class="row" style="gap:6px" title="Direction">${ic('gAng',16)}<input type="range" min="0" max="360" value="${+g.angle||0}" data-change="pgField" data-arg="${esc(k)}|angle" style="width:110px"></span>`:''}`;
- return`<div class="row wrap" style="gap:8px;align-items:center">${mb}<span style="width:1px;height:20px;background:var(--line2)"></span>${body}</div>`}
+ else body=`${cp('c1','From')}${cp('c2','To')}<a class="iconbtn sm" title="Linear" aria-label="Linear" data-act="pgDraft" data-arg="${esc(k)}|type|linear" style="${g.type==='linear'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gLin',16)}</a><a class="iconbtn sm" title="Circular" aria-label="Circular" data-act="pgDraft" data-arg="${esc(k)}|type|radial" style="${g.type==='radial'?'border-color:var(--gold);color:var(--gold2)':''}">${ic('gRad',16)}</a>${g.type==='linear'?`<span class="row" style="gap:6px" title="Direction">${ic('gAng',16)}<input type="range" min="0" max="360" value="${+g.angle||0}" data-change="pgDraft" data-arg="${esc(k)}|angle" style="width:110px"></span>`:''}`;
+ const dr=PGD[k]&&Object.keys(PGD[k]).length?`<a class="btn sm pri" data-act="pgApply" data-arg="${esc(k)}" title="Save this background">✓ Apply</a><a class="iconbtn sm" data-act="pgDiscard" data-arg="${esc(k)}" title="Undo" aria-label="Undo">${ic('x',14)}</a>`:'';
+ return`<div class="row wrap" style="gap:8px;align-items:center">${mb}<span style="width:1px;height:20px;background:var(--line2)"></span>${body}${dr}</div>`}
 function pgRows(){if(!isOwner())return '';return pgList().map(([k,l],n)=>`<div class="row wrap" style="gap:10px;padding:8px 0;align-items:center;${n?'border-top:1px solid var(--line)':''}"><span style="width:150px;font-size:13px" class="muted">${esc(l)}</span>${pgEditor(k)}</div>`).join('')}
 /* sign-in page: its own settings */
 const LG0={dim:45,sideC:'#03100c',sideA:72,btn:''};
@@ -5863,14 +5864,17 @@ function loginSettings(){if(!isOwner())return '';const l=lgOf();const lab=t=>`<s
  const rst=`<a class="iconbtn sm" title="Reset sign-in page" aria-label="Reset sign-in page" data-act="lgReset" style="margin-left:auto">${ic('rst',15)}</a>`;
  return`<div class="card"><div class="row" style="align-items:center;margin-bottom:4px">${rst}</div>${row('Background',pgEditor('login'),0)}${row('Image dimming',sl('dim',0,90),1)}${row('Side panel colour',colr('sideC',l.sideC,'Side panel colour'),1)}${row('Side panel opacity',sl('sideA',0,100),1)}${row('Sign-in button',colr('btn',l.btn||getComputedStyle(document.documentElement).getPropertyValue('--gold').trim().slice(0,7)||'#d6a03d','Button colour')+(l.btn?`<a class="iconbtn sm" title="Back to accent" aria-label="Back to accent" data-act="lgField" data-arg="btn|">${ic('x',14)}</a>`:''),1)}<div class="tiny faint" style="margin-top:8px">Logo, headline, tagline and welcome text are under Names &amp; words.</div></div>`}
 Object.assign(ACT,{
- pgMode:a=>{const[k,m]=String(a).split('|');pgSet(k,{mode:m})},
+ pgMode:a=>{const[k,m]=String(a).split('|');delete PGD[k];pgSet(k,{mode:m})},
  pgField:(a,el)=>{const[k,f,v]=String(a).split('|');pgSet(k,{[f]:v!==undefined?v:(el&&el.value)})},
  lgField:(a,el)=>{const[f,v]=String(a).split('|');BRAND.login=Object.assign({},BRAND.login||{},{[f]:v!==undefined?v:(el&&el.value)});if(['dim','sideA'].includes(f))BRAND.login[f]=+BRAND.login[f];brandSave();window.applyPageBg();render()},
  lgReset:()=>{delete BRAND.login;const pb=Object.assign({},BRAND.pageBg||{});delete pb.login;BRAND.pageBg=pb;brandSave();window.applyPageBg();render();toast('Sign-in page back to default','ok')},
  pgImg:async(a,el)=>{const f=el.files[0];if(!f)return;const r=await brandImage(f,1600);if(r.err){toast(r.err,'bad');return}pgSet(a,{img:r.data,mode:'image'})}
 });
-Object.assign(CHG,{pgField:ACT.pgField,lgField:ACT.lgField,pgImg:ACT.pgImg});
-function pgSet(k,patch){if(!(isOwner()||can('settings.manage')))return;const cur=pgOf(k);BRAND.pageBg=Object.assign({},BRAND.pageBg||{},{[k]:Object.assign({},cur,patch)});brandSave();window.applyPageBg();render()}
+Object.assign(CHG,{pgDraft:(a,el)=>ACT.pgDraft(a,el),pgField:ACT.pgField,lgField:ACT.lgField,pgImg:ACT.pgImg});
+function pgSet(k,patch){if(!(isOwner()||can('settings.manage'))){toast('Only the owner can change backgrounds','bad');return}const cur=pgOf(k);BRAND.pageBg=Object.assign({},BRAND.pageBg||{},{[k]:Object.assign({},cur,patch)});brandSave();window.applyPageBg();render();try{const l=(pgList().find(x=>x[0]===k)||[k,k])[1];toast(k==='login'?'Saved — sign out to see the sign-in page':'Saved — open “'+l+'” to see it','ok')}catch(e){}}
+ACT.pgDraft=(a,el)=>{const[k,f,v]=String(a).split('|');PGD[k]=Object.assign(PGD[k]||{},{[f]:v!==undefined?v:(el&&el.value)});render()};
+ACT.pgApply=k=>{const d=PGD[k];if(!d)return;delete PGD[k];pgSet(k,d)};
+ACT.pgDiscard=k=>{delete PGD[k];render()};
 ACT.pgBg=a=>{const[k,v]=String(a).split('|');pgSet(k,{mode:v})};
 window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(location.hash||'').slice(2).split('/')[0]||''}catch(e){}if(!me())v='login';if(!v)v='home';H.setAttribute('data-pg',v);
  const g=pgOf(v);H.setAttribute('data-pgbg',g.mode);
