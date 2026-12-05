@@ -602,7 +602,7 @@ input[type=color]{-webkit-appearance:none;appearance:none;width:30px!important;h
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 /* Design page */
 .dzh{display:flex;gap:12px;align-items:center;margin:22px 2px 10px}.dzh h2{margin:0;font-size:17px}.dzi{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold2);flex:none}
-.dzj{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;cursor:pointer;text-decoration:none}.dzj:hover{border-color:var(--gold);color:var(--text)}.dzj svg{width:15px!important;height:15px!important}
+.dzj{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;cursor:pointer;text-decoration:none}.dzj:hover{border-color:var(--gold);color:var(--text)}.dzj.on{border-color:var(--gold);color:var(--gold2);background:color-mix(in srgb,var(--gold) 14%,transparent)}.dzj svg{width:15px!important;height:15px!important}
 .dzg{padding:2px 16px!important}.dzg>.row,.dzg>div[id^=dz-pg]{padding:10px 0;min-height:52px}.dzg>.row+.row,.dzg>div+div{border-top:1px solid var(--line)}
 </style>
 <style id="look-v3">
@@ -1070,7 +1070,7 @@ let V={v:'home',p:null,tab:'overview',ch:null,open:{}};
 let pending=[];
 
 /* ================= access ================= */
-const isOwner=u=>(u||me()).role==='owner';
+const isOwner=u=>(u||me()).role==='owner';window.__isOwner=()=>{try{return isOwner()}catch(e){return false}};
 const isExt=u=>['client','partner'].includes((u||me()).role);
 const isStaff=u=>!isExt(u||me());
 function can(k,u){u=u||me();if(!u)return false;if(u.role==='owner')return u.job==='founder'||!(u.access&&u.access[k]===false);if(isExt(u))return false;return !!(u.access&&u.access[k])}
@@ -5908,20 +5908,25 @@ document.addEventListener('change',e=>{const el=e.target&&e.target.closest&&e.ta
  [0,60,180,400,900,1600,2500].forEach(d=>setTimeout(()=>{try{if(routeOf()!==rk||lastIn>t0)return;if(Math.abs(window.scrollY-y)>6)window.scrollTo({top:y,behavior:'instant'});
   if(d===60&&isR&&(!document.activeElement||document.activeElement===document.body)){const n=document.querySelector(`[data-change="${ch}"][data-arg="${ar}"]`);if(n)n.focus({preventScroll:true})}}catch(x){}},d))},true)})();
 const dzGl=n=>{const a='viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"';return{pages:`<svg ${a}><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>`,panels:`<svg ${a}><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>`,side:`<svg ${a}><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>`,rows:`<svg ${a}><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,kit:`<svg ${a}><rect x="3" y="3" width="9" height="9" rx="2"/><circle cx="16.5" cy="7.5" r="4.5"/><rect x="3" y="14" width="18" height="7" rx="3.5"/></svg>`}[n]||''};
+const DZT=[['pages','Backgrounds'],['panels','Panels'],['side','Side menu'],['rows','List rows'],['titles','Colour coding'],['kit','Shapes & tags']];
 function designBody(){if(!isOwner())return '';
- const hd=(id,t,cap)=>`<div class="dzh" id="dz-${id}"><span class="dzi">${dzGl(id)}</span><div><h2>${t}</h2><div class="tiny faint">${cap}</div></div></div>`;
- const pgs=pgList().map(([k,l])=>`<div id="dz-pg-${esc(k)}" class="row wrap" style="gap:10px;align-items:center"><span style="width:150px;font-size:13px" class="muted">${esc(l)}</span>${pgEditor(k)}</div>`).join('');
- const chips=[['pages','Backgrounds'],['panels','Panels'],['side','Side menu'],['rows','List rows'],['kit','Shapes & tags']].map(([k,l])=>`<a class="dzj" data-act="dzGo" data-arg="${k}">${dzGl(k)}<span>${l}</span></a>`).join('');
- return `<div id="dz-top"></div><div class="row wrap" style="gap:8px;margin-bottom:6px">${chips}<span class="grow"></span><a class="btn sm" data-act="brGo" data-arg="top">${ic('gear',13)}Branding</a></div>
- ${hd('pages','Page backgrounds','The picture, colour or gradient behind each page.')}<div class="card dzg">${pgs}</div>
- ${hd('panels','Panels & buttons','Layers sit on top of each other. Lower opacity lets the layer underneath show through.')}<div class="card dzg">${(window.layerRows&&window.layerRows())||''}</div>
- ${hd('side','Side menu','Background, blur and the divider line of the main menu.')}<div class="card dzg">${(window.sideRow&&window.sideRow())||''}</div>
- ${hd('rows','List rows','Lines and spacing in the team, client and partner lists.')}${rowSettings()}
- ${hd('kit','Shapes, styles & tags','Corners, looks and sizes for buttons, chips, cards and fields.')}${kitCardHTML()}`}
+ const hd=(id,t,cap)=>`<div class="dzh" id="dz-${id}"><span class="dzi">${dzGl(id==='titles'||id==='codes'?'kit':id)}</span><div><h2>${t}</h2><div class="tiny faint">${cap}</div></div></div>`;
+ const tab=DZT.some(x=>x[0]===V.dzTab)?V.dzTab:'pages';
+ const tabs=DZT.map(([k,l])=>`<a class="dzj${k===tab?' on':''}" data-act="dzTab" data-arg="${k}" role="tab" aria-selected="${k===tab}">${dzGl(k==='titles'?'kit':k)}<span>${l}</span></a>`).join('');
+ let body='';
+ if(tab==='pages'){const pgs=pgList().map(([k,l])=>`<div id="dz-pg-${esc(k)}" class="row wrap" style="gap:10px;align-items:center"><span style="width:150px;font-size:13px" class="muted">${esc(l)}</span>${pgEditor(k)}</div>`).join('');
+  body=`${hd('pages','Page backgrounds','The picture, colour or gradient behind each page.')}<div class="card dzg">${pgs}</div>`}
+ else if(tab==='panels')body=`${hd('panels','Panels & buttons','Layers sit on top of each other. Lower opacity lets the layer underneath show through.')}<div class="card dzg">${(window.layerRows&&window.layerRows())||''}</div>`;
+ else if(tab==='side')body=`${hd('side','Side menu','Background, blur and the divider line of the main menu.')}<div class="card dzg">${(window.sideRow&&window.sideRow())||''}</div>`;
+ else if(tab==='rows')body=`${hd('rows','List rows','Lines and spacing in the team, client and partner lists.')}${rowSettings()}`;
+ else if(tab==='titles')body=`${hd('titles','Title bars','The coloured bars on cards (Tasks, Episodes, Team…). Turn the gradient off for a flat colour.')}<div id="sd-titles-slot"></div>${hd('codes','Section & status colours','Colours that mark each area of the studio and each task status.')}<div id="sd-codes-slot"></div>`;
+ else body=`${hd('kit','Shapes, styles & tags','Corners, looks and sizes for buttons, chips, cards and fields.')}${kitCardHTML()}`;
+ return `<div id="dz-top"></div><div class="row wrap" style="gap:8px;margin-bottom:6px" role="tablist">${tabs}<span class="grow"></span><a class="btn sm" data-act="brGo" data-arg="top">${ic('gear',13)}Branding</a></div>${body}`}
 /* jump from anywhere to the control of what you are looking at */
 const dzFlash=el=>{window.__dzJump=Date.now()+2500;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});const o=el.style.outline,r=el.style.borderRadius;el.style.outline='2px solid var(--gold)';el.style.borderRadius='10px';setTimeout(()=>{el.style.outline=o;el.style.borderRadius=r},1800)};
 Object.assign(ACT,{
- dzGo:a=>{if(!isOwner())return;window.__dzJump=Date.now()+2500;V.open.stDesign=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>dzFlash(document.getElementById('dz-'+a)),80)},
+ dzTab:a=>{if(!isOwner())return;V.dzTab=a;render()},
+ dzGo:a=>{if(!isOwner())return;window.__dzJump=Date.now()+2500;V.open.stDesign=true;const t=a==='top'?null:(a.startsWith('pg-')?'pages':a==='codes'?'titles':DZT.some(x=>x[0]===a)?a:null);if(t)V.dzTab=t;if(V.v!=='settings')go('settings');else render();setTimeout(()=>dzFlash(document.getElementById('dz-'+a)),120)},
  brGo:a=>{if(!isOwner())return;window.__dzJump=Date.now()+2500;V.open.stBrand=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>{const t=document.querySelector('#app .sec .sh[data-arg^="stBrand"]');dzFlash(t)},80)},
  dzPage:()=>{const k=document.documentElement.getAttribute('data-pg')||'project';const ok=pgList().some(x=>x[0]===k);ACT.dzGo('pg-'+(ok?k:'project'))}
 });
@@ -8670,6 +8675,14 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
 .sd-seg.off{opacity:.4}
 .sd-gc{width:30px;height:30px;padding:2px;border-radius:8px}
 </style>
+<style id="sd-dzgear">.dbh .dzgb{margin-left:auto;display:none;width:24px;height:24px;border-radius:8px;align-items:center;justify-content:center;color:#fff;opacity:.75;cursor:pointer;background:rgba(255,255,255,.14)}.dbh:hover .dzgb{display:inline-flex}.dbh .dzgb:hover{opacity:1;background:rgba(255,255,255,.28)}.dbh .dzgb svg{width:14px!important;height:14px!important}@media(hover:none){.dbh .dzgb{display:inline-flex}}</style>
+<script id="sd-dzgear-js">
+(function(){'use strict';var q=false;
+function run(){q=false;try{var HB=window.hubBrand;if(!HB||!window.__isOwner||!window.__isOwner())return;
+document.querySelectorAll('.dbh:not([data-dzg])').forEach(function(h){h.setAttribute('data-dzg','1');
+var a=document.createElement('a');a.className='dzgb';a.title='Edit title bar colours';a.setAttribute('data-act','dzGo');a.setAttribute('data-arg','titles');a.innerHTML=HB.ic('gear',14);h.appendChild(a);});}catch(e){}}
+new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(run);}}).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
 <script id="sd-phase2">
 /* SCENEDROME Hub · Branding → Colours (main and secondary). Click a colour to edit it: pick the colour, turn a gradient on or off
    (linear or circular, direction, position, second colour) or reset it. Text stays solid. */
@@ -8682,6 +8695,8 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
   var SECOND=[['Muted text','--muted','mutedC','mutedC'],['Good','--ok','okC','okC'],['Warning','--warn','warnC','warnC'],['Bad','--bad','badC','badC'],['Info','--info','infoC','infoC'],['Lilac','--lilac','lilacC','lilacC']]
     .concat(HB.hd.map(function(x){return [x[1],'--hd-'+x[2],x[0],x[0]];}),HB.sig.map(function(x){return [x[1],'--sig-'+x[2],x[0],x[0]];}),HB.st.map(function(x){return [x[1],'--st-'+x[2],x[0],x[0]];}));
   var ALL=MAIN.concat(SECOND);
+  var tl_=function(x,pre){return [x[1],pre+x[2],x[0],x[0]];};
+  var GROUPS={main:[['Main colours',MAIN],['Secondary colours',SECOND.slice(0,6)]],titles:[['Title bars',HB.hd.map(function(x){return tl_(x,'--hd-');})]],codes:[['Section colours',HB.sig.map(function(x){return tl_(x,'--sig-');})],['Status colours',HB.st.map(function(x){return tl_(x,'--st-');})]]};
   var THEMEK={bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2',mutedC:'--muted',okC:'--ok',warnC:'--warn',badC:'--bad',infoC:'--info',lilacC:'--lilac'};
   var G0={on:false,c2:'#0F2C25',pos:50,type:'linear',angle:90};
   ALL.forEach(function(c){if(c[3]&&!HB.def.grad[c[3]])HB.def.grad[c[3]]=Object.assign({},G0);});
@@ -8714,10 +8729,9 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     return '<div class="sd-tile" data-k="'+c[2]+'" data-g="'+(c[3]||'')+'" data-v="'+c[1]+'">'+
       '<div class="sd-top"><span class="sd-chipc"><input type="color" class="sd-pick" aria-label="'+c[0]+'"></span><b>'+c[0]+'</b></div><div class="sd-body">'+ctl(c)+'<div class="sd-prev" aria-label="Preview"><b></b></div></div></div>';
   }
-  function build(){
-    var w=document.createElement('div');w.id='sd-design';w.className='card sd-wrap';
-    w.innerHTML='<div class="sd-gh">Main colours<button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button></div><div class="sd-grid">'+MAIN.map(tile).join('')+'</div>'+
-      '<div class="sd-gh">Secondary colours</div><div class="sd-grid">'+SECOND.map(tile).join('')+'</div>';
+  function build(key){
+    var w=document.createElement('div');w.id=key==='main'?'sd-design':'sd-design-'+key;w.className='card sd-wrap';
+    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
     w.addEventListener('click',function(e){
       var t=e.target;
       if(t.closest('.sd-all')){resetAll();return;}
@@ -8749,8 +8763,8 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
       else{css='linear-gradient('+ang+'deg, '+base+' '+pos+'%, '+c2+')';lab='Linear · '+ang+'° · '+pos+'%';}}}
     pv.style.background=css;pv.querySelector('b').textContent=lab;
   }
-  function paint(){
-    var w=document.getElementById('sd-design');if(!w)return;
+  function paint(){document.querySelectorAll('.sd-wrap').forEach(paintOne);}
+  function paintOne(w){
     var any=false;
     w.querySelectorAll('.sd-tile').forEach(function(tl){
       var k=tl.getAttribute('data-k'),g=tl.getAttribute('data-g');
@@ -8772,11 +8786,12 @@ html[data-theme=dark] .chat-scroll{background-color:#031a14!important}
     var all=w.querySelector('.sd-all');if(all)all.style.visibility=any?'':'hidden';
   }
   function ensure(){
-    var slot=document.getElementById('sd-colours-slot');if(!slot)return;
-    var w=document.getElementById('sd-design');
-    if(w&&w.parentElement===slot)return;
-    slot.appendChild(build());
-    paint();
+    [['sd-colours-slot','main'],['sd-titles-slot','titles'],['sd-codes-slot','codes']].forEach(function(x){
+      var slot=document.getElementById(x[0]);if(!slot)return;
+      var id=x[1]==='main'?'sd-design':'sd-design-'+x[1];var w=document.getElementById(id);
+      if(w&&w.parentElement===slot)return;
+      slot.appendChild(build(x[1]));paint();
+    });
   }
   var q=false;
   new MutationObserver(function(){if(!q){q=true;requestAnimationFrame(function(){q=false;ensure();});}})
