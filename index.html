@@ -2040,7 +2040,7 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k)locateAt(l)}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k)locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);return}
@@ -6499,6 +6499,7 @@ async function putCm(c){RVS.cm.push(c);paintSide();if(LIVE){const{error}=await s
 async function patchCm(c){paintSide();if(LIVE){const r=toRow(c);delete r.id;const{error}=await sb.from('review_comments').update(r).eq('id',c.id);if(error)toast('Couldn’t save: '+error.message,'bad')}else save()}
 async function delCm(id){const all=RVS.cm;const ids=all.filter(c=>c.id===id||c.re===id).map(c=>c.id);RVS.cm=all.filter(c=>!ids.includes(c.id));paintSide();paintCv();
  if(LIVE){const{error}=await sb.from('review_comments').delete().in('id',ids);if(error){RVS.cm=all;paintSide();toast('Couldn’t delete: '+error.message,'bad')}}else{S.rvc=(S.rvc||[]).filter(c=>!ids.includes(c.id));save()}}
+const rvNotify=(p,v,msg,c)=>{const ids=new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i))),...(v.to||[]),...RVS.cm.filter(x=>x.vid===v.id).map(x=>x.user)]);ids.delete(meId);const to=[...ids].filter(i=>i&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}})};
 const notifyTeam=(p,msg)=>{const to=[...new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i)))])].filter(i=>i&&i!==meId&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id})};
 
 /* ---- the overlay ---- */
@@ -6614,7 +6615,7 @@ Object.assign(ACT,{
   const t=(isImg(ver)||!RVS.useT||!m||m.tagName!=='VIDEO')?null:Math.round((m.currentTime||0)*10)/10;
   const c={id:uid('rc'),pid:RVS.p,vid:RVS.v,user:meId,ver:RVS.ver,t,text:(text||(!RVS.strokes.length?'(attachment)':'(drawing)')).slice(0,2000),draw:RVS.strokes.length?simplify(RVS.strokes):null,att:(RVS.att||[]).length?RVS.att:null,ts:Date.now()};
   const{p,v}=cur();ta.value='';RVS.strokes=[];RVS.att=[];paintAtt();RVS.tool=false;RVS.sel=c.id;putCm(c);paintTools();paintCv();
-  if(!rvStaff())notifyTeam(p,`${me().name} commented on “${v.label} ${ver.label}”${t!=null?' at '+fmtT(t):''} · ${p.name}: “${c.text.slice(0,60)}”`)},
+  rvNotify(p,v,`${me().name} commented on “${v.label} ${ver.label}”${t!=null?' at '+fmtT(t):''} · ${p.name}: “${c.text.slice(0,60)}”`,c)},
  rvAttach:k=>{if(!LIVE){toast('Attachments need the live Hub','bad');return}let e=document.getElementById('rvAf');if(!e){e=document.createElement('input');e.type='file';e.id='rvAf';e.multiple=true;e.style.display='none';document.body.appendChild(e)}e.value='';e.onchange=async()=>{const key=k==='r'?'ratt':'att';RVS[key]=RVS[key]||[];for(const f of [...e.files].slice(0,4)){if(f.size>25*1048576){toast(f.name+' is over 25 MB','bad');continue}try{const path=await storePut(RVS.p+'/rvc',f,f.name);RVS[key].push({n:f.name,path,t:f.type||'',s:f.size})}catch(x){toast('Couldn’t attach '+f.name+': '+(x.message||x),'bad')}}e.value='';paintAtt()};e.click()},
  rvAttRm:a=>{const[k,i]=String(a).split('|');const key=k==='r'?'ratt':'att';(RVS[key]||[]).splice(+i,1);paintAtt()},
  rvAtt:async path=>{try{const a=RVS.cm.flatMap(c=>c.att||[]).find(x=>x.path===path)||{};const u=await storeUrl(path);const t=a.t||'',n=esc(a.n||'Attachment');
@@ -6624,8 +6625,8 @@ Object.assign(ACT,{
  rvEdit:id=>{const c=RVS.cm.find(x=>x.id===id);if(!c||c.user!==meId)return;RVS.edit=RVS.edit===id?null:id;paintSide();const t=document.getElementById('rvEd');if(t)t.focus()},
  rvEditSave:id=>{const c=RVS.cm.find(x=>x.id===id);const t=document.getElementById('rvEd');if(!c||c.user!==meId||!t)return;const text=t.value.trim();if(!text){toast('A comment can’t be empty','bad');return}if(text!==c.text){c.text=text.slice(0,2000);c.edited=true;patchCm(c)}RVS.edit=null;paintSide()},
  rvRpSend:id=>{const i=document.getElementById('rvRp');const text=i?i.value.trim():'';if(!text&&!(RVS.ratt||[]).length)return;const par=RVS.cm.find(x=>x.id===id);if(!par)return;RVS.reply=null;
-  putCm({id:uid('rc'),pid:RVS.p,vid:RVS.v,user:meId,ver:par.ver,t:null,text:(text||'(attachment)').slice(0,2000),att:(RVS.ratt||[]).length?RVS.ratt:null,re:id,ts:Date.now()});RVS.ratt=[];const{p,v}=cur();
-  if(par.user!==meId&&U(par.user))notify([par.user],`${me().name} replied on “${v.label}” · ${p.name}: “${text.slice(0,60)}”`,{v:'project',p:p.id});else if(!rvStaff())notifyTeam(p,`${me().name} replied on “${v.label}” · ${p.name}: “${text.slice(0,60)}”`)},
+  const rid=uid('rc');putCm({id:rid,pid:RVS.p,vid:RVS.v,user:meId,ver:par.ver,t:null,text:(text||'(attachment)').slice(0,2000),att:(RVS.ratt||[]).length?RVS.ratt:null,re:id,ts:Date.now()});RVS.ratt=[];const{p,v}=cur();
+  rvNotify(p,v,`${me().name} replied on “${v.label}” · ${p.name}: “${(text||'(attachment)').slice(0,60)}”`,{id:rid,ver:par.ver})},
  rvRes:id=>{const c=RVS.cm.find(x=>x.id===id);if(!c)return;c.res=!c.res;c.resBy=c.res?meId:null;c.resTs=c.res?Date.now():null;patchCm(c);paintBar()},
  rvDel:id=>{if(!confirm('Delete this comment?'))return;delCm(id)},
  rvTask:id=>{const c=RVS.cm.find(x=>x.id===id);const{p,v}=cur();const ver=curVer();if(!c||!v||!rvStaff()||c.task)return;const who=U(c.user);
@@ -6652,7 +6653,8 @@ Object.assign(CHG,{rvCmp:(a,el)=>{RVS.cmp=el.value||null;paint()}});
 /* small door for the full-screen phone player: read and add plain text comments */
 window.__rvApi={list:async(pid,vid)=>{if(LIVE){const{data,error}=await sb.from('review_comments').select('*').eq('project_id',pid).eq('preview_id',vid).order('created_at');if(error)return[];return(data||[]).map(fromRow)}return(S.rvc||[]).filter(c=>c.pid===pid&&c.vid===vid)},
  add:(pid,vid,verId,t,text)=>{const c={id:uid('rc'),pid,vid,user:meId,ver:verId,t:t==null?null:Math.round(t*10)/10,text:String(text).slice(0,2000),draw:null,att:null,ts:Date.now()};if(LIVE)sb.from('review_comments').insert(toRow(c)).then(r=>{if(r.error)toast('Couldn’t save the comment: '+r.error.message,'bad')});else{(S.rvc=S.rvc||[]).push(c);save()}
-  const p=P(pid),v=p&&(p.previews||[]).find(x=>x.id===vid);if(p&&v&&!rvStaff()){const ver=vers(v).find(x=>x.id===verId)||{};notifyTeam(p,`${me().name} commented on “${v.label} ${ver.label||''}”${c.t!=null?' at '+fmtT(c.t):''} · ${p.name}: “${c.text.slice(0,60)}”`)}return c}};
+  const p=P(pid),v=p&&(p.previews||[]).find(x=>x.id===vid);if(p&&v){const ver=vers(v).find(x=>x.id===verId)||{};rvNotify(p,v,`${me().name} commented on “${v.label} ${ver.label||''}”${c.t!=null?' at '+fmtT(c.t):''} · ${p.name}: “${c.text.slice(0,60)}”`,c)}return c}};
+window.__rvGo=async l=>{const r=l&&l.rv;const p=r&&P(l.p);if(!p)return;try{await ACT.rvOpen(l.p+'|'+r.v);const v=(p.previews||[]).find(x=>x.id===r.v);if(r.ver&&v&&vers(v).some(x=>x.id===r.ver)&&RVS.ver!==r.ver)ACT.rvVer(r.ver);for(let i=0;i<16;i++){if(RVS.cm.some(x=>x.id===r.c)){ACT.rvSeek(r.c);return}await new Promise(z=>setTimeout(z,300))}}catch(e){}};
 
 /* the Previews cards get an "Open review" button; the client's home button opens the review too */
 const _pvrv=previewsHTML;previewsHTML=function(p){let h=_pvrv(p);(p.previews||[]).forEach(v=>{const needle=`<a class="btn sm pri" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('film',14)}Open on ${esc(v.via)}</a>`;
