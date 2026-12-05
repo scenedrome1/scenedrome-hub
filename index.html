@@ -1059,6 +1059,32 @@ if(!ops.length)return;syncChain=syncChain.then(async()=>{for(const[op,tb,row,id]
  if(op==='insert'){q=sb.from(tb).insert(rowO)}else if(op==='update'){const r=Object.assign({},rowO);delete r.id;q=sb.from(tb).update(r).eq(key,id)}else q=sb.from(tb).delete().eq(key,id);
  const{error}=await q;if(error){console.warn('[hub] save',tb,op,error);if(error.code==='42501'){(window.__hubDenied=window.__hubDenied||[]).push([tb,op,id,Date.now()]);const now=Date.now(),k=tb+'|'+op+'|'+id;window.__hubDT=window.__hubDT||{};if(!window.__hubDT[k]&&now-(window.__hubDL||0)>20000){window.__hubDL=now;toast('Some of that wasn’t saved — your account can’t change it ('+tb.replace(/_/g,' ')+' · '+op+')','bad')}window.__hubDT[k]=1}else{SYNCED[tb]&&SYNCED[tb].delete(id);toast('Couldn’t save: '+error.message,'bad')}}}}).catch(e=>console.warn(e))}
 async function fetchAll(tb){if(tb==='notifications'){const{data,error}=await sb.from(tb).select('*').gte('created_at',new Date(Date.now()-3*864e5).toISOString()).order('created_at',{ascending:false}).limit(300);if(error)throw error;return data||[]}let all=[],from=0;for(;;){const{data,error}=await sb.from(tb).select('*').range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return all}
+/* ===== device cache: every synced table is kept on this device (IndexedDB). A refresh asks only for rows changed since the last sync, and a head-count to spot deletions; the full table is re-read once a day as a safety net ===== */
+const SC={db:null,full:864e5,skew:12e4};
+function scDb(){return SC.db||(SC.db=new Promise((res,rej)=>{try{const rq=indexedDB.open('sd-cache',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('t');rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)}catch(e){rej(e)}}))}
+async function scGet(k){try{const db=await scDb();return await new Promise((res,rej)=>{const r=db.transaction('t').objectStore('t').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){return null}}
+async function scPut(k,v){try{const db=await scDb();await new Promise((res,rej)=>{const t=db.transaction('t','readwrite');t.objectStore('t').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function scClear(){try{const db=await scDb();await new Promise(res=>{const t=db.transaction('t','readwrite');t.objectStore('t').clear();t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){}}
+const scMax=(rows,from)=>{let m=from||null;for(const r of rows){if(r&&r.updated_at&&(!m||r.updated_at>m))m=r.updated_at}return m};
+async function scFull(key,tb){const rows=await fetchAll(tb);const since=scMax(rows,null);await scPut(key,{v:1,since,full:Date.now(),rows});return rows}
+async function fetchTb(tb){
+ if(tb==='notifications'||!meId||typeof indexedDB==='undefined')return fetchAll(tb);
+ const key=meId+':'+tb;const c=await scGet(key);
+ if(!c||c.v!==1||!c.since||!Array.isArray(c.rows)||Date.now()-c.full>SC.full)return scFull(key,tb);
+ try{
+  const since=new Date(Date.parse(c.since)-SC.skew).toISOString();
+  let ch=[];for(let f=0;;f+=1000){const{data,error}=await sb.from(tb).select('*').gt('updated_at',since).order('updated_at').order('id').range(f,f+999);if(error)throw error;ch=ch.concat(data||[]);if(!data||data.length<1000)break}
+  const m=new Map(c.rows.map(r=>[r.id,r]));ch.forEach(r=>m.set(r.id,r));
+  const{count,error:ce}=await sb.from(tb).select('id',{count:'exact',head:true});if(ce)throw ce;
+  if(count!==m.size){
+   let ids=[];for(let f=0;;f+=1000){const{data,error}=await sb.from(tb).select('id').order('id').range(f,f+999);if(error)throw error;ids=ids.concat(data||[]);if(!data||data.length<1000)break}
+   const keep=new Set(ids.map(r=>r.id));[...m.keys()].forEach(id=>{if(!keep.has(id))m.delete(id)});
+   const miss=ids.map(r=>r.id).filter(id=>!m.has(id));
+   for(let i=0;i<miss.length;i+=100){const{data,error}=await sb.from(tb).select('*').in('id',miss.slice(i,i+100));if(error)throw error;(data||[]).forEach(r=>m.set(r.id,r))}
+  }
+  const rows=[...m.values()];await scPut(key,{v:1,since:scMax(ch,c.since),full:c.full,rows});return rows
+ }catch(e){console.warn('[hub] cache refresh failed, reading '+tb+' in full',e&&e.message);return scFull(key,tb)}
+}
 function fromRow(tb,r){const d=TB.find(x=>x[1]===tb);return d&&d[3]?d[3](r):r.data}
 async function liveBoot(){const{data:{session}}=await sb.auth.getSession();
 let brandRow=null;try{let bc=null;try{bc=JSON.parse(localStorage.getItem('sd-brand-c')||'null')}catch(e){}
@@ -1068,9 +1094,9 @@ if(!session){booted=false;meId=null;render();return}
 let{data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
 if(!prof){const{data:ok}=await sb.rpc('hub_bootstrap',{p_data:{name:session.user.email.split('@')[0],color:COLS[0],joined:new Date().toISOString().slice(0,10),status:'available',cover:0,skills:[],tools:[],leave:21,title:JOBS.founder.t,dept:JOBS.founder.dept}});
  if(ok){({data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle());toast('Welcome — you are the owner of this Hub','ok')}}
-if(!prof||prof.suspended){bootMsg=prof?'This account is suspended — ask the owner.':'Your account isn’t set up yet — ask the studio owner to add you.';await sb.auth.signOut();booted=false;meId=null;render();return}
-meId=prof.id;S=emptyState();DEAL.on=false;DEAL.rows=new Map();DEAL.base=new Map();dealUnlisten();
-const tbs=TB.map(x=>x[1]);const res=await Promise.all(tbs.map(tb=>fetchAll(tb).catch(()=>[])));
+if(!prof||prof.suspended){bootMsg=prof?'This account is suspended — ask the owner.':'Your account isn’t set up yet — ask the studio owner to add you.';await scClear();await sb.auth.signOut();booted=false;meId=null;render();return}
+meId=prof.id;try{const lu=localStorage.getItem('sd-cache-uid');if(lu&&lu!==meId)await scClear();localStorage.setItem('sd-cache-uid',meId)}catch(e){}S=emptyState();DEAL.on=false;DEAL.rows=new Map();DEAL.base=new Map();dealUnlisten();
+const tbs=TB.map(x=>x[1]);const res=await Promise.all(tbs.map(tb=>fetchTb(tb).catch(()=>[])));
 try{const{data:cat}=await sb.from('settings').select('data').eq('id','catalog').maybeSingle();S.catalog=(cat&&cat.data&&Array.isArray(cat.data.items))?cat.data.items:[]}catch(e){S.catalog=[]}
 tbs.forEach((tb,i)=>{const k=TB[i][0];S[k]=res[i].map(r=>fromRow(tb,r));SYNCED[tb]=new Map(S[k].map(x=>{const r=TB[i][2](x);return[r.id,JSON.stringify(r)]}))});
 const[fr,fp,fm]=await Promise.all([fetchAll('fin_rows').catch(()=>[]),sb.from('fin_private').select('*').eq('id','salaries').maybeSingle().then(r=>r.data).catch(()=>null),sb.from('fin_meta').select('*').eq('id','main').maybeSingle().then(r=>r.data).catch(()=>null)]);
@@ -1756,7 +1782,7 @@ function setJobMeta(x){if(x.job==='none'&&(x.jobs||[]).some(k=>k!=='none'&&JOBS[
 function markDelivered(p){p.status='done';const tpl=[['case study page','Website',true],['behind the scenes post','Instagram',false],['ask for a testimonial','Client care',false],['add to the showreel','Showreel',true]];const mk=withPerm('mkt.manage')[0]||owners()[0];tpl.forEach(([t,c,ok])=>S.mkt.push({id:uid('k'),title:`${p.name} — ${t}`,channel:c,project:p.id,owner:mk,status:'idea',due:Date.now()+7*D,clientOK:false,note:ok?'Check client approval before publishing':''}));notify([...withPerm('mkt.manage'),...owners()],`${p.name} delivered — 4 marketing tasks created`,{v:'marketing'});notify([p.client],`${p.name} has been delivered 🎉`,{v:'project',p:p.id})}
 const ACT={
 demoLogin:id=>login(U(id)),viewAs:id=>login(U(id)),
-logout:()=>{if(LIVE){sb.auth.signOut().then(()=>{location.reload()});return}meId=null;try{sessionStorage.removeItem(KEY+'-me')}catch(e){}cfClose();render()},
+logout:()=>{if(LIVE){scClear().finally(()=>sb.auth.signOut().then(()=>{location.reload()}));return}meId=null;try{sessionStorage.removeItem(KEY+'-me')}catch(e){}cfClose();render()},
 go:v=>go(v,v==='profile'?meId:null),
 openProject:id=>go('project',id,'overview'),
 openDM:id=>go('dm',id),
@@ -3336,7 +3362,7 @@ ACT.attDelOk=async a=>{if(!isOwner())return;const[mid,i]=a.split('|');const m=S.
 /* always current: re-read everything when you come back to the app, and every minute while it’s open */
 let RESYNC=false,lastSync=Date.now();
 async function hubResync(){if(!LIVE||!booted||!me()||RESYNC||document.hidden)return;RESYNC=true;try{await syncChain;
- const cur=currentRows();const tbs=TB.map(x=>x[1]);const res=await Promise.all(tbs.map(tb=>fetchAll(tb).catch(()=>null)));let changed=false;
+ const cur=currentRows();const tbs=TB.map(x=>x[1]);const res=await Promise.all(tbs.map(tb=>fetchTb(tb).catch(()=>null)));let changed=false;
  tbs.forEach((tb,i)=>{if(!res[i])return;const k=TB[i][0];const loc=cur[tb]||new Map(),syn=SYNCED[tb]||new Map();const dirty=new Set();loc.forEach((r,id)=>{if(syn.get(id)!==JSON.stringify(r))dirty.add(id)});
   const remote=res[i].map(r=>fromRow(tb,r));const rid=new Set(remote.map(x=>x.id));const old=S[k]||[];
   const merged=remote.map(x=>dirty.has(x.id)?(old.find(y=>y.id===x.id)||x):x).concat(old.filter(x=>dirty.has(x.id)&&!rid.has(x.id)));
