@@ -8759,6 +8759,9 @@ html:not(#kit) body .tabs,html:not(#kit) body .seg,html:not(#kit) body .seg3,htm
 html:not(#kit) body .tabs a,html:not(#kit) body .seg a,html:not(#kit) body .seg3 a,html:not(#kit) body .ptabs a,html:not(#kit) body .ptabs2 a{font-size:12.5px!important;padding:6px 11px!important}
 html:not(#kit) body .tabs.tfx,html:not(#kit) body .seg.tfx,html:not(#kit) body .ptabs.tfx,html:not(#kit) body .ptabs2.tfx{flex-wrap:nowrap!important;overflow-x:auto!important}
 /* pop-up windows fit their content and dim the app 50% */
+html:has(.modal-bg):not(:has(#fbp)),html:has(.modal-bg):not(:has(#fbp)) body{overflow:hidden!important;overscroll-behavior:none}
+html:has(.modal-bg):not(:has(#fbp)) #sd-bnav{z-index:1070!important}
+html:not(#kit) body .modal-bg,html:not(#kit) body .modal{overscroll-behavior:contain}
 html:not(#kit) body .modal-bg{background:rgba(0,0,0,.5)!important;padding:12px 12px calc(12px + var(--navh,0px))!important;align-items:center!important;justify-items:end!important;justify-content:end!important}
 html:not(#kit) body .modal:not(:has(video,iframe,#mlvw)){height:auto!important;min-height:0!important;width:fit-content!important;min-width:min(280px,100%)!important;max-width:min(100%,520px)!important;max-height:min(78dvh,calc(100dvh - var(--navh,66px) - var(--toph,56px) - 32px))!important;border-radius:18px!important}
 html:not(#kit) body .modal-bg:has(.modal video,.modal iframe,#mlvw){background:rgba(0,0,0,.5)!important}
