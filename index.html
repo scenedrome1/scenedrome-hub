@@ -1028,7 +1028,7 @@ async function odOffload(tb,row){const sc=odScope(tb,row);const w=async(v,hint)=
 let odBusy=false,odAgain=false;
 async function odFix(){if(odBusy){odAgain=true;return}odBusy=true;try{do{odAgain=false;const els=[...document.querySelectorAll('img[src^="od:"],[style*="od:"]')];if(!els.length)break;const ids=[];els.forEach(e=>{const t=e.tagName==='IMG'&&(e.getAttribute('src')||'').startsWith('od:')?e.getAttribute('src'):e.getAttribute('style')||'';(t.match(/od:ast_[A-Za-z0-9]+/g)||[]).forEach(x=>ids.push(x.slice(3)))});
   await odUrls(ids,!meId);els.forEach(e=>{if(e.tagName==='IMG'&&(e.getAttribute('src')||'').startsWith('od:')){const id=e.getAttribute('src').slice(3);const u=odUrl(id);if(u){e.dataset.od=id;e.setAttribute('src',u)}}else{const st=e.getAttribute('style')||'';if(st.includes('od:'))e.setAttribute('style',st.replace(/od:(ast_[A-Za-z0-9]+)/g,(m,id)=>odUrl(id)||m))}})}while(odAgain)}catch(e){console.warn('[hub] files',e)}finally{odBusy=false}}
-{let t=null;const kick=()=>{clearTimeout(t);t=setTimeout(odFix,60)};try{new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}}
+{let t=null;const kick=()=>{if(t)return;t=setTimeout(()=>{t=null;odFix()},120)};try{new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}}
 /* one-time move of everything still stored in Supabase: embedded images in rows and files in the 'hub' bucket (owner runs it; nothing is deleted here) */
 window.__odMigrate=async function(opt){opt=opt||{};const rep={moved:[],files:0,map:{},errors:[],orphans:[]};
  const upd=async(tb,id,patch)=>{if(opt.dry)return;const{error}=await sb.from(tb).update(patch).eq('id',id);if(error)throw error};
