@@ -28,6 +28,7 @@ async function mint(fileId: string, uid: string) {
   const p = b64u(new TextEncoder().encode(JSON.stringify({ f: fileId, u: uid, e })));
   return { url: Deno.env.get("SUPABASE_URL") + "/functions/v1/hub-media?s=" + p + "." + (await hmac(p)), exp: e };
 }
+const TH = new Map<string, { url: string; dur: number; exp: number }>();
 const isMedia = (m: unknown) => /^(video|audio|image)\//.test(String(m || ""));
 const SERVED = new Map<string, number>();
 // ---- Hub files on OneDrive (posters, avatars, brand image, chat and project attachments): bytes in OneDrive, one row each in media_assets ----
@@ -275,7 +276,7 @@ Deno.serve(async (req) => {
       console.warn("hub-media storage linked by", uid, "account", g.userPrincipalName || g.mail || "", "previous", before);
       return json({ ok: true, account: g.userPrincipalName || g.mail });
     }
-    if (!inh && !["url", "urls", "warm"].includes(A)) return json({ error: "not allowed" }, 403);
+    if (!inh && !["url", "urls", "thumbs", "warm"].includes(A)) return json({ error: "not allowed" }, 403);
     if (A === "status") {
       const { data } = await adm.from("media_auth").select("account").eq("id", 1).maybeSingle();
       return json({ linked: !!data, account: isOwner ? data?.account || null : null });
@@ -326,7 +327,7 @@ Deno.serve(async (req) => {
     // keep the function and the Microsoft token warm (called when the Hub opens)
     if (A === "warm") { try { await accessToken(); } catch { /* not linked */ } return json({ ok: true }); }
     // many short-lived play links in one call — the Hub asks for every clip on screen up front
-    if (A === "urls") {
+    if (A === "urls" || A === "thumbs") {
       const ids = (Array.isArray(b.file_ids) ? b.file_ids : []).map(String).slice(0, 60);
       if (!ids.length) return json({ urls: {} });
       const [{ data: rows }, { data: mine }] = await Promise.all([
@@ -348,6 +349,20 @@ Deno.serve(async (req) => {
           ok = !!p && pv.some((v) => v.show !== false && Array.isArray(v.to) && v.to.includes(uid) && (v.vers || []).some((x: any) => x.fid === row.id));
         }
         if (!ok) return;
+        if (A === "thumbs") {
+          // OneDrive's own ready-made picture of the file: a few KB instead of downloading the video itself
+          let t = TH.get(String(row.item_id));
+          if (!t || t.exp < Date.now()) {
+            if (!at) at = await accessToken();
+            const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,video&$expand=thumbnails");
+            const url = r.j?.thumbnails?.[0]?.large?.url;
+            if (!url) return;
+            t = { url: url as string, dur: Number(r.j?.video?.duration || 0) / 1000, exp: Date.now() + 30 * 60000 };
+            TH.set(String(row.item_id), t);
+          }
+          out[row.id] = t;
+          return;
+        }
         if (PROXY && isMedia(row.mime)) { out[row.id] = await mint(row.id, uid); return; }
         const hit = DLC.get(String(row.item_id));
         if (hit && hit.exp > Date.now() + 300000) { out[row.id] = hit; return; }
