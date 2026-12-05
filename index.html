@@ -6488,6 +6488,8 @@ const rvCP=p=>pvCtl(p);
 const rvCanV=p=>!!p&&(p.client===meId||crewAcc(p)==='approve');
 const rvStaff=()=>isStaff()&&(inhouse(me())||isMgmt());
 const mediaEl=()=>document.getElementById('rvM');
+const CASTIC='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M3 12a9 9 0 0 1 9 9"/><path d="M3 16a5 5 0 0 1 5 5"/><circle cx="3.6" cy="20.4" r=".9" fill="currentColor"/></svg>';
+const castOK=v=>{try{if(!(('remote' in HTMLMediaElement.prototype)||('webkitShowPlaybackTargetPicker' in HTMLMediaElement.prototype)))return false}catch(e){return false}return rvStaff()||!(v&&v.wm&&v.wm!=='—')};
 const isImg=ver=>(ver&&ver.kind)==='image';
 const fromRow=r=>Object.assign({},r.data,{id:r.id,pid:r.project_id,vid:r.preview_id,user:r.user_id});
 const toRow=c=>({id:c.id,project_id:c.pid,preview_id:c.vid,user_id:c.user,data:{att:c.att||null,ver:c.ver,t:c.t,text:c.text,draw:c.draw||null,re:c.re||null,res:!!c.res,resBy:c.resBy||null,resTs:c.resTs||null,task:c.task||null,edited:!!c.edited,ts:c.ts}});
@@ -6514,7 +6516,7 @@ function paint(){const{p,v}=cur();if(!v){close();return}const vs=vers(v);const v
   <div class="rv-vers">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}</div>
   ${vs.length>1?`<select class="rv-sel" data-change="rvCmp"><option value="">Compare…</option>${vs.filter(x=>x.id!==ver.id).map(x=>`<option value="${x.id}" ${RVS.cmp===x.id?'selected':''}>vs ${esc(x.label)}</option>`).join('')}</select>`:''}
   ${cp?`<a class="btn sm" data-act="rvNv" data-arg="new">+ Version</a><a class="btn sm ghost" data-act="rvNv" data-arg="edit">Edit</a>`:''}
-  ${ver.fid?'':`<a class="btn sm ghost" href="${esc(ver.url)}" target="_blank" rel="noopener">Source</a>`}<a class="iconbtn" data-act="rvFs" title="Full screen">⛶</a><a class="iconbtn" data-act="rvClose" title="Close">${ic('x')}</a></div>
+  ${ver.fid?'':`<a class="btn sm ghost" href="${esc(ver.url)}" target="_blank" rel="noopener">Source</a>`}${isImg(ver)||!castOK(v)?'':`<a class="iconbtn" data-act="rvCast" title="Play on TV (Chromecast, AirPlay, smart TV)" aria-label="Play on TV">${CASTIC}</a>`}<a class="iconbtn" data-act="rvFs" title="Full screen">⛶</a><a class="iconbtn" data-act="rvClose" title="Close">${ic('x')}</a></div>
  <div class="rv-main"><div class="rv-stage"><div class="rv-area" id="rvArea">${pane(ver,true,ver.label)}${second?pane(second,false,second.label):''}</div>
   <div class="rv-ctl">${isImg(ver)?'':`<a class="iconbtn" id="rvPlay" data-act="rvPlay">▶</a><span class="tiny" id="rvTime" style="min-width:86px;text-align:center">00:00 / 00:00</span><div class="rv-bar" id="rvBar"><div class="rv-fill" id="rvFill"></div><div id="rvMk"></div></div>`}
    <a class="chip" id="rvDrawB" data-act="rvDraw">✏ Draw</a><span id="rvCols"></span></div></div>
@@ -6621,6 +6623,8 @@ Object.assign(ACT,{
  rvAtt:async path=>{try{const a=RVS.cm.flatMap(c=>c.att||[]).find(x=>x.path===path)||{};const u=await storeUrl(path);const t=a.t||'',n=esc(a.n||'Attachment');
   const body=/^image\//.test(t)?`<div style="text-align:center"><img src="${u}" alt="${n}" style="max-width:100%;max-height:72vh;border-radius:10px"></div>`:/^video\//.test(t)?`<video src="${u}" controls controlsList="nodownload" style="width:100%;max-height:72vh;border-radius:10px"></video>`:/^audio\//.test(t)?`<audio src="${u}" controls style="width:100%"></audio>`:/pdf|text\//.test(t)?`<iframe src="${esc(/^(https:|blob:)/i.test(u)?u:'')}" style="width:100%;height:72vh;border:0;border-radius:10px;background:#fff"></iframe>`:`<div style="padding:18px 4px">This file type can’t be shown here.</div><a class="btn pri" href="${u}" target="_blank" rel="noopener">Open ${n}</a>`;
   modal(n,body,true)}catch(e){toast('Couldn’t open the attachment','bad')}},
+ rvCast:()=>{const m=mediaEl();if(!m||m.tagName==='IMG'){toast('Nothing to play on a TV here','bad');return}const src=m.currentSrc||m.src||'';if(!/^https?:/i.test(src)){toast('This file can’t be sent to a TV','bad');return}m.disableRemotePlayback=false;m.removeAttribute('disableremoteplayback');
+  try{if(m.remote&&m.remote.prompt){m.remote.prompt().catch(e=>{if(e&&e.name==='NotFoundError')toast('No TV found on this Wi‑Fi — turn the TV on and join the same network','bad');else if(e&&e.name==='NotSupportedError')toast('This browser can’t send to a TV — try Chrome, Edge or Safari','bad')})}else if(m.webkitShowPlaybackTargetPicker)m.webkitShowPlaybackTargetPicker();else toast('This browser can’t send to a TV — try Chrome, Edge or Safari','bad')}catch(e){toast('Couldn’t open the TV list','bad')}},
  rvReply:id=>{RVS.reply=RVS.reply===id?null:id;paintSide()},
  rvEdit:id=>{const c=RVS.cm.find(x=>x.id===id);if(!c||c.user!==meId)return;RVS.edit=RVS.edit===id?null:id;paintSide();const t=document.getElementById('rvEd');if(t)t.focus()},
  rvEditSave:id=>{const c=RVS.cm.find(x=>x.id===id);const t=document.getElementById('rvEd');if(!c||c.user!==meId||!t)return;const text=t.value.trim();if(!text){toast('A comment can’t be empty','bad');return}if(text!==c.text){c.text=text.slice(0,2000);c.edited=true;patchCm(c)}RVS.edit=null;paintSide()},
