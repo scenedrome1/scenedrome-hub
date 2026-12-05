@@ -12,6 +12,24 @@ const DLC = new Map<string, { url: string; exp: number }>();
 const TOK = "https://login.microsoftonline.com/" + TID + "/oauth2/v2.0/token";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+// ---- protected playback (opt-in: set the secret MEDIA_PROXY=1) ----
+// Video, audio and images are no longer handed out as raw OneDrive links. The Hub gets a signed link to THIS function instead;
+// it streams the bytes inline (no download name, no caching), refuses address-bar / fetch downloads, expires in 30 minutes and
+// stops serving a link after about three full plays' worth of data.
+const PROXY = Deno.env.get("MEDIA_PROXY") === "1";
+const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function hmac(s: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("media-stream:" + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(s))));
+}
+async function mint(fileId: string, uid: string) {
+  const e = Date.now() + 30 * 60000;
+  const p = b64u(new TextEncoder().encode(JSON.stringify({ f: fileId, u: uid, e })));
+  return { url: Deno.env.get("SUPABASE_URL") + "/functions/v1/hub-media?s=" + p + "." + (await hmac(p)), exp: e };
+}
+const isMedia = (m: unknown) => /^(video|audio|image)\//.test(String(m || ""));
+const SERVED = new Map<string, number>();
 const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
 const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 const safe = (s: string) => String(s || "").replace(/[\\/:*?"<>|#%~&{}]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100).replace(/^\.+$/, "") || "file";
@@ -26,6 +44,41 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const me = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
     const adm = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // signed playback links (video / audio / image elements) — checked here, before the sign-in check, because a media element cannot send headers
+    if (req.method === "GET" || req.method === "HEAD") {
+      const raw = new URL(req.url).searchParams.get("s") || "";
+      const [p, sig] = raw.split(".");
+      if (!PROXY || !p || !sig || sig !== (await hmac(p))) return new Response("forbidden", { status: 403 });
+      let t: any = null; try { t = JSON.parse(new TextDecoder().decode(unb64u(p))); } catch { /* bad token */ }
+      if (!t?.f || !t?.e) return new Response("forbidden", { status: 403 });
+      if (t.e < Date.now()) return new Response("expired", { status: 410 });
+      const dest = req.headers.get("sec-fetch-dest") || "";
+      if (["document", "empty", "iframe", "embed", "object", "frame"].includes(dest)) return new Response("forbidden", { status: 403 });
+      const row = (await adm.from("media_files").select("item_id,mime,size").eq("id", String(t.f)).maybeSingle()).data;
+      if (!row || !isMedia(row.mime)) return new Response("not found", { status: 404 });
+      const used = SERVED.get(sig) || 0;
+      if (used > Math.max(3 * Number(row.size || 0), 50e6)) return new Response("limit", { status: 429 });
+      const range = req.headers.get("range");
+      const fetchUp = async (fresh: boolean) => {
+        let hit = fresh ? undefined : DLC.get(String(row.item_id));
+        if (!hit || hit.exp < Date.now() + 120000) {
+          const at = await accessToken();
+          const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,@microsoft.graph.downloadUrl");
+          const dl = r.j?.["@microsoft.graph.downloadUrl"];
+          if (!dl) return null;
+          hit = { url: dl as string, exp: Date.now() + 45 * 60000 }; DLC.set(String(row.item_id), hit);
+        }
+        return fetch(hit.url, { headers: range ? { Range: range } : {} });
+      };
+      let up = await fetchUp(false);
+      if (up && (up.status === 401 || up.status === 403 || up.status === 404)) up = await fetchUp(true);
+      if (!up || !(up.status === 200 || up.status === 206)) return new Response("unavailable", { status: 502 });
+      const h = new Headers({ "Content-Type": String(row.mime), "Content-Disposition": "inline", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes", "Cross-Origin-Resource-Policy": "cross-origin" });
+      for (const k of ["content-length", "content-range"]) { const v = up.headers.get(k); if (v) h.set(k, v); }
+      SERVED.set(sig, used + Number(up.headers.get("content-length") || 0));
+      if (SERVED.size > 500) for (const [k] of SERVED) { SERVED.delete(k); if (SERVED.size < 300) break; }
+      return new Response(req.method === "HEAD" ? null : up.body, { status: up.status, headers: h });
+    }
     // sign-in check, role lookups and the request body all at once (one round trip instead of four)
     const [ud, ow, ih, b, active] = await Promise.all([
       me.auth.getUser().then((r) => r.data),
@@ -158,7 +211,7 @@ Deno.serve(async (req) => {
       const ids = (Array.isArray(b.file_ids) ? b.file_ids : []).map(String).slice(0, 60);
       if (!ids.length) return json({ urls: {} });
       const [{ data: rows }, { data: mine }] = await Promise.all([
-        adm.from("media_files").select("id,item_id,project_id").in("id", ids),
+        adm.from("media_files").select("id,item_id,project_id,mime").in("id", ids),
         me.from("media_files").select("id").in("id", ids),
       ]);
       const seen = new Set((mine || []).map((x: any) => x.id));
@@ -176,6 +229,7 @@ Deno.serve(async (req) => {
           ok = !!p && pv.some((v) => v.show !== false && Array.isArray(v.to) && v.to.includes(uid) && (v.vers || []).some((x: any) => x.fid === row.id));
         }
         if (!ok) return;
+        if (PROXY && isMedia(row.mime)) { out[row.id] = await mint(row.id, uid); return; }
         const hit = DLC.get(String(row.item_id));
         if (hit && hit.exp > Date.now() + 300000) { out[row.id] = hit; return; }
         if (!at) at = await accessToken();
@@ -198,6 +252,7 @@ Deno.serve(async (req) => {
         ok = !!p && pv.some((v) => v.show !== false && (Array.isArray(v.to) && v.to.includes(uid)) && (v.vers || []).some((x: any) => x.fid === row.id));
       }
       if (!ok) return json({ error: "no access" }, 403);
+      if (PROXY && isMedia(row.mime)) return json(await mint(row.id, uid));
       const hit = DLC.get(String(row.item_id));
       if (hit && hit.exp > Date.now() + 300000) return json({ url: hit.url, exp: hit.exp });
       const at = await accessToken();
