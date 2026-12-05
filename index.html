@@ -964,7 +964,15 @@ const SD_TAG=/<(?=\/?(?:iframe|frame|script|object|embed|meta|base|portal|form)(
 const SD_IDK=/^(id|pid|vid|fid|uid|gid|eid|sid|tid|cid|rid|group_id|user_id|project_id|preview_id)$/;
 function sdClean(v,k,st){if(typeof v==='string'){let o=v.replace(SD_TAG,'\u2039');if(k&&SD_IDK.test(k))o=o.replace(/[<>"'`]/g,'');if(o!==v&&st)st.n++;return o}
  if(v&&typeof v==='object'){for(const x in v)v[x]=sdClean(v[x],Array.isArray(v)?k:x,st)}return v}
-const sdFetch=async(u,o)=>{const r=await fetch(u,o);try{const url=String((u&&u.url)||u);if(r.ok&&r.status!==204&&url.includes('/rest/v1/')&&/json/.test(r.headers.get('content-type')||'')){const t=await r.clone().text();if(t&&/<|\\u003c|["'`]/i.test(t)){const st={n:0};const d=sdClean(JSON.parse(t),'',st);if(st.n){console.warn('[hub] cleaned '+st.n+' unsafe value(s) in stored data');return new Response(JSON.stringify(d),{status:r.status,statusText:r.statusText,headers:r.headers})}}}}catch(e){console.warn('[hub] clean',e)}return r};
+const SD_WAIT=20000;
+async function sdNet(u,o){const url=String((u&&u.url)||u),m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
+ if(!url.includes('/rest/v1/')||(m!=='GET'&&m!=='HEAD'))return fetch(u,o);
+ const outer=o&&o.signal;
+ for(let go=1;;go++){const ctl=new AbortController(),stop=()=>ctl.abort();if(outer){if(outer.aborted)stop();else outer.addEventListener('abort',stop,{once:true})}const t=setTimeout(stop,SD_WAIT);
+  try{const r=await fetch(u,Object.assign({},o,{signal:ctl.signal}));const body=(m==='HEAD'||r.status===204||r.status===205||r.status===304)?null:await r.arrayBuffer();return new Response(body,{status:r.status,statusText:r.statusText,headers:r.headers})}
+  catch(e){if((outer&&outer.aborted)||go>=2)throw new TypeError('Failed to fetch (connection too slow or lost)')}
+  finally{clearTimeout(t);if(outer)outer.removeEventListener('abort',stop)}}}
+const sdFetch=async(u,o)=>{const r=await sdNet(u,o);try{const url=String((u&&u.url)||u);if(r.ok&&r.status!==204&&url.includes('/rest/v1/')&&/json/.test(r.headers.get('content-type')||'')){const t=await r.clone().text();if(t&&/<|\\u003c|["'`]/i.test(t)){const st={n:0};const d=sdClean(JSON.parse(t),'',st);if(st.n){console.warn('[hub] cleaned '+st.n+' unsafe value(s) in stored data');return new Response(JSON.stringify(d),{status:r.status,statusText:r.statusText,headers:r.headers})}}}}catch(e){console.warn('[hub] clean',e)}return r};
 const sb=LIVE?window.supabase.createClient(CFG.url,CFG.anon,{auth:{persistSession:true,autoRefreshToken:true,storage:AUTHSTORE},global:{fetch:sdFetch}}):null;
 if(sb){const ch0=sb.channel.bind(sb);sb.channel=(...a)=>{const c=ch0(...a);const on0=c.on.bind(c);c.on=(type,filter,cb)=>on0(type,filter,typeof cb==='function'?pl=>{try{if(pl&&pl.new)sdClean(pl.new,'');if(pl&&pl.payload)sdClean(pl.payload,'')}catch(e){}return cb(pl)}:cb);return c}}
 let booted=!LIVE,bootMsg='';
@@ -1114,7 +1122,7 @@ if(!prof&&!fast){const{data:ok}=await sb.rpc('hub_bootstrap',{p_data:{name:sessi
  if(ok){({data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle());toast('Welcome — you are the owner of this Hub','ok')}}
 if(!prof||prof.suspended){bootMsg=prof?'This account is suspended — ask the owner.':'Your account isn’t set up yet — ask the studio owner to add you.';await scClear();await sb.auth.signOut();booted=false;meId=null;render();return}
 meId=prof.id;try{const lu=localStorage.getItem('sd-cache-uid');if(lu&&lu!==meId)await scClear();localStorage.setItem('sd-cache-uid',meId)}catch(e){}S=emptyState();DEAL.on=false;DEAL.rows=new Map();DEAL.base=new Map();dealUnlisten();
-const tbs=TB.map(x=>x[1]);const res=fast?fast.res:await Promise.all(tbs.map(tb=>fetchTb(tb).catch(()=>[])));
+const tbs=TB.map(x=>x[1]);const res=fast?fast.res:await Promise.all(tbs.map(tb=>fetchTb(tb).catch(e=>{if(/failed to fetch|networkerror|load failed|abort/i.test(String(e&&e.message)))throw e;return[]})));
 try{if(fast)throw 0;const{data:cat}=await sb.from('settings').select('data').eq('id','catalog').maybeSingle();S.catalog=(cat&&cat.data&&Array.isArray(cat.data.items))?cat.data.items:[]}catch(e){S.catalog=[]}
 tbs.forEach((tb,i)=>{const k=TB[i][0];S[k]=res[i].map(r=>fromRow(tb,r));SYNCED[tb]=new Map(S[k].map(x=>{const r=TB[i][2](x);return[r.id,JSON.stringify(r)]}))});
 FIN_READY=false;SYNCED.fin_rows=new Map();SYNCED.fin_private=new Map();SYNCED.fin_meta=new Map();
@@ -1273,7 +1281,7 @@ function morphNode(p,a,b){
 function morphInto(root,html){
  if(!SHELL_UP){root.innerHTML=html;SHELL_UP=true;return}
  const t=document.createElement('template');t.innerHTML=html;morphKids(root,t.content)}
-function render(){const root=document.getElementById('app');if(LIVE&&!booted&&meId){SHELL_UP=false;root.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center"><div class="col" style="align-items:center"><img src="${esc(B().logo)}" alt="" style="max-width:260px"><div class="eyebrow">Loading your ${esc(B().hubName)}…</div></div></div>`;return}const u=me();if(!u||(LIVE&&!booted)){SHELL_UP=false;root.innerHTML=loginHTML();return}morphInto(root,shellHTML());const sc=document.querySelector('.chat-scroll');if(sc)sc.scrollTop=sc.scrollHeight;renderPending()}
+function render(){const root=document.getElementById('app');if(LIVE&&!booted&&meId){SHELL_UP=false;root.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center"><div class="col" style="align-items:center"><img src="${esc(B().logo)}" alt="" style="max-width:260px"><div class="eyebrow">Loading your ${esc(B().hubName)}…</div><div id="sdSlow" hidden style="margin-top:14px;text-align:center"><p class="muted">The connection is slow or dropped.</p><button type="button" class="btn" onclick="location.reload()">Retry</button></div></div></div>`;clearTimeout(window.sdSlowT);window.sdSlowT=setTimeout(()=>{const x=document.getElementById('sdSlow');if(x)x.hidden=false},15000);return}const u=me();if(!u||(LIVE&&!booted)){SHELL_UP=false;root.innerHTML=loginHTML();return}morphInto(root,shellHTML());const sc=document.querySelector('.chat-scroll');if(sc)sc.scrollTop=sc.scrollHeight;renderPending()}
 {const _r0=render;render=function(){_r0.apply(this,arguments);try{window.sdColoursEnsure&&window.sdColoursEnsure()}catch(e){}}}
 function go(v,p,tab,ch){V.v=v;V.p=p||null;V.tab=tab||'overview';V.ch=ch||null;pending=[];render();window.scrollTo({top:0,behavior:'smooth'})}
 function loginHTML(){const chips=S.users.map(u=>`<a class="demo-chip" data-act="demoLogin" data-arg="${u.id}">${av(u,22)}${esc(first(u))}<span class="faint">· ${esc(u.company||jobOf(u).t)}</span></a>`).join('');
