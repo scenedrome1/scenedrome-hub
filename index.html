@@ -5934,15 +5934,15 @@ function kitCardHTML(){if(!isOwner())return '';const k=kitOf();const groups=[];k
 const TAGT=[['gold','In progress','--gold','gold'],['ok','Done','--ok','okC'],['warn','Waiting','--warn','warnC'],['bad','Blocked','--bad','badC'],['info','Info','--info','infoC'],['lilac','Note','--lilac','lilacC'],['','Not started','--muted','mutedC']];
 const tagHex=v=>{const x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return /^#[0-9a-f]{6}$/i.test(x)?x:'#888888'};
 const TAGSTY=[['auto','Default'],['soft','Soft'],['outline','Outline'],['solid','Solid'],['dot','Dot'],['bar','Bar'],['glow','Glow'],['grad','Gradient']];
-const tagSmp=(x,l,v,c)=>{const b='pointer-events:none;';const V=`var(${v})`;const lab=esc(l);
+const tagSmp=(x,l,v,c)=>{const b='pointer-events:none;display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:11px;line-height:1.4;white-space:nowrap;box-sizing:border-box;';const V=`var(${v})`;const lab=esc(l);
  switch(x){
- case 'soft':return `<span class="chip" style="${b}background:color-mix(in srgb,${V} 20%,transparent);color:${V};border:1px solid transparent">${lab}</span>`;
- case 'outline':return `<span class="chip" style="${b}background:transparent;color:${V};border:1px solid ${V}">${lab}</span>`;
- case 'solid':return `<span class="chip" style="${b}background:${V};color:#111;border:1px solid transparent;font-weight:600">${lab}</span>`;
- case 'dot':return `<span class="chip" style="${b}background:transparent;color:var(--text);border:1px solid var(--line2)"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${V};margin-right:6px;vertical-align:1px"></i>${lab}</span>`;
- case 'bar':return `<span class="chip" style="${b}background:color-mix(in srgb,${V} 12%,transparent);color:${V};border:0;border-left:3px solid ${V};border-radius:4px">${lab}</span>`;
- case 'glow':return `<span class="chip" style="${b}background:color-mix(in srgb,${V} 10%,#000);color:${V};border:1px solid color-mix(in srgb,${V} 60%,transparent);box-shadow:0 0 10px color-mix(in srgb,${V} 45%,transparent)">${lab}</span>`;
- case 'grad':return `<span class="chip" style="${b}background:linear-gradient(135deg,${V},color-mix(in srgb,${V} 55%,#fff));color:#111;border:0;font-weight:600">${lab}</span>`;
+ case 'soft':return `<span style="${b}background:color-mix(in srgb,${V} 20%,transparent);color:${V};border:1px solid transparent">${lab}</span>`;
+ case 'outline':return `<span style="${b}background:transparent;color:${V};border:1px solid ${V}">${lab}</span>`;
+ case 'solid':return `<span style="${b}background:${V};color:#111;border:1px solid transparent;font-weight:600">${lab}</span>`;
+ case 'dot':return `<span style="${b}background:transparent;color:var(--text);border:1px solid var(--line2)"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${V};margin-right:6px;vertical-align:1px"></i>${lab}</span>`;
+ case 'bar':return `<span style="${b}background:color-mix(in srgb,${V} 12%,transparent);color:${V};border:0;border-left:3px solid ${V};border-radius:4px">${lab}</span>`;
+ case 'glow':return `<span style="${b}background:color-mix(in srgb,${V} 10%,#000);color:${V};border:1px solid color-mix(in srgb,${V} 60%,transparent);box-shadow:0 0 10px color-mix(in srgb,${V} 45%,transparent)">${lab}</span>`;
+ case 'grad':return `<span style="${b}background:linear-gradient(135deg,${V},color-mix(in srgb,${V} 55%,#fff));color:#111;border:0;font-weight:600">${lab}</span>`;
  }return `<span class="chip ${c}" style="${b}">${lab}</span>`};
 const tagTiles=(c,l,v,cur)=>TAGSTY.map(([x,y])=>window.kitTile('tagSet',`${c||'plain'}|${x}`,cur===x,tagSmp(x,l,v,c),y)).join('');
 function tagRows(){if(!isOwner())return '';const T=BRAND.tags||{};
