@@ -13,6 +13,13 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(e.request).then(c => c || fetch(e.request).then(r => { if (r.ok) { const x = r.clone(); caches.open(CACHE).then(k => k.put(e.request, x)); } return r; })));
     return;
   }
+  // pictures: show the saved copy at once and refresh it in the background for next time
+  if (u.pathname.includes('/assets/') && /\.(png|jpe?g|svg|webp)$/.test(u.pathname)) {
+    const net = fetch(e.request).then(r => { if (r.ok) { const x = r.clone(); return caches.open(CACHE).then(k => k.put(e.request, x)).then(() => r); } return r; });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match(e.request).then(c => c || net));
+    return;
+  }
   if (e.request.mode === 'navigate') {
     // fresh Hub when the network answers within 1.2 s, the saved copy otherwise (it keeps updating in the background for next time)
     let net;
