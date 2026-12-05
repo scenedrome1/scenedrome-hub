@@ -1010,14 +1010,16 @@ if(isOwner())out.settings=new Map([['brand',{id:'brand',data:BRAND}]]);return ou
 function liveSave(){if(!LIVE||!booted||!me())return;const cur=currentRows();const ops=[];
 Object.entries(cur).forEach(([tb,m])=>{const prev=SYNCED[tb]||(SYNCED[tb]=new Map());m.forEach((row,id)=>{const js=JSON.stringify(row);if(!prev.has(id))ops.push(['insert',tb,row,id,js]);else if(prev.get(id)!==js)ops.push(['update',tb,row,id,js])});
  if(tb!=='notifications'&&tb!=='settings'&&tb!=='fin_private'&&tb!=='fin_meta'&&tb!=='project_money'&&tb!=='project_costs'&&tb!=='fin_books')prev.forEach((js,id)=>{if(!m.has(id))ops.push(['delete',tb,null,id,null])})});
-ops.forEach(o=>{const[op,tb,row,id,js]=o;if(op==='delete')SYNCED[tb].delete(id);else SYNCED[tb].set(id,js)});
+ops.forEach(o=>{const[op,tb,row,id,js]=o;if(op==='delete')SYNCED[tb].delete(id);else SYNCED[tb].set(id,js);if(tb==='settings'&&id==='brand'&&op!=='delete'){try{localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:BRAND}))}catch(e){}}});
 if(!ops.length)return;syncChain=syncChain.then(async()=>{for(const[op,tb,row,id]of ops){const key=tb==='cashflow_docs'?'path':'id';let q;
  if(op==='insert'){q=sb.from(tb).insert(row)}else if(op==='update'){const r=Object.assign({},row);delete r.id;q=sb.from(tb).update(r).eq(key,id)}else q=sb.from(tb).delete().eq(key,id);
  const{error}=await q;if(error){console.warn('[hub] save',tb,op,error);if(error.code==='42501'){(window.__hubDenied=window.__hubDenied||[]).push([tb,op,id,Date.now()]);const now=Date.now(),k=tb+'|'+op+'|'+id;window.__hubDT=window.__hubDT||{};if(!window.__hubDT[k]&&now-(window.__hubDL||0)>20000){window.__hubDL=now;toast('Some of that wasn’t saved — your account can’t change it ('+tb.replace(/_/g,' ')+' · '+op+')','bad')}window.__hubDT[k]=1}else{SYNCED[tb]&&SYNCED[tb].delete(id);toast('Couldn’t save: '+error.message,'bad')}}}}).catch(e=>console.warn(e))}
-async function fetchAll(tb){let all=[],from=0;for(;;){const{data,error}=await sb.from(tb).select('*').range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return all}
+async function fetchAll(tb){if(tb==='notifications'){const{data,error}=await sb.from(tb).select('*').order('created_at',{ascending:false}).limit(300);if(error)throw error;return data||[]}let all=[],from=0;for(;;){const{data,error}=await sb.from(tb).select('*').range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return all}
 function fromRow(tb,r){const d=TB.find(x=>x[1]===tb);return d&&d[3]?d[3](r):r.data}
 async function liveBoot(){const{data:{session}}=await sb.auth.getSession();
-let brandRow=null;try{const{data}=await sb.from('settings').select('data').eq('id','brand').maybeSingle();brandRow=data;if(data&&data.data){BRAND=Object.assign({},BRAND0,data.data);applyBrand()}}catch(e){}
+let brandRow=null;try{let bc=null;try{bc=JSON.parse(localStorage.getItem('sd-brand-c')||'null')}catch(e){}
+if(bc&&bc.d&&Date.now()-bc.t<3600000)brandRow={data:bc.d};else{const{data}=await sb.from('settings').select('data').eq('id','brand').maybeSingle();brandRow=data;try{if(data&&data.data)localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:data.data}))}catch(e){}}
+if(brandRow&&brandRow.data){BRAND=Object.assign({},BRAND0,brandRow.data);applyBrand()}}catch(e){}
 if(!session){booted=false;meId=null;render();return}
 let{data:prof}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
 if(!prof){const{data:ok}=await sb.rpc('hub_bootstrap',{p_data:{name:session.user.email.split('@')[0],color:COLS[0],joined:new Date().toISOString().slice(0,10),status:'available',cover:0,skills:[],tools:[],leave:21,title:JOBS.founder.t,dept:JOBS.founder.dept}});
@@ -1032,16 +1034,16 @@ S.fin={source:fm?fm.data.source:'none',pulledAt:fm?fm.data.pulledAt:null,rows:fr
 SYNCED.fin_rows=new Map(fr.map(r=>[r.id,JSON.stringify({id:r.id,link:r.link,share:r.share,data:r.data})]));
 if(isOwner()){SYNCED.fin_private=new Map(fp?[['salaries',JSON.stringify({id:'salaries',data:fp.data})]]:[]);SYNCED.fin_meta=new Map(fm?[['main',JSON.stringify({id:'main',data:fm.data})]]:[]);SYNCED.settings=new Map(brandRow?[['brand',JSON.stringify({id:'brand',data:BRAND})]]:[])}
 await dealLoad();booted=true;V={v:'home',p:null,tab:'overview',ch:null,open:{}};try{if(routeApply(location.hash.startsWith('#/')?location.hash:BOOT_HASH)&&V.p&&V.v==='project'&&!(S.projects||[]).some(x=>x.id===V.p)){V.v='projects';V.p=null}}catch(e){V={v:'home',p:null,tab:'overview',ch:null,open:{}}}render();try{const y=history.state&&history.state.y;if(y)requestAnimationFrame(()=>setTimeout(()=>window.scrollTo(0,y),60))}catch(e){}liveRealtime();appBooted()}
-let rtCh=null,rtPending=false;
-function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);rtCh=sb.channel('hub-live').on('postgres_changes',{event:'*',schema:'public'},pl=>{const tb=pl.table;
- if(tb==='settings'){if(pl.new&&pl.new.id==='catalog'){S.catalog=(pl.new.data&&Array.isArray(pl.new.data.items))?pl.new.data.items:[];softRender();return}if(pl.new&&pl.new.id==='brand'&&pl.new.data){BRAND=Object.assign({},BRAND0,pl.new.data);applyBrand();SYNCED.settings&&SYNCED.settings.set('brand',JSON.stringify({id:'brand',data:BRAND}));softRender()}return}
+let rtCh=null,rtPending=false,rtWas=null;
+function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);let rtMine;rtMine=rtCh=sb.channel('hub-live').on('postgres_changes',{event:'*',schema:'public'},pl=>{const tb=pl.table;
+ if(tb==='settings'){if(pl.new&&pl.new.id==='catalog'){S.catalog=(pl.new.data&&Array.isArray(pl.new.data.items))?pl.new.data.items:[];softRender();return}if(pl.new&&pl.new.id==='brand'&&pl.new.data){try{localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:pl.new.data}))}catch(e){}BRAND=Object.assign({},BRAND0,pl.new.data);applyBrand();SYNCED.settings&&SYNCED.settings.set('brand',JSON.stringify({id:'brand',data:BRAND}));softRender()}return}
  if(tb==='fin_rows'){if(pl.eventType==='DELETE'){S.fin.rows=S.fin.rows.filter(r=>r.id!==pl.old.id);SYNCED.fin_rows.delete(pl.old.id)}else{const r=pl.new;const i=S.fin.rows.findIndex(x=>x.id===r.id);if(i>=0)S.fin.rows[i]=r.data;else S.fin.rows.push(r.data);SYNCED.fin_rows.set(r.id,JSON.stringify({id:r.id,link:r.link,share:r.share,data:r.data}))}softRender();return}
  if(tb==='fin_meta'){if(pl.new&&pl.new.data){Object.assign(S.fin,{source:pl.new.data.source,pulledAt:pl.new.data.pulledAt,totals:pl.new.data.totals});softRender()}return}
  const d=TB.find(x=>x[1]===tb);if(!d)return;const k=d[0];queueMicrotask(()=>{if(typeof histBase==='function')histBase()});
  if(pl.eventType==='DELETE'){const id=pl.old&&pl.old.id;S[k]=S[k].filter(x=>x.id!==id);SYNCED[tb]&&SYNCED[tb].delete(id)}
  else{const rec=fromRow(tb,pl.new);const i=S[k].findIndex(x=>x.id===rec.id);if(i>=0)S[k][i]=rec;else S[k].push(rec);SYNCED[tb]=SYNCED[tb]||new Map();SYNCED[tb].set(rec.id,JSON.stringify(d[2](rec)));
   if(tb==='notifications'&&rec.to===meId&&!rec.read)toast('🔔 '+rec.text)}
- if(k==='users'&&me()&&me().suspended){ACT.logout();return}softRender()}).subscribe()}
+ if(k==='users'&&me()&&me().suspended){ACT.logout();return}softRender()}).subscribe(st=>{if(rtCh!==rtMine)return;if(st==='SUBSCRIBED'){if(rtWas===false)setTimeout(()=>{try{hubResync()}catch(e){}},600);rtWas=true}else if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')rtWas=false})}
 function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#app')&&(a.value||a.tagName==='SELECT')){if(!rtPending){rtPending=true;a.addEventListener('blur',()=>{rtPending=false;render()},{once:true})}return}if(document.getElementById('modal').innerHTML){rtPending=true;return}render()}
 async function adminCall(body){const{data,error}=await sb.functions.invoke('hub-admin',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
 /* Cashflow storage on the live Hub: the encrypted books go to the owner-only cashflow_docs table */
@@ -3292,11 +3294,11 @@ async function hubResync(){if(!LIVE||!booted||!me()||RESYNC||document.hidden)ret
  try{if(typeof finLoad==='function')await finLoad()}catch(e){}
  try{if(rtCh&&rtCh.state!=='joined')liveRealtime()}catch(e){}
  lastSync=Date.now();if(changed)softRender()}catch(e){console.warn('[hub] resync',e)}finally{RESYNC=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?60000:8000))hubResync()});
-window.addEventListener('focus',()=>{if(Date.now()-lastSync>(sdRtOk()?60000:8000))hubResync()});window.addEventListener('online',()=>hubResync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?300000:30000))hubResync()});
+window.addEventListener('focus',()=>{if(Date.now()-lastSync>(sdRtOk()?300000:30000))hubResync()});window.addEventListener('online',()=>hubResync());
 /* realtime streams every synced list (see supabase/update-2026-11-28-rooms-grant-realtime.sql); full re-read is the safety net */
 const sdRtOk=()=>{try{return !!(rtCh&&rtCh.state==='joined')}catch(e){return false}};
-setInterval(()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?300000:55000))hubResync()},15000);
+setInterval(()=>{if(!document.hidden&&Date.now()-lastSync>(sdRtOk()?900000:90000))hubResync()},15000);
 
 /* ================= review fixes: drives draft · cashflow mask · overdue only for live work · episode target inherits · ratings · dialogs ================= */
 /* 1) a new project drive is a draft until “Log drive” */
