@@ -5897,7 +5897,9 @@ const kitPre=(n,l,r,ic2,cr,ch,x)=>kitTile('kitPreset',n,false,`<span style="disp
 /* slider fill: paint the filled part of every range input */
 (function(){const setP=el=>{const mn=+el.min||0,mx=+el.max||100;el.style.setProperty('--p',(mx>mn?(+el.value-mn)/(mx-mn)*100:0)+'%')};
 document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')setP(e.target)},true);
-const _r=render;render=function(){const r=_r.apply(this,arguments);try{document.querySelectorAll('input[type=range]').forEach(setP)}catch(e){}return r};
+window.__lastIn=0;['wheel','touchmove','keydown','pointerdown','mousedown'].forEach(t=>window.addEventListener(t,()=>{window.__lastIn=Date.now()},{passive:true,capture:true}));
+let LK=0;const lockScroll=(y,k)=>{if(!(y>80))return;const t0=Date.now(),me0=++LK;const tick=()=>{try{if(me0!==LK||Date.now()-t0>3000||window.__lastIn>t0||(window.__dzJump||0)>Date.now()||routeOf()!==k)return;const m=document.getElementById('modal');if(m&&m.innerHTML)return;if(Math.abs(window.scrollY-y)>3)window.scrollTo({top:y,behavior:'instant'})}catch(e){return}requestAnimationFrame(tick)};requestAnimationFrame(tick)};
+const _r=render;render=function(){let y=window.scrollY,k='';try{k=routeOf()}catch(e){}const r=_r.apply(this,arguments);try{document.querySelectorAll('input[type=range]').forEach(setP)}catch(e){}try{if(k&&routeOf()===k)lockScroll(y,k)}catch(e){}return r};
 window.__setP=()=>document.querySelectorAll('input[type=range]').forEach(setP)})();
 /* keep your place: after a slider, swatch or field change redraws the page, hold the scroll position and keep focus on the control you were using */
 (function(){let lastIn=0;['wheel','touchmove','keydown'].forEach(t=>window.addEventListener(t,()=>{lastIn=Date.now()},{passive:true,capture:true}));
@@ -5917,10 +5919,10 @@ function designBody(){if(!isOwner())return '';
  ${hd('rows','List rows','Lines and spacing in the team, client and partner lists.')}${rowSettings()}
  ${hd('kit','Shapes, styles & tags','Corners, looks and sizes for buttons, chips, cards and fields.')}${kitCardHTML()}`}
 /* jump from anywhere to the control of what you are looking at */
-const dzFlash=el=>{if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});const o=el.style.outline,r=el.style.borderRadius;el.style.outline='2px solid var(--gold)';el.style.borderRadius='10px';setTimeout(()=>{el.style.outline=o;el.style.borderRadius=r},1800)};
+const dzFlash=el=>{window.__dzJump=Date.now()+2500;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});const o=el.style.outline,r=el.style.borderRadius;el.style.outline='2px solid var(--gold)';el.style.borderRadius='10px';setTimeout(()=>{el.style.outline=o;el.style.borderRadius=r},1800)};
 Object.assign(ACT,{
- dzGo:a=>{if(!isOwner())return;V.open.stDesign=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>dzFlash(document.getElementById('dz-'+a)),80)},
- brGo:a=>{if(!isOwner())return;V.open.stBrand=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>{const t=document.querySelector('#app .sec .sh[data-arg^="stBrand"]');dzFlash(t)},80)},
+ dzGo:a=>{if(!isOwner())return;window.__dzJump=Date.now()+2500;V.open.stDesign=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>dzFlash(document.getElementById('dz-'+a)),80)},
+ brGo:a=>{if(!isOwner())return;window.__dzJump=Date.now()+2500;V.open.stBrand=true;if(V.v!=='settings')go('settings');else render();setTimeout(()=>{const t=document.querySelector('#app .sec .sh[data-arg^="stBrand"]');dzFlash(t)},80)},
  dzPage:()=>{const k=document.documentElement.getAttribute('data-pg')||'project';const ok=pgList().some(x=>x[0]===k);ACT.dzGo('pg-'+(ok?k:'project'))}
 });
 function kitCardHTML(){if(!isOwner())return '';const k=kitOf();const groups=[];kitCtrl().forEach(c=>{let g=groups.find(x=>x[0]===c[0]);if(!g){g=[c[0],[]];groups.push(g)}g[1].push(c)});
