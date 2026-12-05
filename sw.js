@@ -21,15 +21,18 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.mode === 'navigate') {
-    // fresh Hub when the network answers within 1.2 s, the saved copy otherwise (it keeps updating in the background for next time)
+    // fresh Hub when the whole page arrives within 1.2 s, the saved copy otherwise (it keeps updating in the background for next time)
     let net;
     e.respondWith(new Promise(done => {
       let sent = false; const send = r => { if (!sent && r) { sent = true; done(r); } };
       const t = setTimeout(() => caches.match(e.request).then(c => c || caches.match('./index.html')).then(send), 1200);
-      net = fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
-        const c = r.ok ? r.clone() : null;
-        clearTimeout(t); send(r);
-        if (c) return caches.open(CACHE).then(x => x.put(e.request, c));
+      net = fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
+        if (!r.ok) { clearTimeout(t); send(r); return; }
+        // the 1.2 s covers the whole page, not just the start of the answer: a slow download must not hold up opening
+        const body = await r.blob();
+        const copy = () => new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+        clearTimeout(t); send(copy());
+        return caches.open(CACHE).then(x => x.put(e.request, copy()));
       }).catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')).then(c => send(c || Response.error())));
     }));
     e.waitUntil(net ? net.catch(() => {}) : undefined);
