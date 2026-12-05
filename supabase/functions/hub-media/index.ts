@@ -30,6 +30,9 @@ async function mint(fileId: string, uid: string) {
 }
 const isMedia = (m: unknown) => /^(video|audio|image)\//.test(String(m || ""));
 const SERVED = new Map<string, number>();
+// ---- Hub files on OneDrive (posters, avatars, brand image, chat and project attachments): bytes in OneDrive, one row each in media_assets ----
+const AROOT = "SCENEDROME HUB Media Storage/Hub Data";
+let LASTIDX = 0;
 const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
 const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 const safe = (s: string) => String(s || "").replace(/[\\/:*?"<>|#%~&{}]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100).replace(/^\.+$/, "") || "file";
@@ -88,6 +91,24 @@ Deno.serve(async (req) => {
       // false only for a suspended, pending or profile-less account; ignored if hub_active() does not exist
       me.rpc("hub_active").then((r) => r.data !== false, () => true),
     ]);
+    // signed-out visitors may only fetch links for assets marked public (the login screen background)
+    if (String(b.action || "") === "asset_public") {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 10);
+      const { data: rows } = ids.length ? await adm.from("media_assets").select("id,item_id").eq("scope", "public").in("id", ids) : { data: [] as any[] };
+      const out: Record<string, { url: string; exp: number }> = {};
+      let at = "";
+      await Promise.all((rows || []).map(async (row: any) => {
+        const hit = DLC.get(String(row.item_id));
+        if (hit && hit.exp > Date.now() + 300000) { out[row.id] = hit; return; }
+        if (!at) at = await accessToken();
+        const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,@microsoft.graph.downloadUrl");
+        const dl = r.j?.["@microsoft.graph.downloadUrl"];
+        if (!dl) return;
+        const v = { url: dl as string, exp: Date.now() + 45 * 60000 };
+        DLC.set(String(row.item_id), v); out[row.id] = v;
+      }));
+      return json({ urls: out });
+    }
     const uid = ud?.user?.id;
     if (!uid) return json({ error: "sign in first" }, 401);
     if (!active) return json({ error: "not allowed" }, 403);
@@ -126,6 +147,104 @@ Deno.serve(async (req) => {
     const isGM = (await me.rpc("is_general_manager")).data === true;
     const isMgr = (p: any) => isOwner || isGM || (p && p.producer === uid);
     const canEdit = (_row: any, p: any) => isMgr(p);
+
+    // ---- Hub files on OneDrive ----
+    if (A.startsWith("asset_")) {
+      const BADEXT = /\.(exe|bat|cmd|msi|sh|app|dmg|js|vbs|scr|jar)$/i;
+      const SCOPES = ["project", "dm", "all", "public"];
+      // who may use a file: public/all = anyone signed in; dm = the two people; project = whoever can open the project (row-level security decides)
+      const canUse = async (scope: string, ref: string) => {
+        if (scope === "public" || scope === "all") return true;
+        if (scope === "dm") return String(ref || "").split("_").includes(uid);
+        if (scope === "project") return !!(await projOf(String(ref || "")));
+        return false;
+      };
+      const writeIndex = async (at: string) => {
+        const { data: rows } = await adm.from("media_assets").select("*").order("ts", { ascending: true }).limit(5000);
+        const pids = [...new Set((rows || []).filter((r: any) => r.scope === "project").map((r: any) => r.ref))];
+        const names = new Map<string, string>();
+        if (pids.length) for (const x of (await adm.from("projects").select("id,data").in("id", pids)).data || []) names.set(x.id, x.data?.name || x.id);
+        const doc = { generated: new Date().toISOString(), note: "Index of the files the Hub keeps in OneDrive. The Hub reads files through this list; do not rename or move files here.", count: (rows || []).length,
+          assets: (rows || []).map((r: any) => ({ id: r.id, name: r.name, kind: r.kind, scope: r.scope, project: r.scope === "project" ? names.get(r.ref) || r.ref : undefined, size: r.size, mime: r.mime, by: r.by, at: new Date(Number(r.ts) || 0).toISOString() })) };
+        await fetch(G + "/me/drive/root:/" + enc(AROOT + "/_index.json") + ":/content", { method: "PUT", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify(doc, null, 1) });
+      };
+      if (A === "asset_put_start") {
+        const scope = String(b.scope || ""), ref = String(b.ref || ""), kind = safe(b.kind || "file").toLowerCase();
+        const name = safe(b.name), size = Number(b.size || 0);
+        if (!SCOPES.includes(scope) || !name || !(size > 0) || size > 50 * 1048576) return json({ error: "file not accepted" }, 400);
+        if (BADEXT.test(name)) return json({ error: "this file type isn’t allowed" }, 400);
+        if (scope === "public" && !isOwner) return json({ error: "owner only" }, 403);
+        if (!(await canUse(scope, ref))) return json({ error: "no access" }, 403);
+        let sub = "Other";
+        if (scope === "project") { const p = await projOf(ref); sub = "Projects/" + safe(p?.data?.name || ref) + " [" + ref.slice(-6) + "]/" + (kind === "poster" ? "Poster" : kind === "rvc" ? "Review attachments" : "Files"); }
+        else if (scope === "dm") sub = "Direct messages/" + ref.split("_").map((x) => x.slice(0, 8)).join("-");
+        else if (scope === "all") sub = "Team/" + (kind === "avatar" ? "Avatars" : "Shared");
+        else sub = "Brand";
+        const at = await accessToken();
+        const r = await gj(at, "/me/drive/root:/" + enc(AROOT + "/" + sub + "/" + name) + ":/createUploadSession", { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) });
+        if (!r.j?.uploadUrl) return oops("asset_put_start", r.j?.error, "could not start the upload (" + r.s + ")");
+        return json({ uploadUrl: r.j.uploadUrl });
+      }
+      if (A === "asset_put_done") {
+        const scope = String(b.scope || ""), ref = String(b.ref || ""), kind = safe(b.kind || "file").toLowerCase();
+        if (!SCOPES.includes(scope)) return json({ error: "file not accepted" }, 400);
+        if (scope === "public" && !isOwner) return json({ error: "owner only" }, 403);
+        if (!(await canUse(scope, ref))) return json({ error: "no access" }, 403);
+        const at = await accessToken();
+        const it = await gj(at, "/me/drive/items/" + encodeURIComponent(String(b.item_id)) + "?$select=id,name,size,parentReference,file");
+        const pp = decodeURIComponent(String(it.j?.parentReference?.path || ""));
+        if (!it.j?.id || !pp.includes("/" + AROOT + "/")) return json({ error: "file not found in the Hub folder" }, 400);
+        const mt = String(b.mime || "");
+        const mime = /^[\w.+-]{1,100}\/[\w.+-]{1,150}$/.test(mt) ? mt : String(it.j.file?.mimeType || "application/octet-stream");
+        const row = { id: rid("ast_"), item_id: it.j.id, name: it.j.name, mime, size: it.j.size || 0, scope, ref: ref || null, kind, by: uid, ts: Date.now() };
+        const ins = await adm.from("media_assets").insert(row);
+        if (ins.error) return oops("asset_put_done", ins.error.message, "could not save the file");
+        if (Date.now() - LASTIDX > 600000) { LASTIDX = Date.now(); try { await writeIndex(at); } catch (e) { console.error("hub-media index", e); } }
+        return json({ asset: { id: row.id, name: row.name, mime, size: row.size } });
+      }
+      if (A === "asset_urls") {
+        const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 80);
+        if (!ids.length) return json({ urls: {} });
+        const { data: rows } = await adm.from("media_assets").select("id,item_id,scope,ref").in("id", ids);
+        const out: Record<string, { url: string; exp: number }> = {};
+        const pc = new Map<string, Promise<boolean>>();
+        let at = "";
+        await Promise.all((rows || []).map(async (row: any) => {
+          const k = row.scope + "|" + row.ref;
+          if (!pc.has(k)) pc.set(k, canUse(row.scope, String(row.ref || "")));
+          if (!(await pc.get(k))) return;
+          const hit = DLC.get(String(row.item_id));
+          if (hit && hit.exp > Date.now() + 300000) { out[row.id] = hit; return; }
+          if (!at) at = await accessToken();
+          const r = await gj(at, "/me/drive/items/" + row.item_id + "?select=id,@microsoft.graph.downloadUrl");
+          const dl = r.j?.["@microsoft.graph.downloadUrl"];
+          if (!dl) return;
+          const v = { url: dl as string, exp: Date.now() + 45 * 60000 };
+          DLC.set(String(row.item_id), v); out[row.id] = v;
+        }));
+        return json({ urls: out });
+      }
+      if (A === "asset_delete") {
+        const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(String).filter(Boolean).slice(0, 200);
+        const at = await accessToken();
+        let n = 0;
+        for (const id of ids) {
+          const row = (await adm.from("media_assets").select("*").eq("id", id).maybeSingle()).data;
+          if (!row) continue;
+          const ok = isOwner || row.by === uid || (row.scope === "project" && isMgr(await projOf(String(row.ref || ""))));
+          if (!ok) return json({ error: "not allowed" }, 403);
+          await gj(at, "/me/drive/items/" + row.item_id, { method: "DELETE" });
+          await adm.from("media_assets").delete().eq("id", id); DLC.delete(String(row.item_id)); n++;
+        }
+        return json({ ok: true, removed: n });
+      }
+      if (A === "asset_index") {
+        if (!isOwner) return json({ error: "owner only" }, 403);
+        await writeIndex(await accessToken());
+        return json({ ok: true });
+      }
+      return json({ error: "unknown action" }, 400);
+    }
 
     // ---- main owner only: link the studio OneDrive account ----
     if (["link_start", "link_poll"].includes(A)) {
