@@ -577,6 +577,17 @@ html[data-theme] .crumb.hidate{display:block!important;font-size:12px;letter-spa
 .hero56{margin:4px 0 22px}.hero56 .hidate{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .hero56 .hi1{font:500 40px/1.1 var(--display);letter-spacing:-.015em;color:var(--text)}.hero56 .hi2{font:700 64px/1.05 var(--display);letter-spacing:-.02em;color:var(--gold2)}
 @media (max-width:860px){.hero56{margin:0 0 16px}.hero56 .hidate{font-size:10.5px}.hero56 .hi1{font-size:28px}.hero56 .hi2{font-size:44px}}
+/* side menu: 10% wider, 10% bigger details, bold selected, bigger centred logo + portal name (desktop) */
+@media (min-width:861px){
+.shell{grid-template-columns:275px minmax(0,1fr)}html[data-theme] .shell{grid-template-columns:255px minmax(0,1fr)}
+html[data-theme] .nav,html[data-theme] .side-foot{zoom:1.1}
+.nav,.side-foot{zoom:1.1}
+html[data-theme] .nav a.on,.nav a.on{font-weight:700}
+.brand,html[data-theme] .brand{text-align:center;padding-top:26px;padding-bottom:20px}
+.brand img,html[data-theme] .brand img{max-width:210px;max-height:96px;margin:0 auto;object-position:center}
+.brand .sub,html[data-theme] .brand .sub{text-align:center;padding-left:.32em!important;font-size:12px;margin-top:10px}
+}
+@media (min-width:1025px){html[data-theme] .side{width:255px}}
 </style>
 <style id="look-v3">
 /* ===== Look v3 · graded-film section colours, status pills, alternating rows, flat media, chat doodles ===== */
