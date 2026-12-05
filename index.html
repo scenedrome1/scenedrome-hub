@@ -7010,7 +7010,7 @@ ACT.clView=a=>{const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.
    const t0=Date.now();setTimeout(()=>{const iv=setInterval(()=>{const m=document.getElementById('rvM');if(m&&m.tagName==='VIDEO'){clearInterval(iv);const set=()=>{try{m.currentTime=t;m.pause()}catch(e){}};if(m.readyState>0)set();else m.addEventListener('loadedmetadata',set,{once:true});if(draw)ACT.rvDraw();else{const ta=document.getElementById('rvTa');if(ta)setTimeout(()=>ta.focus(),150)}}else if(Date.now()-t0>5000)clearInterval(iv)},120)},220)}};
  const tryOpen=(act,a)=>{if(!PH()||!window.__fbp)return false;const mine=mk[act](a);if(!mine)return false;const seen={},items=[];let at=0;document.querySelectorAll('[data-act="'+act+'"]').forEach(el=>{const x=mk[act](el.getAttribute('data-arg'));if(!x||seen[x.gid])return;seen[x.gid]=1;if(x.gid===mine.gid)at=items.length;items.push(x)});if(!seen[mine.gid]){at=items.length;items.push(mine)}window.__fbp.open(items,at,deps);return true};
  ['clView','mlView'].forEach(act=>{const o=ACT[act];ACT[act]=function(a){if(tryOpen(act,a))return;return o.apply(this,arguments)}});
- const gb=ACT.goBack;ACT.goBack=function(){if(window.__fbp&&window.__fbp.isOpen()){window.__fbp.close();return}return gb.apply(this,arguments)}}
+ const gb=ACT.goBack;ACT.goBack=function(){if(window.__fbp&&window.__fbp.isOpen()){window.__fbp.close();return}const bk=document.querySelector('#mlov [data-act=mlBack]');if(bk&&!document.querySelector('#modal .modal-bg')&&!document.getElementById('rvw')){ACT.mlBack(bk.getAttribute('data-arg'));return}return gb.apply(this,arguments)}}
 
 })();
 
@@ -8759,7 +8759,9 @@ html:not(#kit) body .tabs,html:not(#kit) body .seg,html:not(#kit) body .seg3,htm
 html:not(#kit) body .tabs a,html:not(#kit) body .seg a,html:not(#kit) body .seg3 a,html:not(#kit) body .ptabs a,html:not(#kit) body .ptabs2 a{font-size:12.5px!important;padding:6px 11px!important}
 html:not(#kit) body .tabs.tfx,html:not(#kit) body .seg.tfx,html:not(#kit) body .ptabs.tfx,html:not(#kit) body .ptabs2.tfx{flex-wrap:nowrap!important;overflow-x:auto!important}
 /* pop-up windows fit their content and dim the app 50% */
-html:has(.modal-bg):not(:has(#fbp)),html:has(.modal-bg):not(:has(#fbp)) body{overflow:hidden!important;overscroll-behavior:none}
+html:has(.modal-bg):not(:has(#fbp)),html:has(.modal-bg):not(:has(#fbp)) body,html:has(#mlov),html:has(#mlov) body{overflow:hidden!important;overscroll-behavior:none}
+html:not(#kit) body #mlov{top:max(var(--toph,56px),52px)!important;bottom:var(--navh,66px)!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html:has(#mlov) #sd-bnav{z-index:120!important}
 html:has(.modal-bg):not(:has(#fbp)) #sd-bnav{z-index:1070!important}
 html:not(#kit) body .modal-bg,html:not(#kit) body .modal{overscroll-behavior:contain}
 html:not(#kit) body .modal-bg{background:rgba(0,0,0,.5)!important;padding:12px 12px calc(12px + var(--navh,0px))!important;align-items:center!important;justify-items:end!important;justify-content:end!important}
