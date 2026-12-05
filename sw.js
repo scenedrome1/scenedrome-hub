@@ -2,8 +2,22 @@
 const CACHE = 'sd-hub-v19';
 const SHELL = ['./', './index.html', './config.js', './assets/vendor/supabase-2.119.2.js', './manifest.webmanifest', './assets/logo.png', './assets/s.png', './assets/bg.jpg', './assets/chat-doodles.svg', './assets/app/icon-192.png', './assets/app/badge-mono.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-// network first (always the latest Hub), cached copy when offline
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  // earlier versions kept a copy of the whole page for every update check ("?v=…"): clear them off the device
+  .then(() => caches.open(CACHE)).then(c => c.keys().then(rs => Promise.all(rs.filter(r => /\/(index\.html|sw\.js)\?/.test(r.url)).map(r => c.delete(r)))))
+  .catch(() => {}).then(() => self.clients.claim())); });
+// one saved copy of the Hub page, whatever address opened it ("/", "/index.html", "/?source=app")
+const PAGE = './index.html';
+const isHub = u => u.pathname === new URL('./', self.location.href).pathname || u.pathname === new URL(PAGE, self.location.href).pathname;
+// download the whole page first, then save it, so a half-arrived copy is never kept
+const getPage = () => fetch(new URL(PAGE, self.location.href).href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
+  if (!r.ok) return r;
+  const body = await r.blob();
+  const copy = () => new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+  try { await (await caches.open(CACHE)).put(PAGE, copy()); } catch (_) {}
+  return copy();
+});
+// the Hub page opens from the saved copy; everything else is network first, cached copy when offline
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -20,8 +34,16 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(e.request).then(c => c || net));
     return;
   }
+  if (isHub(u)) {
+    const net = getPage();
+    e.waitUntil(net.catch(() => {}));
+    // opening the Hub: the saved copy at once, the new one is saved for next time. Any other request (the update check) gets the new one.
+    const saved = () => caches.match(PAGE);
+    e.respondWith(e.request.mode === 'navigate' ? saved().then(c => c || net) : net.catch(() => saved().then(c => c || Response.error())));
+    return;
+  }
   if (e.request.mode === 'navigate') {
-    // fresh Hub when the whole page arrives within 1.2 s, the saved copy otherwise (it keeps updating in the background for next time)
+    // fresh page when the whole page arrives within 1.2 s, the saved copy otherwise (it keeps updating in the background for next time)
     let net;
     e.respondWith(new Promise(done => {
       let sent = false; const send = r => { if (!sent && r) { sent = true; done(r); } };

@@ -2050,7 +2050,10 @@ function locateAt(l,tries){tries=tries||0;
   el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)}}
 /* keep the installed app current: when it comes back to the foreground, reload if a newer Hub was published (never while typing) */
 (function(){if(!/^https?:$/.test(location.protocol))return;let ver=null;const sig=async()=>{try{const r=await fetch('index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(!r.ok)return null;return(r.headers.get('etag')||'').replace(/^W\//,'')||r.headers.get('last-modified')}catch(e){return null}};
- sig().then(s=>{ver=s});let last=0;const chk=async()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();const s=await sig();if(!s||!ver){if(s)ver=s;return}if(s!==ver){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.getElementById('rvw')||document.querySelector('.modal-bg'))return;location.reload()}};
+ sig().then(s=>{ver=s});let last=0;const chk=async()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();const s=await sig();if(!s||!ver){if(s)ver=s;return}if(s!==ver){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.getElementById('rvw')||document.querySelector('.modal-bg'))return;
+  /* the Hub opens from its saved copy, so save the new one before reloading */
+  try{const r=await fetch('index.html',{cache:'no-cache'});if(!r.ok)return;await r.arrayBuffer()}catch(e){return}
+  const b=document.activeElement;if((b&&/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName))||document.getElementById('rvw')||document.querySelector('.modal-bg')){last=0;return}location.reload()}};
  document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);window.addEventListener('pageshow',chk)})();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(r=>{APP.reg=r;pushRefresh()}).catch(e=>{console.warn('[hub] sw',e);APP.state='unsupported'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='go')goLink(e.data.link)})}else APP.state='unsupported';
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();APP.prompt=e;if(me())softRender()});
