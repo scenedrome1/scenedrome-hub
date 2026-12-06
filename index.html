@@ -1310,7 +1310,7 @@ if(mg.length){g('Management');N.push(...mg)}g('Studio');N.push(...ops);if(can('a
 g('You');N.push(['profile','My profile','user']);return N}
 function shellHTML(){const u=me();const titles={group:'SCENEDROME Chat',client:'Client',history:'History',branding:'Branding',home:u.role==='partner'?'Collab hub':u.role==='client'?'Home':'Dashboard',projects:u.role==='partner'?'Our collabs':u.role==='client'?'My projects':'Projects',messages:'Messages',dm:(U(V.p)||{}).name||'Message',team:'Team',finance:'Finance',clients:'Clients',partners:'Partner studios',services:'Services',admin:'Users & access',profile:V.p&&V.p!==u.id?'Profile':'My profile',project:(P(V.p)||{}).name||'Project',rewards:'Offers & rewards',storage:'Storage & devices',assets:'Studio assets',marketing:'Marketing',handbook:'Studio handbook',access:'Access'};
 let body;try{body=(VIEWS[V.v]||VIEWS.home)()}catch(err){console.error('[hub] view',V.v,err);body=`<div class="card empty">This page hit a snag and couldn’t load (${esc(err.message)}). The rest of the Hub still works — try another page, or reload.</div>`}const un=unread();const my=S.notifs.filter(n=>n.to===u.id).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,30);
-const nav=navItems().map(([k,l,i])=>k==='__'?`<h6>${l}</h6>`:`<a class="${V.v===k||(k==='projects'&&V.v==='project')||(k==='accessmap'&&V.v==='access')||(k==='profile'&&V.v==='profile'&&(!V.p||V.p===u.id))?'on':''}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></a>`).join('');
+const nav=navItems().map(([k,l,i])=>k==='__'?`<h6>${l}</h6>`:`<a class="${V.v===k||(k==='projects'&&(V.v==='project'||V.v==='medialib'))||(k==='accessmap'&&V.v==='access')||(k==='profile'&&V.v==='profile'&&(!V.p||V.p===u.id))?'on':''}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></a>`).join('');
 const homeT=esc(titles[V.v]||'');
 const navM=nav+`<a class="navmore ${MORE_OPEN?'on':''}" data-act="navMore">${ic('dots')}<span>More</span></a>`;
 return`<div class="shell"><aside class="side ${MORE_OPEN?'more':''}"><div class="brand" style="position:relative">${isOwner()?`<a class="iconbtn sm" data-act="dzGo" data-arg="side" title="Design the side menu" aria-label="Design the side menu" style="position:absolute;top:8px;right:8px;opacity:.55">${ic('gear',13)}</a>`:''}<img src="${esc(B().logo)}" alt="${esc(B().studio)}"><div class="sub">${esc(B().hubName)}</div><div class="mk"><i></i>${esc(B().hubName||'Studio Hub')}</div></div><nav class="nav" aria-label="Main">${navM}</nav>
@@ -3288,7 +3288,7 @@ function routeSync(){if(!me()||tokenHash()||(LIVE&&!booted))return;const r=route
  if(ROUTE_REPLACE||sideways){const st=Object.assign({},history.state,{idx:histIdx()});if(ROUTE_REPLACE)st.from=null;ROUTE_REPLACE=false;history.replaceState(st,'',r);return}
  history.replaceState(Object.assign({},history.state,{idx:histIdx(),y:window.scrollY}),'');history.pushState({idx:histIdx()+1,from},'',r)}
 function parentOf(){try{const u=me();if(!u)return null;const v=V.v,p=V.p,t=V.tab;if(v==='home'||v==='home_stf')return null;
- if(v==='project'){if(!t||t==='overview')return['projects'];if(t==='thread'&&history.state&&history.state.from==='#/messages')return['messages'];return['project',p,'overview']}
+ if(v==='medialib')return['project',p,'overview'];if(v==='project'){if(!t||t==='overview')return['projects'];if(t==='thread'&&history.state&&history.state.from==='#/messages')return['messages'];return['project',p,'overview']}
  if(v==='dm'||v==='group')return['messages'];if(v==='client')return['clients'];if(v==='history')return p?['profile',p]:['home'];if(v==='access')return['admin'];
  if(v==='admin'||v==='branding')return isOwner()||can('settings.manage')?['settings']:['home'];
  if(v==='assets'&&V.at&&V.at!=='overview')return['assets'];
@@ -7011,7 +7011,7 @@ const folderMedia=(s,fid)=>{const ids=descIds(s,fid);const seen={};const out=[];
 const inFolder=(s,g,cur)=>(g[0].folder_id||null)===(cur||null)||(!!cur&&(s.mirrors||[]).some(m=>m.group_id===g[0].group_id&&m.folder_id===cur));
 const pvOf=(p,gid)=>(p.previews||[]).find(v=>v.gid===gid);
 const wmOn=(pid,gid)=>{const pv=pvOf(P(pid),gid);return !(pv&&pv.wmk===false)};
-const curFolder=()=>OV?OV.cur:null;
+const curFolder=()=>V.v==='medialib'?(V.ch||null):(OV?OV.cur:null);
 const thumb=(f,cls)=>`<div class="mlth ${cls||''}" data-fid="${f.id}" data-k="${kindOf(f.mime)}"></div>`;
 const newTag=ts=>ts&&Date.now()-ts<864e5?'<i class="mlnew" title="Updated in the last 24 hours">NEW</i>':'';
 const MLSEL={k:'',pid:'',f:new Set(),a:new Set()};
@@ -7099,6 +7099,15 @@ document.addEventListener('drop',async e=>{const t=e.target.closest&&e.target.cl
 async function readEntries(ens){const out=[];const walk=async(en,path)=>{if(en.isFile){const f=await new Promise(r=>en.file(r,()=>r(null)));if(f&&f.size){f._rel=path+f.name;out.push(f)}}else if(en.isDirectory){const rd=en.createReader();let all=[];for(;;){const b=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!b.length)break;all=all.concat(b)}for(const c of all)await walk(c,path+en.name+'/')}};for(const en of ens)if(en)await walk(en,'');return out}
 /* the Hub's top bar would sit over the full-screen library */
 const _ovD=ovDraw;ovDraw=function(){_ovD();document.body.classList.toggle('mlopen',!!OV)};const _ovC=ovClose;ovClose=function(){_ovC();document.body.classList.remove('mlopen')};
+/* Review folders are a sub-page of the project (own address, own back), not a floating panel. The player and review tools are unchanged. */
+function mlPage(pid,fid){ovClose();V.v='medialib';V.p=pid;V.ch=fid||null;V.tab='overview';render();window.scrollTo(0,0)}
+ACT.mlGo=a=>{const[pid,fid]=String(a).split('|');closeMenu();if(!fid){if(V.v==='medialib'){ACT.mlBack(pid);return}ovClose();return}mlPage(pid,fid)};
+ACT.mlBack=pid=>{ovClose();if(V.v!=='medialib'||V.p!==pid){V.v='project';V.p=pid;V.tab='overview';render();return}
+ const f=V.ch&&(S_(pid).folders||[]).find(x=>x.id===V.ch);const up=f&&f.parent&&S_(pid).folders.some(x=>x.id===f.parent)?f.parent:null;
+ const tgt=up?'#/medialib/'+encodeURIComponent(pid)+'//'+encodeURIComponent(up):'#/project/'+encodeURIComponent(pid)+'/overview';
+ if(history.state&&history.state.from===tgt){history.back();return}
+ ROUTE_REPLACE=true;if(up){V.ch=up}else{V.v='project';V.tab='overview';V.ch=null}render();window.scrollTo(0,0)};
+const _shml=shellHTML;shellHTML=function(){let h=_shml.apply(this,arguments);if(V.v==='medialib'){const p=P(V.p);if(p)h=h.replace(/(<div class="crumb">)[\s\S]*?(<\/div><h2>)[\s\S]*?(<\/h2>)/,(m,a,b,c)=>a+'<a data-act="go" data-arg="projects">Projects</a> / <a data-act="openProject" data-arg="'+p.id+'">'+esc(p.name)+'</a>'+b+'Review'+c)}return h};
 
 /* ===== clip status: set by the producer, General Manager, owner — or the client the review is shared with ===== */
 const STAT={wip:['In progress','#e0a52b'],review:['Needs review','#3f8ef5'],changes:['Changes requested','#e0704f'],approved:['Approved','#2ea36f']};
@@ -7217,7 +7226,7 @@ ACT.clView=a=>{const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.
    const t0=Date.now();setTimeout(()=>{const iv=setInterval(()=>{const m=document.getElementById('rvM');if(m&&m.tagName==='VIDEO'){clearInterval(iv);const set=()=>{try{m.currentTime=t;m.pause()}catch(e){}};if(m.readyState>0)set();else m.addEventListener('loadedmetadata',set,{once:true});if(draw)ACT.rvDraw();else{const ta=document.getElementById('rvTa');if(ta)setTimeout(()=>ta.focus(),150)}}else if(Date.now()-t0>5000)clearInterval(iv)},120)},220)}};
  const tryOpen=(act,a)=>{if(!PH()||!window.__fbp)return false;const mine=mk[act](a);if(!mine)return false;const seen={},items=[];let at=0;document.querySelectorAll('[data-act="'+act+'"]').forEach(el=>{const x=mk[act](el.getAttribute('data-arg'));if(!x||seen[x.gid])return;seen[x.gid]=1;if(x.gid===mine.gid)at=items.length;items.push(x)});if(!seen[mine.gid]){at=items.length;items.push(mine)}window.__fbp.open(items,at,deps);return true};
  ['clView','mlView'].forEach(act=>{const o=ACT[act];ACT[act]=function(a){if(tryOpen(act,a))return;return o.apply(this,arguments)}});
- const gb=ACT.goBack;ACT.goBack=function(){if(window.__fbp&&window.__fbp.isOpen()){window.__fbp.close();return}const bk=document.querySelector('#mlov [data-act=mlBack]');if(bk&&!document.querySelector('#modal .modal-bg')&&!document.getElementById('rvw')){ACT.mlBack(bk.getAttribute('data-arg'));return}return gb.apply(this,arguments)}}
+ const gb=ACT.goBack;ACT.goBack=function(){if(window.__fbp&&window.__fbp.isOpen()){window.__fbp.close();return}if(V.v==='medialib'&&!document.querySelector('#modal .modal-bg')&&!document.getElementById('rvw')){ACT.mlBack(V.p);return}const bk=document.querySelector('#mlov [data-act=mlBack]');if(bk&&!document.querySelector('#modal .modal-bg')&&!document.getElementById('rvw')){ACT.mlBack(bk.getAttribute('data-arg'));return}return gb.apply(this,arguments)}}
 
 })();
 
