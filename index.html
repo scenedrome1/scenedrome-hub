@@ -10875,7 +10875,7 @@ html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-ac
 const SKIP=/^(dzTab|dzGo|dzPage|mobTog|brGo|go|tog|open|openProject|stTypes|uiKitDown|nav|back|logout)$/;
 let pend=null;
 const key=el=>{const a=el.getAttribute('data-act'),c=el.getAttribute('data-change');return a?['data-act',a,el.getAttribute('data-arg')]:c?['data-change',c,el.getAttribute('data-arg')]:null};
-const grab=e=>{try{if(typeof V==='undefined'||V.v!=='settings')return;const el=e.target.closest&&e.target.closest('[data-act],[data-change]');if(!el||!el.closest('#app .sb'))return;if(el.closest('.sh,.tabs,.dzj'))return;const k=key(el);if(!k)return;if(k[0]==='data-act'&&SKIP.test(k[1]))return;if(e.type==='click'&&k[0]==='data-change')return;pend={k,t:Date.now(),y:el.getBoundingClientRect().top+scrollY}}catch(x){}};
+const grab=e=>{try{if(!/^#\/settings/.test(location.hash||''))return;const el=e.target.closest&&e.target.closest('[data-act],[data-change]');if(!el||!el.closest('#app .sb'))return;if(el.closest('.sh,.tabs,.dzj'))return;const k=key(el);if(!k)return;if(k[0]==='data-act'&&SKIP.test(k[1]))return;if(e.type==='click'&&k[0]==='data-change')return;pend={k,t:Date.now(),y:el.getBoundingClientRect().top+scrollY}}catch(x){}};
 document.addEventListener('click',grab,true);document.addEventListener('change',grab,true);
 const show=()=>{if(!pend||Date.now()-pend.t>4000)return;const k=pend.k;pend=null;
  const q=`[${k[0]}="${CSS.escape(k[1])}"]`+(k[2]!=null?`[data-arg="${CSS.escape(k[2])}"]`:'');let el=null;try{el=document.querySelector('#app .sb '+q)}catch(e){}if(!el)return;
