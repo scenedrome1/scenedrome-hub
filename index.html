@@ -6149,7 +6149,7 @@ function tagCSS(b){const T=(b||BRAND).tags||{};return TAGT.map(([c,,v])=>{const 
 /* ===== page backgrounds: each page has its own look — its own image, a plain colour, or its own gradient ===== */
 const PGD={};const PG0={mode:'image',img:'',c1:'#06130f',c2:'#0f2c25',type:'linear',angle:180,op:100};
 const pgOf=k=>{const v=(BRAND.pageBg||{})[k];return Object.assign({},PG0,k==='chat'?{op:45}:{},typeof v==='string'?{mode:v}:(v||{}))};
-const pgList=()=>{const l=[['project','Project pages']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!l.some(x=>x[0]===p.k))l.push([p.k,p.l])})}catch(e){}l.push(['chat','Chat background']);return l};
+const pgList=()=>{const l=[['project','Project pages'],['medialib','Review page']];try{((window.hubKit&&hubKit.pages())||[]).forEach(p=>{if(!l.some(x=>x[0]===p.k))l.push([p.k,p.l])})}catch(e){}l.push(['chat','Chat background']);return l};
 const pgGrad=g=>g.type==='radial'?`radial-gradient(circle, ${g.c1}, ${g.c2})`:`linear-gradient(${+g.angle||0}deg, ${g.c1}, ${g.c2})`;
 function pgEditor(k){const g=Object.assign(pgOf(k),PGD[k]||{});const M=[['image','image','Image'],['plain','','Plain colour'],['gradient','','Gradient']];
  const mb=M.map(([m,i,t])=>`<a class="iconbtn sm ${g.mode===m?'on':''}" title="${t}" aria-label="${t}" data-act="pgMode" data-arg="${esc(k)}|${m}" style="${g.mode===m?'border-color:var(--gold);color:var(--gold2)':''}">${m==='image'?ic('img',16):`<span style="width:16px;height:16px;border-radius:4px;display:block;${m==='plain'?'background:currentColor':'background:linear-gradient(135deg,currentColor,transparent)'}"></span>`}</a>`).join('');
