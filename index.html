@@ -285,7 +285,7 @@ html,body{overflow-x:hidden;max-width:100%}body{touch-action:manipulation;-webki
 .content.entering{animation:vIn .26s cubic-bezier(.2,.7,.2,1)}
 @keyframes vIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .modal-bg{animation:fIn .16s ease-out}@keyframes fIn{from{opacity:0}to{opacity:1}}
-.iconbtn.ur.off{opacity:.35;pointer-events:none}
+.iconbtn.ur.off{opacity:.35;pointer-events:none}.iconbtn.off{opacity:.35;pointer-events:none}
 .iconbtn.logout{width:auto;padding:0 12px;gap:8px;display:inline-flex;align-items:center}.iconbtn.logout .lbl{font-size:13px;font-weight:500}
 @media (max-width:860px){.iconbtn.logout{width:38px;padding:0}.iconbtn.logout .lbl{display:none}.iconbtn.ur{width:34px}}
 @media (prefers-reduced-motion: reduce){.content.entering,.modal-bg,.modal{animation:none!important}}
@@ -1713,7 +1713,14 @@ async function brandImage(f,max){if(f.type==='image/svg+xml'){if(f.size>400000)r
 if(!f.type.startsWith('image/'))return{err:'Please pick an image'};if(f.size>LIMITS.imgRaw)return{err:'Images over 25 MB aren’t accepted'};
 return await new Promise(res=>{const url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
  const d=f.type==='image/jpeg'?c.toDataURL('image/jpeg',.86):(()=>{const w=c.toDataURL('image/webp',.9);return w.startsWith('data:image/webp')?w:c.toDataURL('image/png')})();res({data:d})};img.onerror=()=>res({err:'Couldn’t read this image'});img.src=url})}
-function brandSave(){applyBrand();if(LIVE)save();else{try{localStorage.setItem(KEY+'-brand',JSON.stringify(BRAND))}catch(e){toast('Image too large to keep in this draft browser','bad')}}}
+/* Settings undo/redo: every design change (colours, backgrounds, shapes, Review…) is kept as a step */
+const BUNDO=[],BREDO=[];let BSNAP=null,BTM=0,BMUTE=false;
+const inSet=()=>/^#\/settings/.test(location.hash);
+const bSnapNow=()=>{if(!inSet()||BMUTE||Date.now()-BTM<1200)return;try{BSNAP=JSON.stringify(BRAND)}catch(e){}};
+['pointerdown','keydown','focusin'].forEach(ev=>document.addEventListener(ev,bSnapNow,true));
+function bRecord(){if(BMUTE)return;let now;try{now=JSON.stringify(BRAND)}catch(e){return}if(BSNAP&&BSNAP!==now){if(Date.now()-BTM>1200||!BUNDO.length){BUNDO.push(BSNAP);if(BUNDO.length>60)BUNDO.shift()}BREDO.length=0}BSNAP=now;BTM=Date.now()}
+function bStep(from,to){if(!from.length)return false;let cur;try{cur=JSON.stringify(BRAND)}catch(e){return false}const prev=from.pop();to.push(cur);BMUTE=true;try{BRAND=JSON.parse(prev);brandSave()}finally{BMUTE=false}BSNAP=prev;BTM=0;render();toast(from===BUNDO?'Undone':'Redone');return true}
+function brandSave(){bRecord();applyBrand();if(LIVE)save();else{try{localStorage.setItem(KEY+'-brand',JSON.stringify(BRAND))}catch(e){toast('Image too large to keep in this draft browser','bad')}}}
 
 /* ================= profile ================= */
 VIEWS.profile=()=>{const viewer=me();const u=U(V.p)||viewer;const self=u.id===viewer.id;const canStudio=!self&&isStaff(u)&&(isOwner(viewer)||can('team.studioInfo'));const ps=visibleProjects(u).filter(p=>visibleProjects(viewer).includes(p));
@@ -2116,7 +2123,7 @@ function histRecord(){if(histMute||!me())return;const cur=histRows();if(!HBASE){
 function histApply(ch,useAfter){ch.forEach(([key,b,a])=>{const v=useAfter?a:b;const[k,id]=key.split('\u0001');const d=TB.find(x=>x[0]===k);if(!d)return;const arr=S[k]||(S[k]=[]);const i=arr.findIndex(x=>x.id===id);if(v==null){if(i>=0)arr.splice(i,1);return}const rec=fromRow(d[1],JSON.parse(v));if(i>=0&&arr[i].pwd&&!rec.pwd)rec.pwd=arr[i].pwd;if(i>=0)arr[i]=rec;else arr.push(rec)})}
 function undoBtns(){document.querySelectorAll('[data-act=undo]').forEach(b=>b.classList.toggle('off',!UNDO.length));document.querySelectorAll('[data-act=redo]').forEach(b=>b.classList.toggle('off',!REDO.length))}
 function histStep(from,to,useAfter,word){if(!from.length){toast('Nothing to '+word.toLowerCase());return}const ch=from.pop();histApply(ch,useAfter);to.push(ch);histMute=true;save();histMute=false;HBASE=histRows();render();undoBtns();toast(word==='Undo'?'Undone ↶':'Redone ↷','ok')}
-Object.assign(ACT,{undo:()=>histStep(UNDO,REDO,false,'Undo'),redo:()=>histStep(REDO,UNDO,true,'Redo')});
+Object.assign(ACT,{undo:()=>{if(inSet()&&isOwner()&&BUNDO.length){bStep(BUNDO,BREDO);return}histStep(UNDO,REDO,false,'Undo')},redo:()=>{if(inSet()&&isOwner()&&BREDO.length){bStep(BREDO,BUNDO);return}histStep(REDO,UNDO,true,'Redo')}});
 document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||!me())return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();ACT.undo()}else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();ACT.redo()}});
 const _save=save;save=function(){histRecord();_save()};
 /* smooth page changes: quick fade out, then in */
@@ -6104,7 +6111,7 @@ function designBody(){if(!isOwner())return '';
  else if(tab==='motion')body=motionBody();
  else if(tab==='review')body=`${hd('review','Review page','Folders and videos in the Review library. Every choice has its own phone look.')}${kitCardHTML('review')}`;
  else body=`${hd('kit','Shapes, styles & tags','Corners, looks and sizes for buttons, chips, cards and fields.')}${kitCardHTML()}`;
- return `<div id="dz-top"></div><div class="row" style="gap:10px;margin:0 0 10px;align-items:center"><div class="tabs" style="margin:0" role="tablist">${tabs}</div><span class="grow"></span><a class="btn sm" data-act="brGo" data-arg="top">${ic('gear',13)}Branding</a></div>${body}`}
+ return `<div id="dz-top"></div><div class="row" style="gap:10px;margin:0 0 10px;align-items:center"><div class="tabs" style="margin:0" role="tablist">${tabs}</div><span class="grow"></span><span class="row" style="gap:4px"><a class="iconbtn${BUNDO.length?'':' off'}" data-act="undo" title="Undo (Ctrl/⌘ Z)" aria-label="Undo">${ic('undo',16)}</a><a class="iconbtn${BREDO.length?'':' off'}" data-act="redo" title="Redo (⇧ Ctrl/⌘ Z)" aria-label="Redo">${ic('redo',16)}</a></span><a class="btn sm" data-act="brGo" data-arg="top">${ic('gear',13)}Branding</a></div>${body}`}
 /* jump from anywhere to the control of what you are looking at */
 const dzFlash=el=>{window.__dzJump=Date.now()+2500;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});const o=el.style.outline,r=el.style.borderRadius;el.style.outline='2px solid var(--gold)';el.style.borderRadius='10px';setTimeout(()=>{el.style.outline=o;el.style.borderRadius=r},1800)};
 Object.assign(ACT,{
