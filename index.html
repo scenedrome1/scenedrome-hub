@@ -105,7 +105,7 @@ td input,td select{padding:5px 8px;font-size:12.5px}
 .top h2{font:800 20px var(--display)}
 .viewas{display:flex;align-items:center;gap:8px}.viewas select{width:auto;padding:6px 10px;font-size:12px;max-width:260px}
 .content{padding:22px 26px 90px;max-width:1320px}
-.content>*{animation:rise .4s both}.content>*:nth-child(2){animation-delay:.04s}.content>*:nth-child(3){animation-delay:.08s}
+.content>*{animation:rise .4s both}html.boot .content>*,html.boot .content.entering,html.boot .msg{animation:none!important}.content>*:nth-child(2){animation-delay:.04s}.content>*:nth-child(3){animation-delay:.08s}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .hello{display:flex;align-items:center;gap:18px;padding:20px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(214,160,61,.16),var(--panel) 55%);border:1px solid #3b2f17;margin-bottom:16px;position:relative;overflow:hidden}
 .hello::after{content:"";position:absolute;right:-30px;bottom:-40px;width:170px;height:200px;background:var(--markimg) center/contain no-repeat;opacity:.07}
@@ -1135,7 +1135,7 @@ try{if(fast)throw 0;const{data:cat}=await sb.from('settings').select('data').eq(
 tbs.forEach((tb,i)=>{const k=TB[i][0];S[k]=res[i].map(r=>fromRow(tb,r));SYNCED[tb]=new Map(S[k].map(x=>{const r=TB[i][2](x);return[r.id,JSON.stringify(r)]}))});
 FIN_READY=false;SYNCED.fin_rows=new Map();SYNCED.fin_private=new Map();SYNCED.fin_meta=new Map();
 if(isOwner()){SYNCED.settings=new Map(brandRow?[['brand',JSON.stringify({id:'brand',data:odDeref(BRAND)})]]:[])}
-if(!fast)await dealLoad();booted=true;V={v:'home',p:null,tab:'overview',ch:null,open:{}};try{if(routeApply(location.hash.startsWith('#/')?location.hash:BOOT_HASH)&&V.p&&V.v==='project'&&!(S.projects||[]).some(x=>x.id===V.p)){V.v='projects';V.p=null}}catch(e){V={v:'home',p:null,tab:'overview',ch:null,open:{}}}render();try{const y=history.state&&history.state.y;if(y)requestAnimationFrame(()=>setTimeout(()=>window.scrollTo(0,y),60))}catch(e){}liveRealtime();appBooted();if(fast)fastBg()}
+if(!fast)await dealLoad();booted=true;setTimeout(()=>document.documentElement.classList.remove('boot'),1800);V={v:'home',p:null,tab:'overview',ch:null,open:{}};try{if(routeApply(location.hash.startsWith('#/')?location.hash:BOOT_HASH)&&V.p&&V.v==='project'&&!(S.projects||[]).some(x=>x.id===V.p)){V.v='projects';V.p=null}}catch(e){V={v:'home',p:null,tab:'overview',ch:null,open:{}}}render();try{const y=history.state&&history.state.y;if(y)requestAnimationFrame(()=>setTimeout(()=>window.scrollTo(0,y),60))}catch(e){}liveRealtime();appBooted();if(fast)fastBg()}
 let rtCh=null,rtPending=false,rtWas=null;
 function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);let rtMine;rtMine=rtCh=sb.channel('hub-live').on('postgres_changes',{event:'*',schema:'public'},pl=>{const tb=pl.table;
  if(tb==='settings'){if(pl.new&&pl.new.id==='catalog'){S.catalog=(pl.new.data&&Array.isArray(pl.new.data.items))?pl.new.data.items:[];softRender();return}if(pl.new&&pl.new.id==='brand'&&pl.new.data){try{localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:pl.new.data}))}catch(e){}{const nd=pl.new.data;const go=()=>{BRAND=odResolve(Object.assign({},BRAND0,nd));applyBrand();SYNCED.settings&&SYNCED.settings.set('brand',JSON.stringify({id:'brand',data:odDeref(BRAND)}));softRender()};const bi=odIds(nd);if(bi.length)odUrls(bi,false).then(go);else go()}}return}
@@ -1289,6 +1289,7 @@ function morphNode(p,a,b){
 function morphInto(root,html){
  if(!SHELL_UP){root.innerHTML=html;SHELL_UP=true;return}
  const t=document.createElement('template');t.innerHTML=html;morphKids(root,t.content)}
+document.documentElement.classList.add('boot');/* no fade-in while the Hub starts: it draws once, calmly */
 function render(){const root=document.getElementById('app');if(LIVE&&!booted&&meId){SHELL_UP=false;root.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center"><div class="col" style="align-items:center"><img src="${esc(B().logo)}" alt="" style="max-width:260px"><div class="eyebrow">Loading your ${esc(B().hubName)}…</div><div id="sdSlow" hidden style="margin-top:14px;text-align:center"><p class="muted">The connection is slow or dropped.</p><button type="button" class="btn" onclick="location.reload()">Retry</button></div></div></div>`;clearTimeout(window.sdSlowT);window.sdSlowT=setTimeout(()=>{const x=document.getElementById('sdSlow');if(x)x.hidden=false},15000);return}const u=me();if(!u||(LIVE&&!booted)){SHELL_UP=false;root.innerHTML=loginHTML();return}morphInto(root,shellHTML());const sc=document.querySelector('.chat-scroll');if(sc)sc.scrollTop=sc.scrollHeight;renderPending()}
 {const _r0=render;render=function(){_r0.apply(this,arguments);try{window.sdColoursEnsure&&window.sdColoursEnsure()}catch(e){}}}
 function go(v,p,tab,ch){V.v=v;V.p=p||null;V.tab=tab||'overview';V.ch=ch||null;pending=[];render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -2069,7 +2070,7 @@ function locateAt(l,tries){tries=tries||0;
  sig().then(s=>{ver=s});let last=0;const chk=async()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();const s=await sig();if(!s||!ver){if(s)ver=s;return}if(s!==ver){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.getElementById('rvw')||document.querySelector('.modal-bg'))return;
   /* the Hub opens from its saved copy, so save the new one before reloading */
   try{const r=await fetch('index.html',{cache:'no-cache'});if(!r.ok)return;await r.arrayBuffer()}catch(e){return}
-  const b=document.activeElement;if((b&&/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName))||document.getElementById('rvw')||document.querySelector('.modal-bg')){last=0;return}location.reload()}};
+  const b=document.activeElement;if((b&&/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName))||document.getElementById('rvw')||document.querySelector('.modal-bg')){last=0;return}if(!(window.__hidAt&&Date.now()-window.__hidAt>=600000)){if(!window.__upNote){window.__upNote=1;try{toast('A new version is ready — pull down or refresh when convenient')}catch(e){}}return}location.reload()}};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')window.__hidAt=Date.now()},true);
  document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);window.addEventListener('pageshow',chk)})();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(r=>{APP.reg=r;pushRefresh()}).catch(e=>{console.warn('[hub] sw',e);APP.state='unsupported'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='go')goLink(e.data.link)})}else APP.state='unsupported';
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();APP.prompt=e;if(me())softRender()});
