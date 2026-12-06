@@ -7013,7 +7013,9 @@ const pvOf=(p,gid)=>(p.previews||[]).find(v=>v.gid===gid);
 const wmOn=(pid,gid)=>{const pv=pvOf(P(pid),gid);return !(pv&&pv.wmk===false)};
 const curFolder=()=>V.v==='medialib'?(V.ch||null):(OV?OV.cur:null);
 const thumb=(f,cls)=>`<div class="mlth ${cls||''}" data-fid="${f.id}" data-k="${kindOf(f.mime)}"></div>`;
-const newTag=ts=>ts&&Date.now()-ts<864e5?'<i class="mlnew" title="Updated in the last 24 hours">NEW</i>':'';
+/* NEW is for real uploads: copies made by the 720p conversion (before NEW_AFTER) never get it; raise NEW_AFTER after a conversion run */
+const NEW_AFTER=Date.parse('2026-12-06T11:20:00Z');
+const newTag=ts=>ts&&ts>NEW_AFTER&&Date.now()-ts<864e5?'<i class="mlnew" title="Updated in the last 24 hours">NEW</i>':'';
 const MLSEL={k:'',pid:'',f:new Set(),a:new Set()};
 const selc=(t,id)=>MLSEL[t].has(id)?' sel':'';
 const ckb=(M,t,id)=>M?`<b class="mlck" data-act="mlSel" data-arg="${t}|${id}" role="checkbox" aria-checked="${MLSEL[t].has(id)}" title="Select">✓</b>`:'';
