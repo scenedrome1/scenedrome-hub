@@ -5418,7 +5418,7 @@ function dbRequests(u){const mg=isMgmt(u);const out=[];S.leaves.filter(l=>l.stat
  (S.expenses||[]).filter(x=>x.status==='pending'&&(mg||x.by===u.id)).forEach(x=>out.push({t:`${x.note||'Expense'} · EGP ${nf.format(x.amount||0)}`,s:'Expense',v:'finance'}));
  (S.bookings||[]).filter(b=>b.status==='pending'&&(mg||b.by===u.id)).forEach(b=>out.push({t:b.title||'Room booking',s:'Booking request',v:'rooms'}));
  (S.mkt||[]).filter(m=>m.status==='draft'&&(mg||m.owner===u.id)).forEach(m=>out.push({t:m.title,s:'Marketing request',v:'marketing'}));return out}
-function dbUrgent(u){return S.notifs.filter(n=>n.to===u.id&&!n.read&&/feedback|comment|review|urgent|approved|changes|replied|mentioned/i.test(n.text)).sort((a,b)=>b.ts-a.ts)}
+function dbUrgent(u){return S.notifs.filter(n=>n.to===u.id&&!n.read&&/feedback|comment|review|urgent|priority|approved|changes|replied|mentioned/i.test(n.text)).sort((a,b)=>b.ts-a.ts)}
 function dbMayOpen(v){try{const u=me();return !!({team:teamOK(),finance:finAny()||can('fin.expenses'),marketing:can('mkt.view'),rooms:can('storage.view')||rmView()||isMgmt(u)}[v]??true)}catch(e){return true}}
 function dbCover(p){return p.poster?`<img src="${esc(p.poster)}" alt="">`:`<span>${esc((p.name||'?').trim().slice(0,1).toUpperCase())}</span>`}
 VIEWS.home_stf=()=>{if(!isStaff()||['client','partner'].includes(me().role))return VIEWS.home();const u=dbMine(me());const mg=isMgmt(u);const tasks=dbTasks(u);const reqs=dbRequests(u);const urg=dbUrgent(u);const prs=visibleProjects().filter(p=>p.status==='active'||!p.status);
@@ -5533,7 +5533,7 @@ const _pdS=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);if(p&&canEditPr
  return _pdS(fd,pid)};
 const _ntBy=notify;notify=function(a,b,c){const n0=S.notifs.length;const r=_ntBy(a,b,c);const by=meId;S.notifs.slice(0,Math.max(0,S.notifs.length-n0)).forEach(n=>{if(n.by==null)n.by=by});return r};
 const nActor=n=>{if(n.by&&U(n.by))return U(n.by);const t=String(n.text||'');return S.users.filter(u=>u.name&&t.startsWith(u.name)).sort((a,b)=>b.name.length-a.name.length)[0]||S.users.find(u=>u.name&&t.startsWith(String(u.name).split(' ')[0]+' '))||null};
-const nCat=t=>/return|declin|reject|overdue|late|urgent|fail/i.test(t)?'nc-coral':/approv|recorded|done|deliver|wrapped|complete/i.test(t)?'nc-green':/quotation|payment|cost|money|cashflow|EGP|USD/i.test(t)?'nc-gold':/feedback|comment|mention|@|message|thread/i.test(t)?'nc-teal':/assign|task|book|room|leave|request/i.test(t)?'nc-lime':'nc-mint';
+const nCat=t=>/return|declin|reject|overdue|late|urgent|^priority|fail/i.test(t)?'nc-coral':/approv|recorded|done|deliver|wrapped|complete/i.test(t)?'nc-green':/quotation|payment|cost|money|cashflow|EGP|USD/i.test(t)?'nc-gold':/feedback|comment|mention|@|message|thread/i.test(t)?'nc-teal':/assign|task|book|room|leave|request/i.test(t)?'nc-lime':'nc-mint';
 const _blN=bellListHTML;bellListHTML=function(u){const h=_blN(u);const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);if(!n)return;el.classList.add(nCat(n.text||''));const a=nActor(n);const w=document.createElement('span');w.className='nav0';w.innerHTML=a?av(a,36):`<span class="nsys">${ic('bell',16)}</span>`;el.insertBefore(w,el.firstChild);if(a){const d=el.querySelector('.grow>div');if(d){const nm=[a.name,String(a.name).split(' ')[0]].find(x=>d.textContent.startsWith(x));if(nm){const rest=d.textContent.slice(nm.length);d.innerHTML='<b class="nname">'+esc(nm)+'</b>'+esc(rest)}}}});return t.innerHTML};
 const _vgC=VIEWS.group;VIEWS.group=function(){return _vgC().replace('<div class="card chat"','<div class="card chat gchat"')};
 const _vmC=VIEWS.messages;VIEWS.messages=function(){const h=_vmC();const u=me();if(!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const old=t.content.querySelector('.mgrp');if(!old)return h;const ms=groupMsgs();const n=groupUnread();const mem=S.users.filter(x=>inGroup(x));
@@ -8457,10 +8457,10 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
 
 /* ===== Client project page: Review only. The access switches add: Status → cover & overview · Thread → button top right · Files → under Review · Workflow → the chosen tabs ===== */
 {const _vpCL=VIEWS.project;VIEWS.project=function(){const u=me();const p=P(V.p);if(!u||u.role!=='client'||u.hold||!p)return _vpCL.apply(this,arguments);const pm=cpOf(p,u);if(!pm)return _vpCL.apply(this,arguments);
- const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
+ const sF=S_(p.id);const hasAcc=(p.previews||[]).some(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)))||(sF.folders||[]).some(f=>((f.access||{}).users||[]).includes(meId));const filesOn=!!pm.files||hasAcc;const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
  if(!(tab==='overview'||(tab==='thread'&&pm.thread)||(pm.workflow&&wf.includes(tab))||(tab==='report'&&pm.status))){tab='overview';V.tab='overview'}
  const strip=h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.tabs').forEach(x=>x.remove());return t};
- const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Thread</a>`:'';
+ const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Message us</a>`:'';
  const tabsBar=wf.length?`<div class="tabs" style="margin:0 0 12px"><a class="${tab==='overview'||tab==='thread'||tab==='report'?'on':''}" data-act="tab" data-arg="overview">Review</a>${SVCS.filter(([k])=>wf.includes(k)).map(([k,l])=>`<a class="${tab===k?'on':''}" data-act="tab" data-arg="${k}">${esc(l)}</a>`).join('')}</div>`:'';
  const head=`<div class="row" style="align-items:center;gap:10px;margin:0 0 12px"><h2 class="grow" style="margin:0;font-size:20px">${esc(p.name)}</h2>${thBtn}</div>${tabsBar}`;
  if(wf.includes(tab)){const kt=V.tab,km=V.bkMode;V.tab='breakdown';V.bkMode=Object.assign({},km,{[p.id]:tab});let h;try{h=_vpCL.apply(this,arguments)}finally{V.tab=kt;V.bkMode=km}
@@ -8469,9 +8469,11 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  if(tab==='thread'){const t=strip(_vpCL.apply(this,arguments));t.content.querySelectorAll('.phead,.hero,.cover').forEach(x=>x.remove());return head+t.innerHTML}
  if(pm.status){const t=strip(_vpCL.apply(this,arguments));const ph=t.content.querySelector('.phead');if(ph&&thBtn){const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:flex-end;margin:0 0 8px';r.innerHTML=thBtn;ph.parentNode.insertBefore(r,ph)}
   if(tabsBar){const d=document.createElement('div');d.innerHTML=tabsBar;(ph||t.content.firstChild).parentNode.insertBefore(d.firstChild,ph?ph.nextSibling:t.content.firstChild)}
-  return t.innerHTML+(pm.files?`<div class="sec-title" style="margin-top:16px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}
+  return t.innerHTML+(filesOn?`<div class="sec-title" style="margin-top:16px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}
  let body='';try{body=previewsHTML(p)||''}catch(e){console.error('[hub] client review',e)}
- return head+body+(pm.files?`<div class="sec-title" style="margin-top:18px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}}
+ return head+body+(filesOn?`<div class="sec-title" style="margin-top:18px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}}
+/* a client's message through Message us is a priority notification for the team */
+{const _ntPr=notify;notify=function(ids,text,link){try{const u=me();if(u&&u.role==='client'&&link&&link.tab==='thread'&&!/^Priority/.test(String(text)))text='Priority · '+text}catch(e){}return _ntPr(ids,text,link)}}
 }catch(e){console.error('[hub] project layer',e)}
 try{
 /* ===== scene / segment notes: one list per scene; each note says where it shows (General = every stage) ===== */
