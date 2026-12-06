@@ -11,8 +11,10 @@ create table if not exists public.review_views (
   duration int,
   country text,
   city text,
-  device text
+  device text,
+  heat jsonb
 );
+alter table public.review_views add column if not exists heat jsonb;
 create index if not exists review_views_proj on public.review_views (project_id, started desc);
 create index if not exists review_views_user on public.review_views (user_id, started desc);
 alter table public.review_views enable row level security;
