@@ -6869,6 +6869,22 @@ async function lightRun(f,onp){const url=URL.createObjectURL(f);const v=document
   await ended;rec.stop();await done;
   const out=new File(parts,f.name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});if(!out.size||out.size>=f.size*0.9)return f;return out}
  finally{cancelAnimationFrame(raf);if(vis)document.removeEventListener('visibilitychange',vis);v.onerror=null;v.pause();if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}if(st)st.getTracks().forEach(t=>t.stop());if(ac)ac.close().catch(()=>{});v.removeAttribute('src');URL.revokeObjectURL(url)}}
+/* owner tool: make a 720p light copy of every video already in the Review library and add it as the newest version (the original stays as the older version, nothing is deleted). Smallest first; run from the browser console: __lightenAll({limit:1}) */
+window.__lightenAll=async function(opt){opt=opt||{};if(!isOwner())return'owner only';const L=window.__lightLog=window.__lightLog||[];const say=m=>{L.push(new Date().toTimeString().slice(0,8)+' '+m);console.log('[light]',m)};
+ let done={};try{done=JSON.parse(localStorage.getItem('sdLightDone')||'{}')}catch(e){}
+ const{data:rows,error}=await sb.from('media_files').select('id,project_id,folder_id,group_id,ver,name,size,mime');if(error){say('cannot list files: '+error.message);return'fail'}
+ const top={};rows.forEach(r=>{if(!top[r.group_id]||r.ver>top[r.group_id].ver)top[r.group_id]=r});
+ let todo=Object.values(top).filter(r=>/^video\//.test(r.mime||'')&&!done[r.group_id]).sort((a,b)=>a.size-b.size);
+ if(opt.limit)todo=todo.slice(0,opt.limit);say(todo.length+' videos to check');window.__lightStop=false;let ok=0,skip=0,bad=0;
+ for(const f of todo){if(window.__lightStop){say('stopped');break}
+  try{say(f.name+' · downloading '+Math.round(f.size/1048576)+' MB');const m=await call({action:'url',file_id:f.id});const b=await(await fetch(m.url)).blob();const src=new File([b],f.name,{type:f.mime||'video/mp4'});
+   say(f.name+' · converting');window.__lightPct=0;const out=await lightRun(src,n=>window.__lightPct=n);
+   if(!out){done[f.group_id]=1;localStorage.setItem('sdLightDone',JSON.stringify(done));skip++;say(f.name+' · already light, left as it is');continue}
+   say(f.name+' · uploading '+Math.round(out.size/1048576)+' MB');const nf=await putFile(f.project_id,out,f.folder_id||null,f.group_id,{});
+   S_(f.project_id).files.unshift(nf);try{addVerToPreviews(P(f.project_id),nf)}catch(e){}
+   done[f.group_id]=1;localStorage.setItem('sdLightDone',JSON.stringify(done));ok++;say(f.name+' · DONE, new version v'+nf.ver+' ('+Math.round(f.size/out.size)+'x smaller)')}
+  catch(e){bad++;say(f.name+' · FAILED: '+((e&&e.message)||e))}}
+ try{render()}catch(e){}say('finished: '+ok+' converted, '+skip+' already light, '+bad+' failed');return{ok,skip,bad}};
 /* asked once per upload that holds video: LQ (the standard, 720p) or HQ (the original file). Closing cancels the upload. */
 const askQuality=n=>new Promise(res=>{const d=document.createElement('div');d.className='modal-bg';d.id='upq';d.style.zIndex='400';
  const opt=(q,cls,sub,sz)=>`<button type="button" class="btn ${cls}" data-q="${q}" style="flex:1;height:auto;flex-direction:column;gap:6px;padding:14px 8px"><span style="display:block;width:${sz}px;height:${Math.round(sz*9/16)}px;border:2px solid currentColor;border-radius:5px;font:700 13px/${Math.round(sz*9/16)-4}px system-ui">${q.toUpperCase()}</span><span class="tiny">${sub}</span></button>`;
