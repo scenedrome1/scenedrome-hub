@@ -10908,6 +10908,14 @@ html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-ac
  html body .content .switch[data-act]::before{content:"";position:absolute;inset:-10px -6px}
  html.sd-has-bnav body .content::after{content:"";display:block;height:64px;flex:0 0 64px}
 }
+/* notifications: new = current look with a green line; read = muted with a dark line */
+html body .bellpanel .n.unread{border-left:4px solid #2ea36f!important}
+html body .bellpanel .n:not(.unread){border-left:4px solid color-mix(in srgb,#000 55%,var(--line))!important;background:transparent!important;color:var(--muted)!important}
+html body .bellpanel .n:not(.unread) .grow,html body .bellpanel .n:not(.unread) .grow *{color:var(--muted)!important;font-weight:400!important}
+html body .bellpanel .n:not(.unread) .nname{font-weight:500!important}
+html body .bellpanel .n:not(.unread) .nav0{box-shadow:0 0 0 2px color-mix(in srgb,#000 45%,var(--line));opacity:.55;filter:saturate(.45)}
+html body .bellpanel .n:not(.unread)>.chip{background:color-mix(in srgb,var(--text) 6%,transparent)!important;color:var(--faint)!important;font-weight:500}
+html body .bellpanel .n:not(.unread):hover{background:color-mix(in srgb,var(--text) 5%,transparent)!important}
 </style>
 <script id="hub-savecheck">/* small ✓ next to any setting that was just changed in Settings — changes save instantly, the check confirms it */
 (()=>{
