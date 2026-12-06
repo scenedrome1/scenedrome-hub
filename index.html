@@ -5865,7 +5865,7 @@ const npRk=u=>{const r=u&&u.role;return(r==='owner'||r==='manager')?'mgmt':(r===
 const npBuilt=(rk,k)=>rk==='mgmt'?true:k==='money'?false:(rk==='client'||rk==='partner')?(k==='feedback'||k==='approvals'):rk==='freelancer'?(k==='feedback'||k==='approvals'||k==='tasks'):true;
 const npDef=(u,k)=>{const rk=npRk(u);const o=BRAND.npDef&&BRAND.npDef[rk];return o&&o[k]!==undefined?!!o[k]:npBuilt(rk,k)};
 const NP_ROLES=[['staff','In-house team'],['freelancer','Freelancers'],['client','Clients'],['partner','Partner studios']];
-const npOn=(u,k)=>{if(u&&u.role==='owner')return true;const v=u&&u.np&&u.np[k];return v===undefined?npDef(u,k):!!v};
+const npOn=(u,k)=>{if(u&&u.role==='owner')return true;return npDef(u,k)};
 const _npNotify=notify;notify=function(ids,text,link){const k=npCat(text);return _npNotify([...new Set(ids||[])].filter(i=>!U(i)||npOn(U(i),k)),text,link)};
 const _npBell=ACT.bell;
 Object.assign(ACT,{
@@ -8349,13 +8349,13 @@ const _pdMoney=TABS.money;TABS.money=p=>{const h=_pdMoney(p);try{return isStaff(
 (function(){
 const _nOwn=notify;notify=function(ids,text,link){try{if(link&&link.v==='project'&&link.p&&Array.isArray(ids)){const o=owners().filter(i=>i!==meId&&U(i)&&!U(i).suspended&&!U(i).removed&&!ids.includes(i));if(o.length)ids=ids.concat(o)}}catch(e){console.warn('[hub] owner notify',e)}return _nOwn(ids,text,link)};
 Object.assign(ACT,{
- cuRun:async()=>{if(!isOwner())return;if(!LIVE){toast('Works on the live Hub','bad');return}
+ cuRun:async()=>{return;if(!isOwner())return;if(!LIVE){toast('Works on the live Hub','bad');return}
   toast('Refreshing notifications…');
   try{const{data,error}=await sb.rpc('hub_catch_up',{p_hours:72});if(error)throw error;
    const rows=await fetchAll('notifications');S.notifs=rows.map(r=>fromRow('notifications',r));SYNCED.notifications=new Map(S.notifs.map(x=>[x.id,JSON.stringify({id:x.id,to_user:x.to,data:x})]));
    render();toast(`Caught up — ${data||0} missed alert${data===1?'':'s'} delivered`,'ok')}
   catch(e){console.warn('[hub] catch-up',e);toast('Couldn’t refresh: '+(e.message||e)+' — run supabase/update-2026-11-notify-catchup.sql once','bad')}}});
-const cuInject=()=>{try{if(typeof me!=='function'||!me()||!isOwner())return;const bp=document.getElementById('bellpanel');if(bp&&!bp.querySelector('[data-act="cuRun"]')){const d=document.createElement('div');d.className='row wrap';d.style.cssText='padding:8px 14px 0;gap:8px';d.innerHTML='<a class="btn sm pri" data-act="cuRun">Catch everyone up</a><a class="btn sm ghost" data-act="bellMenu">Settings</a>';bp.insertBefore(d,bp.children[1]||null)}}catch(e){console.warn('[hub] catch-up btn',e)}};
+const cuInject=()=>{try{document.querySelectorAll('#bellpanel [data-act="cuRun"],#bellpanel [data-act="bellMenu"]').forEach(a=>{const r=a.closest('.row.wrap');if(r)r.remove();else a.remove()})}catch(e){}};
 let cuQ=0;new MutationObserver(()=>{if(!cuQ)cuQ=requestAnimationFrame(()=>{cuQ=0;cuInject()})}).observe(document.body,{childList:true,subtree:true});cuInject();
 const _bm=ACT.bellMenu;ACT.bellMenu=function(){_bm.apply(this,arguments);try{if(!isOwner())return;const m=document.querySelector('#modal .row.wrap');if(m&&!m.querySelector('[data-act="cuRun"]'))m.insertAdjacentHTML('beforeend','<a class="btn sm pri" data-act="cuRun">Catch everyone up</a>')}catch(e){}};
 })();
@@ -10917,6 +10917,8 @@ html body .bellpanel .n:not(.unread) .nname{font-weight:500!important}
 html body .bellpanel .n:not(.unread) .nav0{box-shadow:0 0 0 2px color-mix(in srgb,#000 45%,var(--line));opacity:.55;filter:saturate(.45)}
 html body .bellpanel .n:not(.unread) .chip{background:color-mix(in srgb,#000 30%,transparent)!important;color:var(--faint)!important;font-weight:500;border-color:transparent!important}
 html body .bellpanel .n:not(.unread):hover{background:color-mix(in srgb,#000 14%,transparent)!important}
+/* bell: 5% smaller type; only Mark all read + sound switch */
+html body .bellpanel .n,html body .bellpanel>.row:first-child{zoom:.95}
 </style>
 <script id="hub-savecheck">/* small ✓ next to any setting that was just changed in Settings — changes save instantly, the check confirms it */
 (()=>{
