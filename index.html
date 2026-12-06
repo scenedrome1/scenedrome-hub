@@ -1034,8 +1034,15 @@ async function odOffload(tb,row){const sc=odScope(tb,row);const w=async(v,hint)=
   if(Array.isArray(v)){const o=[];for(const x of v)o.push(await w(x,hint));return o}if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=await w(v[k],k);return o}return v};return await w(row)}
 /* show od: images: fill in links for every image or background that still carries a reference */
 let odBusy=false,odAgain=false;
+/* pictures are kept on this device by their file id (the OneDrive links change every visit, so the browser alone cannot reuse them) */
+const IMG={m:new Map(),sv:new Set()};
+async function imgHit(id){if(IMG.m.has(id))return IMG.m.get(id);try{const c=await caches.open('sd-img1');const r=await c.match('/__img/'+id);if(r){const u=URL.createObjectURL(await r.blob());IMG.m.set(id,u);return u}}catch(e){}return''}
+function imgSave(id,url){if(IMG.sv.has(id))return;IMG.sv.add(id);fetch(url,{mode:'cors'}).then(r=>r.ok?r.blob():null).then(async b=>{if(!b||b.size>4e6||!/^image\//.test(b.type))return;const c=await caches.open('sd-img1');await c.put('/__img/'+id,new Response(b,{headers:{'Content-Type':b.type}}))}).catch(()=>{})}
 async function odFix(){if(odBusy){odAgain=true;return}odBusy=true;try{do{odAgain=false;const els=[...document.querySelectorAll('img[src^="od:"],[style*="od:"]')];if(!els.length)break;const ids=[];els.forEach(e=>{const t=e.tagName==='IMG'&&(e.getAttribute('src')||'').startsWith('od:')?e.getAttribute('src'):e.getAttribute('style')||'';(t.match(/od:ast_[A-Za-z0-9]+/g)||[]).forEach(x=>ids.push(x.slice(3)))});
-  await odUrls(ids,!meId);els.forEach(e=>{if(e.tagName==='IMG'&&(e.getAttribute('src')||'').startsWith('od:')){const id=e.getAttribute('src').slice(3);const u=odUrl(id);if(u){e.dataset.od=id;e.setAttribute('src',u)}}else{const st=e.getAttribute('style')||'';if(st.includes('od:'))e.setAttribute('style',st.replace(/od:(ast_[A-Za-z0-9]+)/g,(m,id)=>odUrl(id)||m))}})}while(odAgain)}catch(e){console.warn('[hub] files',e)}finally{odBusy=false}}
+  const hit={};await Promise.all([...new Set(ids)].map(async id=>{const u=await imgHit(id);if(u)hit[id]=u}));
+  const need=ids.filter(id=>!hit[id]);if(need.length)await odUrls(need,!meId);
+  const get=id=>{if(hit[id])return hit[id];const u=odUrl(id);if(u)imgSave(id,u);return u};
+  els.forEach(e=>{if(e.tagName==='IMG'&&(e.getAttribute('src')||'').startsWith('od:')){const id=e.getAttribute('src').slice(3);const u=get(id);if(u){e.dataset.od=id;e.setAttribute('src',u)}}else{const st=e.getAttribute('style')||'';if(st.includes('od:'))e.setAttribute('style',st.replace(/od:(ast_[A-Za-z0-9]+)/g,(m,id)=>get(id)||m))}})}while(odAgain)}catch(e){console.warn('[hub] files',e)}finally{odBusy=false}}
 {let t=null;const kick=()=>{if(t)return;t=setTimeout(()=>{t=null;odFix()},120)};try{new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}}
 /* one-time move of everything still stored in Supabase: embedded images in rows and files in the 'hub' bucket (owner runs it; nothing is deleted here) */
 window.__odMigrate=async function(opt){opt=opt||{};const rep={moved:[],files:0,map:{},errors:[],orphans:[]};

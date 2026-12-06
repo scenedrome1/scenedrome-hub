@@ -2,7 +2,7 @@
 const CACHE = 'sd-hub-v19';
 const SHELL = ['./', './index.html', './config.js', './assets/vendor/supabase-2.119.2.js', './manifest.webmanifest', './assets/logo.png', './assets/s.png', './assets/bg.jpg', './assets/chat-doodles.svg', './assets/app/icon-192.png', './assets/app/badge-mono.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith('sd-img')).map(k => caches.delete(k))))
   // earlier versions kept a copy of the whole page for every update check ("?v=…"): clear them off the device
   .then(() => caches.open(CACHE)).then(c => c.keys().then(rs => Promise.all(rs.filter(r => /\/(index\.html|sw\.js)\?/.test(r.url)).map(r => c.delete(r)))))
   .catch(() => {}).then(() => self.clients.claim())); });
