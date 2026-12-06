@@ -10870,5 +10870,23 @@ html body .content .card:has(>.list>.item[data-act=profile])>.list>.item[data-ac
  html.sd-has-bnav body .content::after{content:"";display:block;height:64px;flex:0 0 64px}
 }
 </style>
+<script id="hub-savecheck">/* small ✓ next to any setting that was just changed in Settings — changes save instantly, the check confirms it */
+(()=>{
+const SKIP=/^(dzTab|dzGo|dzPage|mobTog|brGo|go|tog|open|openProject|stTypes|uiKitDown|nav|back|logout)$/;
+let pend=null;
+const key=el=>{const a=el.getAttribute('data-act'),c=el.getAttribute('data-change');return a?['data-act',a,el.getAttribute('data-arg')]:c?['data-change',c,el.getAttribute('data-arg')]:null};
+const grab=e=>{try{if(typeof V==='undefined'||V.v!=='settings')return;const el=e.target.closest&&e.target.closest('[data-act],[data-change]');if(!el||!el.closest('#app .sb'))return;if(el.closest('.sh,.tabs,.dzj'))return;const k=key(el);if(!k)return;if(k[0]==='data-act'&&SKIP.test(k[1]))return;if(e.type==='click'&&k[0]==='data-change')return;pend={k,t:Date.now(),y:el.getBoundingClientRect().top+scrollY}}catch(x){}};
+document.addEventListener('click',grab,true);document.addEventListener('change',grab,true);
+const show=()=>{if(!pend||Date.now()-pend.t>4000)return;const k=pend.k;pend=null;
+ const q=`[${k[0]}="${CSS.escape(k[1])}"]`+(k[2]!=null?`[data-arg="${CSS.escape(k[2])}"]`:'');let el=null;try{el=document.querySelector('#app .sb '+q)}catch(e){}if(!el)return;
+ document.querySelectorAll('.svchk').forEach(x=>x.remove());
+ const b=document.createElement('span');b.className='svchk';b.setAttribute('role','button');b.setAttribute('tabindex','0');b.title='Saved';b.setAttribute('aria-label','Saved');b.innerHTML='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+ b.addEventListener('click',ev=>{ev.stopPropagation();b.remove()});
+ if(el.tagName==='INPUT'||el.tagName==='SELECT'||el.tagName==='TEXTAREA'){el.insertAdjacentElement('afterend',b)}else{if(getComputedStyle(el).position==='static')el.style.position='relative';b.classList.add('in');el.appendChild(b)}
+ setTimeout(()=>{b.classList.add('out');setTimeout(()=>b.remove(),500)},3200)};
+new MutationObserver(()=>{if(pend)setTimeout(show,60)}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+const st=document.createElement('style');st.textContent='.svchk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:var(--ok,#2ea36f);color:#fff;cursor:pointer;vertical-align:middle;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:svpop .25s cubic-bezier(.34,1.56,.64,1) both;transition:opacity .45s}.svchk.in{position:absolute;top:-6px;right:-6px;margin:0;z-index:5}.svchk.out{opacity:0}@keyframes svpop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.svchk{animation:none}}';document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
