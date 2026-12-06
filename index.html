@@ -10051,6 +10051,29 @@ html body .mlfc:hover .mlck,html body .mlac:hover .mlck,html body .mllib.hasel .
 @media(hover:none){html body .mlck{opacity:.9}}
 html body .mlfc.sel .mlck,html body .mlac.sel .mlck{opacity:1;background:var(--gold2,#d9a441);border-color:var(--gold2,#d9a441);color:#111}
 html body .mlfc.sel,html body .mlac.sel{outline:2px solid var(--gold2,#d9a441);outline-offset:-2px;border-radius:14px}
+/* ===== Review folders: real folder shape (tab), square lead thumbnail + two 16:9, friendly hover ===== */
+html body .mlfc,html body .mlac{margin-top:11px;transition:transform .18s ease,border-color .18s,box-shadow .18s}
+html body .mlfc{container-type:inline-size;overflow:visible;border-radius:5px 16px 16px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 92%,#fff),var(--panel2));box-shadow:0 8px 18px -14px rgba(0,0,0,.7)}
+html body .mlac{border-radius:14px;box-shadow:0 8px 18px -14px rgba(0,0,0,.7)}
+html body .mlfc::before{content:"";position:absolute;left:-1px;top:-11px;width:min(84px,38%);height:12px;background:var(--panel2);border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;transition:border-color .18s;pointer-events:none}
+html body .mlfc:hover,html body .mlac:hover{transform:translateY(-2px);border-color:#1fb5a0;box-shadow:0 16px 26px -16px rgba(31,181,160,.5)}
+html body .mlfc:hover::before{border-color:#1fb5a0}
+html body .mlfc-t{--g:6px;--W:calc(100cqw - 24px);--H:calc((var(--W) - 1px)/1.889);display:grid;grid-template-columns:var(--H) minmax(0,1fr);grid-auto-rows:var(--H);gap:var(--g);padding:12px 12px 4px;height:auto!important;aspect-ratio:auto!important;background:none}
+html body .mlfc-t>.mlth{width:100%;height:100%!important;aspect-ratio:auto!important;border-radius:10px}
+html body .mlfc-t .sm{display:grid;align-content:center;gap:var(--g);min-width:0}
+html body .mlfc-t .sm .mlth{width:100%;height:auto!important;aspect-ratio:16/9!important;border-radius:8px}
+html body .mlfc-t .big{height:100%;border-radius:10px;background:color-mix(in srgb,var(--gold2,#d9a441) 10%,var(--line))}
+html body .mlfc-t .sm i{width:100%;aspect-ratio:16/9;border-radius:8px}
+html body .mlfc-t.one{grid-template-columns:minmax(0,1fr)}
+html body .mlfc-b{padding:8px 12px 12px}
+html body .mlfc .mlnm{display:flex;align-items:center;gap:6px}
+html body .mlfc .mlnm::before{content:"";flex:none;width:15px;height:15px;background:var(--gold2,#d9a441);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .mllib.mllist .mlfc,html body .mllib.mllist .mlac{margin-top:0}
+html body .mllib.mllist .mlfc::before{display:none}
+html body .mllib.mllist .mlfc-t{--H:63px;display:grid;grid-template-columns:1fr;grid-auto-rows:auto;padding:0;width:112px;margin:7px 0 7px 8px}
+html body .mllib.mllist .mlfc-t>.mlth{width:100%;height:auto!important;aspect-ratio:16/9!important;margin:0}
+html body .mllib.mllist .mlfc:hover,html body .mllib.mllist .mlac:hover{transform:none}
+@media (prefers-reduced-motion:reduce){html body .mlfc,html body .mlac{transition:none}html body .mlfc:hover,html body .mlac:hover{transform:none}}
 #mlselbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--navh,0px) + 14px + env(safe-area-inset-bottom,0px));z-index:130;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:14px;background:var(--card,#15171d);border:1px solid var(--line,rgba(255,255,255,.14));box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px;white-space:nowrap;max-width:calc(100vw - 16px)}
 html body .mllib :is([data-act="mlSortMenu"],[data-act="clSortMenu"])::before{content:"⇅";font:600 16px/1 var(--body);color:var(--text)}
 
