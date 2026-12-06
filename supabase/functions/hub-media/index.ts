@@ -145,7 +145,8 @@ Deno.serve(async (req) => {
       await adm.from("media_projects").upsert({ project_id: pid, item_id: id });
       return id as string;
     }
-    const isGM = (await me.rpc("is_general_manager")).data === true;
+    const isGM = (await me.rpc("is_general_manager")).data === true
+      || (await adm.from("profiles").select("role,suspended").eq("id", uid).maybeSingle()).data?.role === "manager"; // Management check = GM allowance
     const isMgr = (p: any) => isOwner || isGM || (p && p.producer === uid);
     const canEdit = (_row: any, p: any) => isMgr(p);
 
