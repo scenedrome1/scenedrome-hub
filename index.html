@@ -6787,7 +6787,7 @@ const lib=()=>isStaff()&&(inhouse(me())||isMgmt());
 const kindIc=k=>k==='video'?'film':k==='image'?'img':'doc';
 const FOLD='<svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 async function call(body){const{data,error}=await sb.functions.invoke('hub-media',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
-const S_=pid=>ML[pid]||(ML[pid]={folders:[],files:[],cur:null,ready:false,loading:false});
+const S_=pid=>ML[pid]||(ML[pid]={folders:[],files:[],cur:null,ready:false,loading:false});window.__S_=S_;
 const mgr=p=>isOwner()||gmU()||!!(p&&p.producer===meId);const mine=(s,p,x)=>mgr(p);
 async function mlLoad(pid){const s=S_(pid);if(s.loading)return;s.loading=true;try{const[a,b]=await Promise.all([sb.from('media_folders').select('*').eq('project_id',pid),sb.from('media_files').select('*').eq('project_id',pid).order('ts',{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;s.folders=a.data||[];s.files=b.data||[];s.err=null}catch(e){s.err=String((e&&e.message)||e)}s.ready=true;s.loading=false;if(V.v==='project'&&V.p===pid&&V.tab==='files')render()}
 async function mlStatus(){if(MS.asked)return;MS.asked=true;try{const r=await call({action:'status'});MS.linked=!!r.linked;MS.account=r.account}catch(e){MS.linked=false}if(V.v==='project'&&V.tab==='files')render()}
@@ -7367,7 +7367,7 @@ const _dmP=dmPeople;dmPeople=function(){const l=_dmP();const u=me();return u&&u.
 {const _s=FORM.send;FORM.send=(fd,a)=>{const pid=String(a).split('|')[0];const u=me();const p=P(pid);if(u&&u.role==='client'&&p&&!cpAllow(p,'thread',u)){toast('Messaging the team isn’t switched on for you on this project','bad');return}return _s(fd,a)}}
 {const _d=FORM.dm;FORM.dm=(fd,oid)=>{if(!dmOkFor(oid)){toast('Messaging the team isn’t switched on for you','bad');return}return _d(fd,oid)}}
 /* a client sees the reviews they are ticked on, and the reviews inside folders they are listed on */
-const listedOn=(p,v)=>{const s=S_(p.id);if(!s.ready||!v.gid)return false;const f=s.files.find(x=>x.group_id===v.gid);if(!f)return false;let c=f.folder_id,n=0;while(c&&n++<30){const fo=s.folders.find(x=>x.id===c);if(!fo)return false;const us=(fo.access||{}).users||[];if(us.length)return us.includes(meId);c=fo.parent}return false};
+const listedOn=(p,v)=>{const s=S_(p.id);if(!s.ready||!v.gid)return false;const f=s.files.find(x=>x.group_id===v.gid);if(!f)return false;let c=f.folder_id,n=0;while(c&&n++<30){const fo=s.folders.find(x=>x.id===c);if(!fo)return false;const us=(fo.access||{}).users||[];if(us.length)return us.includes(meId);c=fo.parent}return false};window.__listedOn=listedOn;
 window.__ml={newVersion(pid,gid){const f=(S_(pid).files||[]).find(x=>x.group_id===gid);UT={pid,gid,folderOf:f?f.folder_id:null};pickVer()},prefetch,listedOn};
 const _avp=addVerToPreviews;addVerToPreviews=function(p,f){const n=_avp(p,f);if(n)try{ACT.rvRefresh(p.id,f.group_id)}catch(e){}return n};
 const st=document.createElement('style');st.id='ml-style';st.textContent=`
@@ -8457,7 +8457,7 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
 
 /* ===== Client project page: Review only. The access switches add: Status → cover & overview · Thread → button top right · Files → under Review · Workflow → the chosen tabs ===== */
 {const _vpCL=VIEWS.project;VIEWS.project=function(){const u=me();const p=P(V.p);if(!u||u.role!=='client'||u.hold||!p)return _vpCL.apply(this,arguments);const pm=cpOf(p,u);if(!pm)return _vpCL.apply(this,arguments);
- const sF=S_(p.id);const hasAcc=(p.previews||[]).some(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)))||(sF.folders||[]).some(f=>((f.access||{}).users||[]).includes(meId));const filesOn=!!pm.files||hasAcc;const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
+ const sF=(window.__S_?window.__S_(p.id):{folders:[]});const hasAcc=(p.previews||[]).some(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||(window.__listedOn?window.__listedOn(p,v):false)))||(sF.folders||[]).some(f=>((f.access||{}).users||[]).includes(meId));const filesOn=!!pm.files||hasAcc;const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
  if(!(tab==='overview'||(tab==='thread'&&pm.thread)||(pm.workflow&&wf.includes(tab))||(tab==='report'&&pm.status))){tab='overview';V.tab='overview'}
  const strip=h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.tabs').forEach(x=>x.remove());return t};
  const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Message us</a>`:'';
