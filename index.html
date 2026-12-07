@@ -753,10 +753,12 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 </style>
 <style id="sd-bright">
 /* Bright mood: stone canvas, near-white cards, softer shadow, a warm key light. Not an inversion of dark: the greens and gold stay, the heavy areas go. */
-html[data-theme=light],html[data-theme=mixed]{--bg:#D9D4CE;--panel:#FCFAF7;--panel2:#F3EFE9;--card2:#F3EFE9;--field:#FFFFFF;--line:#E3DCD2;--line2:#D2C9BC;--text:#10281F;--muted:#4D5F57;--faint:#697872;--hover:#EEE9E1;--sel:#DCEADF;--shadow:0 1px 2px rgba(48,36,22,.05),0 12px 28px -18px rgba(48,36,22,.28)}
+html[data-theme=light],html[data-theme=mixed]{--ok:#1B6B45;--warn:#8A5A06;--bad:#B03A2E;--info:#1F5F8B;--lilac:#6A4FA3;--gold2:#9A6608;--bg:#D9D4CE;--panel:#FCFAF7;--panel2:#F3EFE9;--card2:#F3EFE9;--field:#FFFFFF;--line:#E3DCD2;--line2:#D2C9BC;--text:#10281F;--muted:#4D5F57;--faint:#697872;--hover:#EEE9E1;--sel:#DCEADF;--shadow:0 1px 2px rgba(48,36,22,.05),0 12px 28px -18px rgba(48,36,22,.28)}
 html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
 html[data-theme=light] body,html[data-theme=mixed] body{background:radial-gradient(900px 520px at 14% -6%,rgba(255,248,234,.9),transparent 62%),radial-gradient(760px 460px at 100% 0,rgba(214,160,61,.11),transparent 60%),var(--bg-paint)!important;background-attachment:fixed!important}
 
+/* Light carries no background images or watermarks until a Light image option exists */
+html[data-theme=light] .hello::after,html[data-theme=light] body::before,html[data-theme=light] body::after{background-image:none!important}
 /* Light is its own system: forced-dark cards, bubbles and tints get bright equivalents */
 html[data-theme=light] .tier{background:linear-gradient(135deg,#FBF1D6,#F2DFA8);border-color:#E3C77A;color:var(--text)}
 html[data-theme=light] .tier .eyebrow{color:#8A5F0B}
@@ -8587,9 +8589,9 @@ window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clien
 {const TK={bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2',mutedC:'--muted',okC:'--ok',warnC:'--warn',badC:'--bad',infoC:'--info',lilacC:'--lilac'};
  const GP=[['bg','bgC','--bg'],['panel','panelC','--panel'],['gold','gold','--gold'],['gold2C','gold2C','--gold2'],['mutedC','mutedC','--muted'],['okC','okC','--ok'],['warnC','warnC','--warn'],['badC','badC','--bad'],['infoC','infoC','--info'],['lilacC','lilacC','--lilac']];
  const _abPaint=applyBrand;applyBrand=function(b){const r0=_abPaint.apply(this,arguments);b=b||BRAND;const R=document.documentElement.style,G=b.grad||{};
-  const SDK=document.documentElement.dataset.theme==='dark';/* Light is its own system: saved Dark colours and gradients never reach it */
-  Object.keys(TK).forEach(k=>{if(b[k]&&(SDK||!['bgC','panelC','textC','mutedC','gold2C'].includes(k)))R.setProperty(TK[k],b[k]);else R.removeProperty(TK[k])});
-  GP.forEach(([g,k,v])=>{const c=SDK||!['bg','panel','gold2C','mutedC'].includes(g)?G[g]:null;const z=(c&&c.c2)||`var(${v})`;const gr=c&&c.on?(c.type==='radial'?`radial-gradient(circle, var(${v}) ${+c.pos||50}%, ${z})`:`linear-gradient(${+c.angle||0}deg, var(${v}) ${+c.pos||50}%, ${z})`):null;
+  const SDK=document.documentElement.dataset.theme==='dark',LCK=['bgC','panelC','textC','mutedC','gold2C'],LGK=['bg','panel','gold2C','mutedC'];/* Light is its own system: it reads its own saved colours (key+'L'), never Dark's */
+  Object.keys(TK).forEach(k=>{const v=!SDK&&LCK.includes(k)?b[k+'L']:b[k];if(v)R.setProperty(TK[k],v);else R.removeProperty(TK[k])});
+  GP.forEach(([g,k,v])=>{const c=!SDK&&LGK.includes(g)?G[g+'L']:G[g];const z=(c&&c.c2)||`var(${v})`;const gr=c&&c.on?(c.type==='radial'?`radial-gradient(circle, var(${v}) ${+c.pos||50}%, ${z})`:`linear-gradient(${+c.angle||0}deg, var(${v}) ${+c.pos||50}%, ${z})`):null;
    if(g==='bg'){R.setProperty('--bg-paint',gr||'var(--bg)');R.setProperty('--bg-grad',gr||'none')}
    else if(g==='panel')R.setProperty('--panel-paint',gr||'var(--panel)');
    else if(g==='gold')R.setProperty('--gold-paint',gr||'var(--gold)');
@@ -9598,15 +9600,22 @@ setTimeout(sch,300);})();
   ALL.forEach(function(c){if(c[3]&&!HB.def.grad[c[3]])HB.def.grad[c[3]]=Object.assign({},G0);});
   function cssVal(v){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||'#000000';}
   function hex(v){return /^#[0-9a-f]{6}$/i.test(v)?v:'#000000';}
-  function saved(k){return (HB.b()&&HB.b()[k])||(THEMEK[k]?cssVal(THEMEK[k]):HB.def[k]);}
-  function gsaved(g){return Object.assign({},HB.def.grad[g]||G0,(HB.b().grad||{})[g]||{});}
+  var LCK=['bgC','panelC','textC','mutedC','gold2C'],LGK=['bg','panel','gold2C','mutedC'];
+  function lt(){return document.documentElement.dataset.theme!=='dark';}
+  function K(k){return lt()&&LCK.indexOf(k)>=0?k+'L':k;}
+  function Gk(g){return lt()&&LGK.indexOf(g)>=0?g+'L':g;}
+  function saved(k){return (HB.b()&&HB.b()[K(k)])||(THEMEK[k]?cssVal(THEMEK[k]):HB.def[k]);}
+  function gsaved(g){return Object.assign({},HB.def.grad[g]||G0,(HB.b().grad||{})[Gk(g)]||{});}
   function gradDiffers(g){return JSON.stringify(HB.def.grad[g]||G0)!==JSON.stringify(gsaved(g));}
-  function changed(k,g){return (THEMEK[k]?!!(HB.b()&&HB.b()[k]):saved(k)!==HB.def[k])||(g&&gradDiffers(g));}
+  function changed(k,g){return (THEMEK[k]?!!(HB.b()&&HB.b()[K(k)]):saved(k)!==HB.def[k])||(g&&gradDiffers(g));}
   function commit(){HB.save();paint();}
-  function setKey(k,v){HB.b()[k]=v;commit();}
-  function setGrad(g,field,v){var B=HB.b();B.grad=Object.assign({},B.grad||{});B.grad[g]=Object.assign({},gsaved(g));B.grad[g][field]=v;commit();}
-  function resetKey(k,g){var B=HB.b();if(k){if(THEMEK[k])delete B[k];else B[k]=HB.def[k];}if(g){B.grad=Object.assign({},B.grad||{});B.grad[g]=Object.assign({},HB.def.grad[g]||G0);}commit();}
-  function resetAll(){var B=HB.b();B.grad=Object.assign({},HB.def.grad);ALL.forEach(function(c){if(c[2]){if(THEMEK[c[2]])delete B[c[2]];else B[c[2]]=HB.def[c[2]];}});commit();HB.toast('Colours back to the SCENEDROME defaults','ok');}
+  function setKey(k,v){HB.b()[K(k)]=v;commit();}
+  function setGrad(g,field,v){var B=HB.b();B.grad=Object.assign({},B.grad||{});B.grad[Gk(g)]=Object.assign({},gsaved(g));B.grad[Gk(g)][field]=v;commit();}
+  function resetKey(k,g){var B=HB.b();if(k){if(THEMEK[k])delete B[K(k)];else B[k]=HB.def[k];}if(g){B.grad=Object.assign({},B.grad||{});B.grad[Gk(g)]=Object.assign({},HB.def.grad[g]||G0);}commit();}
+  function resetAll(){var B=HB.b(),old=B.grad||{};
+    if(lt()){B.grad=Object.assign({},old);LGK.forEach(function(g){delete B.grad[g+'L'];});LCK.forEach(function(k){delete B[k+'L'];});}
+    else{var keep={};LGK.forEach(function(g){if(old[g+'L'])keep[g+'L']=old[g+'L'];});B.grad=Object.assign({},HB.def.grad,keep);ALL.forEach(function(c){if(c[2]){if(THEMEK[c[2]])delete B[c[2]];else B[c[2]]=HB.def[c[2]];}});}
+    commit();HB.toast((lt()?'Light':'Dark')+' colours back to the SCENEDROME defaults','ok');}
 
   function ctl(c){
     var k=c[2],g=c[3],h='<div class="sd-ctl">';
@@ -9627,7 +9636,7 @@ setTimeout(sch,300);})();
   }
   function build(key){
     var w=document.createElement('div');w.id=key==='main'?'sd-design':'sd-design-'+key;w.className='card sd-wrap';
-    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
+    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<span class="seg sd-mode"><a data-act="theme" data-arg="light">Light</a><a data-act="theme" data-arg="dark">Dark</a></span><button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
     w.addEventListener('click',function(e){
       var t=e.target;
       if(t.closest('.sd-all')){resetAll();return;}
@@ -9680,6 +9689,7 @@ setTimeout(sch,300);})();
     });
     w.querySelectorAll('.sd-tile.open').forEach(prevDraw);
     var all=w.querySelector('.sd-all');if(all)all.style.visibility=any?'':'hidden';
+    w.querySelectorAll('.sd-mode a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-arg')===(lt()?'light':'dark'));});
   }
   function ensure(){
     [['sd-colours-slot','main'],['sd-titles-slot','titles'],['sd-codes-slot','codes']].forEach(function(x){
@@ -9694,10 +9704,12 @@ setTimeout(sch,300);})();
     .observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener('hashchange',function(){openKey=null;setTimeout(ensure,50);});
   window.sdColoursEnsure=ensure;
+  try{HB.wrapApply(function(){paint();});}catch(e){}
   try{HB.apply();}catch(e){}
   ensure();
 })();
 </script>
+<style id="sd-mode-css">.sd-gh{display:flex;align-items:center;gap:8px}.sd-gh .sd-mode{margin-left:auto}.sd-gh .sd-all{margin-left:0}</style>
 <style id="sd-team">
 /* Team list */
 .tmbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
