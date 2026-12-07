@@ -764,6 +764,12 @@ html[data-theme=light] .pcard2.pcs .art .ini{z-index:1}html[data-theme=light] .p
 html[data-theme=light] .pcard2.pcs .art .ini{color:color-mix(in srgb,var(--text) 30%,transparent)}
 html[data-theme=light] .pcard2.pcs .tt h3,html[data-theme=light] .pcard2.pcs .pco{color:var(--text)!important;text-shadow:none!important}
 html[data-theme=light] .pcard2.pcs .typeb{background:var(--panel)!important;color:var(--text)!important}
+/* inline dark panels (spec sheet etc.) follow the Light surface; status chips readable on light */
+html[data-theme=light] [style*="background:rgba(4,22,17"]{background:var(--panel2)!important}
+html[data-theme=light] .tks{background:color-mix(in srgb,var(--muted) 16%,#fff)}
+html[data-theme=light] .tks.s-doing{background:color-mix(in srgb,var(--gold) 20%,#fff);color:#7a4f00}
+html[data-theme=light] .tks.s-review{background:color-mix(in srgb,#2f6fd0 16%,#fff);color:#1d4f9a}
+html[data-theme=light] .tks.s-done{background:color-mix(in srgb,#1b8a5a 16%,#fff);color:#13663f}
 /* Light carries no background images or watermarks until a Light image option exists */
 html[data-theme=light] .hello::after,html[data-theme=light] body::before,html[data-theme=light] body::after{background-image:none!important}
 /* Light is its own system: forced-dark cards, bubbles and tints get bright equivalents */
@@ -1443,7 +1449,7 @@ return`<div class="shell"><aside class="side ${MORE_OPEN?'more':''}"><div class=
 ${LIVE?'':'<div class="draftnote">Draft · demo data lives in this browser only.</div>'}<div class="side-foot" data-act="go" data-arg="profile">${av(u,34)}<div class="grow"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">${esc(u.name)}</b><span class="tiny faint">${esc(u.title||u.company||'')}</span></div></div></aside>
 <main><header class="top"><div><div class="crumb">${crumbHTML()}</div><h2>${homeT}</h2></div>
 <div class="row" style="gap:8px">${LIVE?'':`<label class="viewas"><span class="lbl eyebrow">Draft · view as</span><select data-change="switchUser">${S.users.filter(x=>!x.suspended).map(x=>`<option value="${x.id}" ${x.id===u.id?'selected':''}>${esc(x.name)} — ${esc(x.company||x.title)}</option>`).join('')}</select></label>`}
-${isOwner()?`<a class="iconbtn" data-act="dzPage" title="Design this page" aria-label="Design this page">${ic('gear',16)}</a>`:''}<div class="bellwrap"><a class="iconbtn" data-act="bell" title="Notifications" aria-label="Notifications">${ic('bell')}${un?`<span class="badge">${un}</span>`:''}</a><div class="bellpanel" id="bellpanel"><div class="row" style="padding:12px 14px"><b style="font-weight:500">Notifications</b><a class="btn sm ghost right" data-act="readAll">Mark all read</a><span class="switch ${SNDON()?'on':''}" data-act="sndTog" title="Notification sound ${SNDON()?'on':'off'}" aria-label="Notification sound" role="switch" aria-checked="${SNDON()}" style="margin-left:8px"></span></div>
+${isOwner()?`<a class="iconbtn" data-act="dzPage" title="Design this page" aria-label="Design this page">${ic('gear',16)}</a>`:''}${(()=>{const n=THEMES.findIndex(x=>x[0]===themeNow()),c=THEMES[n<0?0:n],nx=THEMES[(n+1)%THEMES.length];return`<a class="iconbtn thmcyc" data-act="themeCycle" title="${c[1]} · tap for ${nx[1]}" aria-label="Appearance: ${c[1]}. Tap for ${nx[1]}">${ic(c[3],16)}</a>`})()}<div class="bellwrap"><a class="iconbtn" data-act="bell" title="Notifications" aria-label="Notifications">${ic('bell')}${un?`<span class="badge">${un}</span>`:''}</a><div class="bellpanel" id="bellpanel"><div class="row" style="padding:12px 14px"><b style="font-weight:500">Notifications</b><a class="btn sm ghost right" data-act="readAll">Mark all read</a><span class="switch ${SNDON()?'on':''}" data-act="sndTog" title="Notification sound ${SNDON()?'on':'off'}" aria-label="Notification sound" role="switch" aria-checked="${SNDON()}" style="margin-left:8px"></span></div>
 ${bellListHTML(u)}</div></div>${acctHTML()}</div></header><section class="content">${body}</section></main></div>`}
 
 /* ================= views ================= */
@@ -3593,6 +3599,7 @@ function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]=
  const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='light'?'#0A231D':t==='dark'?'#06140D':'#0A231D';
  if(persist){const u=me();if(u&&u.theme!==t){u.theme=t;save()}}}
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
+ACT.themeCycle=()=>{const n=THEMES.findIndex(x=>x[0]===themeNow());ACT.theme(THEMES[(n+1)%THEMES.length][0])};
 let segTheme=()=>`<div class="seg" role="radiogroup" aria-label="Appearance">${THEMES.map(([k,l])=>`<a role="radio" aria-checked="${themeNow()===k}" class="${themeNow()===k?'on':''}" data-act="theme" data-arg="${k}">${l}</a>`).join('')}</div>`;
 /* the person's own choice follows them to every device */
 /* phone: plain tables become stacked cards (labels come from the header row) */
