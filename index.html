@@ -8469,9 +8469,9 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  if(tab==='thread'){const t=strip(_vpCL.apply(this,arguments));t.content.querySelectorAll('.phead,.hero,.cover').forEach(x=>x.remove());return head+t.innerHTML}
  if(pm.status){const t=strip(_vpCL.apply(this,arguments));const ph=t.content.querySelector('.phead');if(ph&&thBtn){const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:flex-end;margin:0 0 8px';r.innerHTML=thBtn;ph.parentNode.insertBefore(r,ph)}
   if(tabsBar){const d=document.createElement('div');d.innerHTML=tabsBar;(ph||t.content.firstChild).parentNode.insertBefore(d.firstChild,ph?ph.nextSibling:t.content.firstChild)}
-  return t.innerHTML+(filesOn?`<div class="sec-title" style="margin-top:16px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}
+  return t.innerHTML+(filesOn&&!CLO[p.id]?`<details class="flcol" style="margin-top:16px"${window.__flOpen?' open':''} ontoggle="window.__flOpen=this.open"><summary class="sec-title" style="cursor:pointer;list-style:none"><h2>${ic('link',14)} Files & links</h2></summary>${TABS.files(p)}</details>`:'')}
  let body='';try{body=previewsHTML(p)||''}catch(e){console.error('[hub] client review',e)}
- return head+body+(filesOn?`<div class="sec-title" style="margin-top:18px"><h2>Files & links</h2></div>${TABS.files(p)}`:'')}}
+ return head+body+(filesOn&&!CLO[p.id]?`<details class="flcol" style="margin-top:16px"${window.__flOpen?' open':''} ontoggle="window.__flOpen=this.open"><summary class="sec-title" style="cursor:pointer;list-style:none"><h2>${ic('link',14)} Files & links</h2></summary>${TABS.files(p)}</details>`:'')}}
 /* a client's message through Message us is a priority notification for the team */
 {const _ntPr=notify;notify=function(ids,text,link){try{const u=me();if(u&&u.role==='client'&&link&&link.tab==='thread'&&!/^Priority/.test(String(text)))text='Priority · '+text}catch(e){}return _ntPr(ids,text,link)}}
 /* deleted scenes and days stay recoverable: the owner sees them muted, with Restore */
