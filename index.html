@@ -815,6 +815,9 @@ html body .qtrow .qts{flex:0 1 38%;min-width:0;padding:8px;border-radius:12px;fo
 #sd-sheet .sd-thm{display:flex;gap:var(--sp2);padding:0 var(--sp3) var(--sp3)}
 #sd-sheet .sd-thm button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2,var(--panel));color:var(--text);font:inherit;font-weight:500}
 #sd-sheet .sd-thm button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+@media(max-width:700px){html body .delcard>.row{flex-direction:column;align-items:stretch}html body .delcard .grow{flex:0 0 auto!important;height:auto!important;min-height:0!important}html body .delcard>.row{gap:var(--sp2)!important}html body .delcard label.row{min-height:44px;padding:0 var(--sp2);border:1px solid var(--line);border-radius:12px;align-items:center}html body .delcard input{width:20px;height:20px;flex:0 0 auto}}
+html body .card{padding:var(--sp3);margin-bottom:var(--sp3)}
+html body .sec-title,html body .sh{margin-top:var(--sp3);margin-bottom:var(--sp2)}
 </style>
 </head>
 <body>
@@ -3848,7 +3851,7 @@ const _rd39=render;render=function(){_rd39();try{pencils()}catch(e){}};
 const _nav39=navItems;navItems=function(){const N=_nav39().filter(x=>x[0]!=='admin');return N.filter((x,i)=>!(x[0]==='__'&&(!N[i+1]||N[i+1][0]==='__')))};
 /* owner decides who can delete */
 ACT.delRole=k=>{if(!isOwner())return;const d=DELR();d[k]=!d[k];BRAND=Object.assign({},BRAND,{delRoles:d});save();render();toast(`${k==='manager'?'Managers':'Producers'} ${d[k]?'can':'can’t'} delete records now`,'ok')};
-const _vt39=VIEWS.team;VIEWS.team=()=>{const h=_vt39();if(!isOwner())return h;const d=DELR();return h+`<div class="card prefrow" style="margin-top:16px"><div class="row wrap" style="gap:12px"><div class="grow"><b style="font-weight:500">Who can delete records</b><div class="tiny faint">Tasks, projects, drives and file links. The owner always can; everyone confirms with a two-digit code.</div></div>${[['manager','Managers'],['producer','Producers (their projects)']].map(([k,l])=>`<label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" ${d[k]?'checked':''} data-act="delRole" data-arg="${k}"> ${l}</label>`).join('')}</div></div>`};
+const _vt39=VIEWS.team;VIEWS.team=()=>{const h=_vt39();if(!isOwner())return h;const d=DELR();return h+`<div class="card prefrow delcard" style="margin-top:16px"><div class="row wrap" style="gap:8px"><div class="grow"><b style="font-weight:500">Who can delete records</b><div class="tiny faint">Tasks, projects, drives and file links. The owner always can; everyone confirms with a two-digit code.</div></div>${[['manager','Managers'],['producer','Producers (their projects)']].map(([k,l])=>`<label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" ${d[k]?'checked':''} data-act="delRole" data-arg="${k}"> ${l}</label>`).join('')}</div></div>`};
 /* Studio handbook: owner and management only */
 const _hb39=VIEWS.handbook;if(_hb39)VIEWS.handbook=()=>isMgmt()?_hb39():deny();
 
