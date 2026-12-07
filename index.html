@@ -3485,7 +3485,7 @@ function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]=
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
 let segTheme=()=>`<div class="seg" role="radiogroup" aria-label="Appearance">${THEMES.map(([k,l])=>`<a role="radio" aria-checked="${themeNow()===k}" class="${themeNow()===k?'on':''}" data-act="theme" data-arg="${k}">${l}</a>`).join('')}</div>`;
 /* the person's own choice follows them to every device */
-const _rd31=render;render=function(){const u=me();if(u&&u.theme&&u.theme!==document.documentElement.dataset.theme)themeApply(u.theme,false);_rd31()};
+const _rd31=render;render=function(){const u=me();if(u&&u.theme&&(u.theme==='mixed'?'light':u.theme)!==document.documentElement.dataset.theme)themeApply(u.theme,false);_rd31()};
 /* studio branding keeps the gold, fonts, logo and mark; surfaces come from each person's appearance */
 applyBrand=function(b){b=b||BRAND;const sdFam=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.name||v.family||v.label||''):'');b=Object.assign({},b,{display:sdFam(b.display)||'Montserrat',body:sdFam(b.body)||'Poppins',ui:sdFam(b.uiFont||(typeof b.ui==='string'?b.ui:''))});const r=document.documentElement.style;['--bg','--panel','--panel2','--field','--line','--line2','--text','--muted','--faint','--gold2'].forEach(k=>r.removeProperty(k));
  r.setProperty('--gold',b.gold||'#DE9D1A');r.setProperty('--grad',b.gold||'#DE9D1A');
