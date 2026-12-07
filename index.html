@@ -754,9 +754,16 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 <style id="sd-bright">
 /* Bright mood: stone canvas, near-white cards, softer shadow, a warm key light. Not an inversion of dark: the greens and gold stay, the heavy areas go. */
 html[data-theme=light],html[data-theme=mixed]{--ok:#1B6B45;--warn:#8A5A06;--bad:#B03A2E;--info:#1F5F8B;--lilac:#6A4FA3;--gold2:#9A6608;--bg:#D9D4CE;--panel:#FCFAF7;--panel2:#F3EFE9;--card2:#F3EFE9;--field:#FFFFFF;--line:#E3DCD2;--line2:#D2C9BC;--text:#10281F;--muted:#4D5F57;--faint:#697872;--hover:#EEE9E1;--sel:#DCEADF;--shadow:0 1px 2px rgba(48,36,22,.05),0 12px 28px -18px rgba(48,36,22,.28)}
-html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
+html[data-theme=light]{--rail:#F0EBE3;--railtext:#3A4A43;--railon:#E2D9C8;--railontext:#0A231D;--railline:#DAD2C4}
 html[data-theme=light] body,html[data-theme=mixed] body{background:radial-gradient(900px 520px at 14% -6%,rgba(255,248,234,.9),transparent 62%),radial-gradient(760px 460px at 100% 0,rgba(214,160,61,.11),transparent 60%),var(--bg-paint)!important;background-attachment:fixed!important}
 
+/* Light project posters: the project's own hue, washed pale, with dark type (no dark blocks in Light) */
+html[data-theme=light] .pcard2.pcs .art::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.74);pointer-events:none}
+html[data-theme=light] .pcard2.pcs .art::after{background:none!important}
+html[data-theme=light] .pcard2.pcs .art .ini{z-index:1}html[data-theme=light] .pcard2.pcs .art>b,html[data-theme=light] .pcard2.pcs .art .cnt{background:var(--panel)!important;color:var(--text)!important}html[data-theme=light] .pcard2.pcs .art .tt,html[data-theme=light] .pcard2.pcs .art .typeb,html[data-theme=light] .pcard2.pcs .art .lockb{z-index:1}
+html[data-theme=light] .pcard2.pcs .art .ini{color:color-mix(in srgb,var(--text) 30%,transparent)}
+html[data-theme=light] .pcard2.pcs .tt h3,html[data-theme=light] .pcard2.pcs .pco{color:var(--text)!important;text-shadow:none!important}
+html[data-theme=light] .pcard2.pcs .typeb{background:var(--panel)!important;color:var(--text)!important}
 /* Light carries no background images or watermarks until a Light image option exists */
 html[data-theme=light] .hello::after,html[data-theme=light] body::before,html[data-theme=light] body::after{background-image:none!important}
 /* Light is its own system: forced-dark cards, bubbles and tints get bright equivalents */
