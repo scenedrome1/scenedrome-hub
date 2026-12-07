@@ -820,6 +820,11 @@ html body .card{padding:var(--sp3);margin-bottom:var(--sp3)}
 html body .sec-title,html body .sh{margin-top:var(--sp3);margin-bottom:var(--sp2)}
 html body .tkgrp{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:var(--sp2) var(--sp3) 0}html body .tkgrp.od{color:var(--bad,#ff7a6b)}
 html body .bellpanel .n.nurg{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}html body .bellpanel .chip.urg{background:color-mix(in srgb,var(--bad,#e5534b) 22%,transparent);color:var(--bad,#e5534b);border-color:transparent}html body .bellpanel .nact{border-bottom:1px solid var(--line2);padding-bottom:var(--sp2)}
+html body .tkneed{margin:var(--sp2) var(--sp3) var(--sp3);padding:var(--sp2);border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 9%,var(--panel))}
+html body .tkneedh{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);padding:var(--sp1) var(--sp2) var(--sp2);font-weight:600}
+html body .tkneedrow{display:flex;align-items:center;gap:var(--sp2);padding:var(--sp2) var(--sp3)!important;margin:0 0 var(--sp1)!important}html body .tkneedrow b{font-weight:600}
+html body .tkneedrow small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+html body .tkneedrow.bad{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}html body .tkneedrow.warn{box-shadow:inset 3px 0 0 var(--warn,#e0a63a)}
 </style>
 </head>
 <body>
@@ -5793,8 +5798,15 @@ document.addEventListener('mousedown',e=>{const b=document.getElementById('tk-pa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.getElementById('tk-panel');if(b&&b.style.display!=='none'){tkAsgClose();e.stopPropagation()}}},true);
 /* office staff (finance, HR, account, marketing, managers): admin to-dos grouped by due date */
 const OFFICE_JOBS=['finance','hr','account','marketing','gm','genmgr'];
-const tkBuckets=()=>{try{const u=me();if(!u||!OFFICE_JOBS.includes(u.job))return;const rows=[...document.querySelectorAll('.dbc .dbrow[data-act=taskOpen]')];if(!rows.length||rows[0].parentElement.querySelector('.tkgrp'))return;const t0=new Date();t0.setHours(0,0,0,0);const d0=t0.getTime(),wk=d0+7*864e5;const bk=t=>!t||!t.due?'No date':t.due<d0?'Overdue':t.due<d0+864e5?'Today':t.due<wk?'This week':'Later';let last='';rows.forEach(r=>{const t=S.tasks.find(x=>x.id===r.dataset.arg);const b=bk(t);if(b!==last){last=b;const h=document.createElement('div');h.className='tkgrp'+(b==='Overdue'?' od':'');h.textContent=b;r.parentElement.insertBefore(h,r)}})}catch(e){}};
-{const _rbk=render;render=function(){_rbk();tkBuckets()}}
+const tkBuckets=()=>{try{const u=me();if(!u||!OFFICE_JOBS.includes(u.job))return;const rows=[...document.querySelectorAll('.dbc .dbrow[data-act=taskOpen]:not(.tkneedrow)')];if(!rows.length||rows[0].parentElement.querySelector('.tkgrp'))return;const t0=new Date();t0.setHours(0,0,0,0);const d0=t0.getTime(),wk=d0+7*864e5;const bk=t=>!t||!t.due?'No date':t.due<d0?'Overdue':t.due<d0+864e5?'Today':t.due<wk?'This week':'Later';let last='';rows.forEach(r=>{const t=S.tasks.find(x=>x.id===r.dataset.arg);const b=bk(t);if(b!==last){last=b;const h=document.createElement('div');h.className='tkgrp'+(b==='Overdue'?' od':'');h.textContent=b;r.parentElement.insertBefore(h,r)}})}catch(e){}};
+/* one card: "Needs me" folds into the Tasks card; the list below skips what is already pinned */
+const tkUnify=()=>{try{const card=[...document.querySelectorAll('.card')].find(c=>!c.classList.contains('dbc')&&c.querySelector(':scope>h3')&&/^Needs me/.test(c.querySelector(':scope>h3').textContent.trim()));const tk=[...document.querySelectorAll('.dbc')].find(c=>/^\s*Tasks/.test((c.querySelector('.dbh')||{}).textContent||''));if(!card||!tk||tk.querySelector('.tkneed'))return;
+ const L=tkNeeds().filter(x=>x[0]<3).slice(0,5);if(!L.length){card.remove();return}
+ const ids=new Set(L.map(x=>x[1].id));const box=document.createElement('div');box.className='tkneed';
+ box.innerHTML=`<div class="tkneedh">Needs me <span class="cnt">${L.length}</span></div>`+L.map(([k,t,w])=>`<a class="dbrow tkneedrow ${k===0?'bad':k===1?'warn':''}" data-act="taskOpen" data-arg="${esc(t.id)}"><span class="grow"><b>${esc(t.title)}</b><small>${esc(tlProj(t))} · ${esc(w)}</small></span><u class="tkp">${dueTxt(t.due)[0]}</u></a>`).join('');
+ const first=[...tk.querySelectorAll('.dbrow')].find(r=>!r.classList.contains('tkneedrow'));if(first)first.parentElement.insertBefore(box,first);else tk.appendChild(box);
+ tk.querySelectorAll('.dbrow[data-act=taskOpen]:not(.tkneedrow)').forEach(r=>{if(ids.has(r.dataset.arg))r.remove()});card.remove()}catch(e){}};
+{const _rbk=render;render=function(){_rbk();tkUnify();tkBuckets()}}
 function tkAsgRefresh(){const c=document.getElementById('tk-chips');if(!c)return;const ids=[...document.querySelectorAll('#tk-list input[name=as]:checked')].map(i=>i.value);c.innerHTML=ids.length?ids.map(id=>{const u=U(id);return u?`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(u.name)}<a data-act="tkAsgDel" data-arg="${id}" title="Remove" style="cursor:pointer;opacity:.7">✕</a></span>`:''}).join(''):'<span class="tiny faint">Nobody yet — you can add later</span>'}
 CHG.tkAsgChg=()=>tkAsgRefresh();
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tk-q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tk-list .tkrow').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none'})}});
