@@ -755,6 +755,19 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 html[data-theme=light],html[data-theme=mixed]{--bg:#D9D4CE;--panel:#FCFAF7;--panel2:#F3EFE9;--card2:#F3EFE9;--field:#FFFFFF;--line:#E3DCD2;--line2:#D2C9BC;--text:#10281F;--muted:#4D5F57;--faint:#697872;--hover:#EEE9E1;--sel:#DCEADF;--shadow:0 1px 2px rgba(48,36,22,.05),0 12px 28px -18px rgba(48,36,22,.28)}
 html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
 html[data-theme=light] body,html[data-theme=mixed] body{background:radial-gradient(900px 520px at 14% -6%,rgba(255,248,234,.9),transparent 62%),radial-gradient(760px 460px at 100% 0,rgba(214,160,61,.11),transparent 60%),var(--bg-paint)!important;background-attachment:fixed!important}
+
+/* Light is its own system: forced-dark cards, bubbles and tints get bright equivalents */
+html[data-theme=light] .tier{background:linear-gradient(135deg,#FBF1D6,#F2DFA8);border-color:#E3C77A;color:var(--text)}
+html[data-theme=light] .tier .eyebrow{color:#8A5F0B}
+html[data-theme=light] body .gchat .bubble,html[data-theme=light] .gpm span,html[data-theme=light] #qchat .qcm,html[data-theme=light] #qchat .qcm::after{background:#fff!important;border-color:var(--line2)!important;color:var(--text)!important}
+html[data-theme=light] body .gchat .msg.me .bubble,html[data-theme=light] .gpm.me span,html[data-theme=light] #qchat .qcm.me,html[data-theme=light] #qchat .qcm.me::after{background:linear-gradient(135deg,#1f8f6a,#16724f)!important;border-color:#2ea36f!important;color:#fff!important}
+html[data-theme=light] body .gchat .msg .tiny.faint,html[data-theme=light] .gpm i{color:#16724f}
+html[data-theme=light] body .gchat .msg.me .tiny.faint,html[data-theme=light] .gpm.me i{color:var(--muted)}
+html[data-theme=light] body .gchat .daydiv{background:var(--panel2);color:var(--muted)}
+html[data-theme=light] .qcav{background:#F2DFA8}
+html[data-theme=light] body .bellpanel .n:not(.unread),html[data-theme=light] body .bellpanel .n:not(.unread):nth-of-type(even){background:transparent!important}
+html[data-theme=light] body .bellpanel .n:not(.unread) .chip{background:color-mix(in srgb,var(--nc) 16%,#fff)!important}
+html[data-theme=light] body .bellpanel .n:hover,html[data-theme=light] body .bellpanel .n:not(.unread):hover{background:var(--hover)!important}
 </style>
 <style id="sd-dash">
 /* Dashboard: depth + colour. Gaps: 8 / 16 / 24 only. Colour = project (or panel); priority = pill; lateness = due text. */
@@ -3500,7 +3513,7 @@ document.addEventListener('keydown',e=>{const m=document.querySelector('#modal .
 Object.assign(IC,{sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',half:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',back:IC.back||'<path d="M15 18l-6-6 6-6"/>',review:'<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'});
 const THEMES=[['light','Light','Dark menu, bright workspace','sun'],['dark','Dark','Low-light editing rooms','moon']];
 const themeNow=()=>{const t0=document.documentElement.dataset.theme,t=t0==='mixed'?'light':t0;return THEMES.some(x=>x[0]===t)?t:'dark'};
-function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}
+function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}try{applyBrand()}catch(e){}
  const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='light'?'#0A231D':t==='dark'?'#06140D':'#0A231D';
  if(persist){const u=me();if(u&&u.theme!==t){u.theme=t;save()}}}
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
@@ -8573,8 +8586,9 @@ window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clien
 {const TK={bgC:'--bg',panelC:'--panel',textC:'--text',gold2C:'--gold2',mutedC:'--muted',okC:'--ok',warnC:'--warn',badC:'--bad',infoC:'--info',lilacC:'--lilac'};
  const GP=[['bg','bgC','--bg'],['panel','panelC','--panel'],['gold','gold','--gold'],['gold2C','gold2C','--gold2'],['mutedC','mutedC','--muted'],['okC','okC','--ok'],['warnC','warnC','--warn'],['badC','badC','--bad'],['infoC','infoC','--info'],['lilacC','lilacC','--lilac']];
  const _abPaint=applyBrand;applyBrand=function(b){const r0=_abPaint.apply(this,arguments);b=b||BRAND;const R=document.documentElement.style,G=b.grad||{};
-  Object.keys(TK).forEach(k=>{if(b[k])R.setProperty(TK[k],b[k]);else R.removeProperty(TK[k])});
-  GP.forEach(([g,k,v])=>{const c=G[g];const z=(c&&c.c2)||`var(${v})`;const gr=c&&c.on?(c.type==='radial'?`radial-gradient(circle, var(${v}) ${+c.pos||50}%, ${z})`:`linear-gradient(${+c.angle||0}deg, var(${v}) ${+c.pos||50}%, ${z})`):null;
+  const SDK=document.documentElement.dataset.theme==='dark';/* Light is its own system: saved Dark colours and gradients never reach it */
+  Object.keys(TK).forEach(k=>{if(b[k]&&(SDK||!['bgC','panelC','textC','mutedC','gold2C'].includes(k)))R.setProperty(TK[k],b[k]);else R.removeProperty(TK[k])});
+  GP.forEach(([g,k,v])=>{const c=SDK||!['bg','panel','gold2C','mutedC'].includes(g)?G[g]:null;const z=(c&&c.c2)||`var(${v})`;const gr=c&&c.on?(c.type==='radial'?`radial-gradient(circle, var(${v}) ${+c.pos||50}%, ${z})`:`linear-gradient(${+c.angle||0}deg, var(${v}) ${+c.pos||50}%, ${z})`):null;
    if(g==='bg'){R.setProperty('--bg-paint',gr||'var(--bg)');R.setProperty('--bg-grad',gr||'none')}
    else if(g==='panel')R.setProperty('--panel-paint',gr||'var(--panel)');
    else if(g==='gold')R.setProperty('--gold-paint',gr||'var(--gold)');
