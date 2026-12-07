@@ -3625,7 +3625,7 @@ document.addEventListener('keydown',e=>{const m=document.querySelector('#modal .
 Object.assign(IC,{sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',half:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',back:IC.back||'<path d="M15 18l-6-6 6-6"/>',review:'<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'});
 const THEMES=[['light','Light','Dark menu, bright workspace','sun'],['dark','Dark','Low-light editing rooms','moon']];
 const themeNow=()=>{const t0=document.documentElement.dataset.theme,t=t0==='mixed'?'light':t0;return THEMES.some(x=>x[0]===t)?t:'dark'};
-function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}try{applyBrand()}catch(e){}
+function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}try{applyBrand()}catch(e){}try{window.applyPageBg&&window.applyPageBg()}catch(e){}
  const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='light'?'#0A231D':t==='dark'?'#06140D':'#0A231D';
  if(persist){const u=me();if(u&&u.theme!==t){u.theme=t;save()}}}
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
@@ -6502,6 +6502,7 @@ window.applyPageBg=function(){const H=document.documentElement;let v='';try{v=(l
  if(BRAND.login){const l=lgOf();const hx=l.sideC.replace('#','');const rgb=[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)||0).join(',');css+=`html[data-pg="login"] .login-side{background:rgba(${rgb},${l.sideA/100})!important}`;if(l.btn)css+=`html[data-pg="login"] .login-card .btn.pri[type]{background:${q(l.btn)}!important}`}
  return css};let css=gen();
  {const MM=mobMerge(BRAND);if(MM.pageBg||MM.layers){const sv={pageBg:BRAND.pageBg,layers:BRAND.layers};try{if(MM.pageBg)BRAND.pageBg=MM.pageBg;if(MM.layers)BRAND.layers=MM.layers;const mc=gen();if(mc)css+='\n@media (max-width:860px){'+mc+'}'}catch(e){}finally{BRAND.pageBg=sv.pageBg;BRAND.layers=sv.layers}}}
+ if(H.dataset.theme==='light')css='';/* Light is its own system: the Dark design (page images, panel layers) never applies to it */
  let st=document.getElementById('sd-pgbg');if(!st){st=document.createElement('style');st.id='sd-pgbg';document.head.appendChild(st)}if(st.textContent!==css)st.textContent=css};
 window.addEventListener('hashchange',()=>window.applyPageBg());
 /* ===== Team: one condensed list (search, select, sort & filter in one button); a click reveals the rest ===== */
