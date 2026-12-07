@@ -792,6 +792,21 @@ html[data-theme=dark] body .dbc:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,
 html[data-theme=dark] body .dbc>.dbrow{background:color-mix(in srgb,var(--tc) 14%,var(--panel));border-color:color-mix(in srgb,var(--tc) 30%,var(--line));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 12px -8px rgba(0,0,0,.7)}
 html[data-theme=dark] body .tkp{color:#ffd9cc;background:rgba(224,112,79,.3)}
 @media(prefers-reduced-motion:reduce){html body .dbc,html body .dbc>.dbrow{transition:none}html body .dbc:hover,html body .dbc>.dbrow:hover{transform:none}}
+
+/* Spacing scale: 4 / 8 / 16 only (tokens), applied to the shared layout classes */
+:root{--sp1:4px;--sp2:8px;--sp3:16px}
+html body .chip,html body .tag,html body .pcard2{gap:var(--sp1)!important}
+html body .row,html body .item,html body .sec-title,html body .sh,html body .tmr,html body .dbrow,html body .tdl,html body .gbb,html body .gbf,html body .col,html body .kv,html body .tmgrid,html body .tabs,html body .seg,html body .ptabs,html body .tfx,html body .svcstep,html body .tabs a,html body .seg a,html body .subnav a,html body a.on{gap:var(--sp2)!important}
+html body .hello,html body .pgrid,html body .kanban,html body .dbgrid,html body .grid{gap:var(--sp3)!important}
+
+@media(max-width:700px){
+ html body table.tbm,html body table.tbm tbody{display:block;width:100%!important;min-width:0!important;max-width:100%}
+ html body table.tbm thead{display:none}
+ html body table.tbm tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;box-sizing:border-box;gap:var(--sp1) var(--sp2);padding:var(--sp2) var(--sp3);border-bottom:1px solid var(--line)}
+ html body table.tbm td{display:block;border:0;padding:0;min-width:0;width:auto!important;white-space:normal;overflow-wrap:anywhere}
+ html body table.tbm td[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+ html body table.tbm td[data-label=""]{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -3522,6 +3537,9 @@ function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]=
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
 let segTheme=()=>`<div class="seg" role="radiogroup" aria-label="Appearance">${THEMES.map(([k,l])=>`<a role="radio" aria-checked="${themeNow()===k}" class="${themeNow()===k?'on':''}" data-act="theme" data-arg="${k}">${l}</a>`).join('')}</div>`;
 /* the person's own choice follows them to every device */
+/* phone: plain tables become stacked cards (labels come from the header row) */
+const tbm=()=>{if(innerWidth>700)return;document.querySelectorAll('#app .content table:not(.tbm)').forEach(t=>{if(t.className||!t.tHead||!t.tHead.rows[0]||t.tHead.rows[0].cells.length>8)return;const h=[...t.tHead.rows[0].cells].map(c=>(c.textContent||'').trim());[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>[...r.cells].forEach((c,i)=>{c.setAttribute('data-label',h[i]||'')})));t.classList.add('tbm')})};
+{const _rtb=render;render=function(){_rtb();try{tbm()}catch(e){}}}
 const _rd31=render;render=function(){const u=me();if(u&&u.theme&&(u.theme==='mixed'?'light':u.theme)!==document.documentElement.dataset.theme)themeApply(u.theme,false);_rd31()};
 /* studio branding keeps the gold, fonts, logo and mark; surfaces come from each person's appearance */
 applyBrand=function(b){b=b||BRAND;const sdFam=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.name||v.family||v.label||''):'');b=Object.assign({},b,{display:sdFam(b.display)||'Montserrat',body:sdFam(b.body)||'Poppins',ui:sdFam(b.uiFont||(typeof b.ui==='string'?b.ui:''))});const r=document.documentElement.style;['--bg','--panel','--panel2','--field','--line','--line2','--text','--muted','--faint','--gold2'].forEach(k=>r.removeProperty(k));
@@ -5510,7 +5528,7 @@ addEventListener('resize',()=>{if(document.getElementById('stklayer'))fl2()});
 const fl2=()=>{document.querySelectorAll('#stklayer .stk').forEach(el=>{el.style.left=Math.max(0,Math.min(parseFloat(el.style.left),W()-214))+'px';el.style.top=Math.max(0,Math.min(parseFloat(el.style.top),H()-120))+'px'})};
 fl()})();
 const _cmMg=canMoney;canMoney=function(p,u){u=u||me();return _cmMg(p,u)||(!!u&&!!p&&(u.role==='manager'||isGM(u))&&!isExt(u))};const _fsMg=finSees;finSees=function(p,u){u=u||me();return _fsMg(p,u)||(!!u&&!!p&&isGM(u)&&!isExt(u))};
-(function(){const O=new Set();const ap=()=>{document.querySelectorAll('#app .dbc').forEach(c=>{const h=c.querySelector('.dbh');if(!h)return;const k=(h.textContent||'').replace(/\s+/g,' ').trim().replace(/[0-9]+$/,'').slice(0,24);c.dataset.k=k;c.classList.toggle('dbo',O.has(k))})};
+(function(){const O=new Set(['Tasks']);/* phone: Tasks starts open, the rest fold away */const ap=()=>{document.querySelectorAll('#app .dbc').forEach(c=>{const h=c.querySelector('.dbh');if(!h)return;const k=(h.textContent||'').replace(/\s+/g,' ').trim().replace(/[0-9]+$/,'').slice(0,24);c.dataset.k=k;c.classList.toggle('dbo',O.has(k))})};
 const _rd=render;render=function(){_rd();ap()};
 document.addEventListener('click',e=>{if(innerWidth>700)return;const h=e.target.closest&&e.target.closest('.dbc .dbh');if(!h)return;const c=h.parentElement;const k=c.dataset.k;if(e.target.closest('.sqplus')){O.add(k);return}if(e.target.closest('a,button,[data-act]'))return;if(O.has(k))O.delete(k);else O.add(k);c.classList.toggle('dbo',O.has(k))},true);ap()})();
 const isGM=u=>{u=u||me();return !!u&&!isExt(u)&&jobsOf(u).includes('genmgr')};window.isGM=isGM;
