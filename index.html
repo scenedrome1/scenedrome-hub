@@ -818,6 +818,7 @@ html body .qtrow .qts{flex:0 1 38%;min-width:0;padding:8px;border-radius:12px;fo
 @media(max-width:700px){html body .delcard>.row{flex-direction:column;align-items:stretch}html body .delcard .grow{flex:0 0 auto!important;height:auto!important;min-height:0!important}html body .delcard>.row{gap:var(--sp2)!important}html body .delcard label.row{min-height:44px;padding:0 var(--sp2);border:1px solid var(--line);border-radius:12px;align-items:center}html body .delcard input{width:20px;height:20px;flex:0 0 auto}}
 html body .card{padding:var(--sp3);margin-bottom:var(--sp3)}
 html body .sec-title,html body .sh{margin-top:var(--sp3);margin-bottom:var(--sp2)}
+html body .tkgrp{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:var(--sp2) var(--sp3) 0}html body .tkgrp.od{color:var(--bad,#ff7a6b)}
 </style>
 </head>
 <body>
@@ -5773,6 +5774,10 @@ ACT.tkAsgToggle=()=>{const b=document.getElementById('tk-panel');if(!b)return;co
 ACT.tkAsgDel=id=>{const i=document.querySelector('#tk-list input[name=as][value="'+id+'"]');if(i)i.checked=false;tkAsgRefresh()};
 document.addEventListener('mousedown',e=>{const b=document.getElementById('tk-panel');if(!b||b.style.display==='none')return;if(e.target.closest&&(e.target.closest('.tkasg')))return;tkAsgClose()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.getElementById('tk-panel');if(b&&b.style.display!=='none'){tkAsgClose();e.stopPropagation()}}},true);
+/* office staff (finance, HR, account, marketing, managers): admin to-dos grouped by due date */
+const OFFICE_JOBS=['finance','hr','account','marketing','gm','genmgr'];
+const tkBuckets=()=>{try{const u=me();if(!u||!OFFICE_JOBS.includes(u.job))return;const rows=[...document.querySelectorAll('.dbc .dbrow[data-act=taskOpen]')];if(!rows.length||rows[0].parentElement.querySelector('.tkgrp'))return;const t0=new Date();t0.setHours(0,0,0,0);const d0=t0.getTime(),wk=d0+7*864e5;const bk=t=>!t||!t.due?'No date':t.due<d0?'Overdue':t.due<d0+864e5?'Today':t.due<wk?'This week':'Later';let last='';rows.forEach(r=>{const t=S.tasks.find(x=>x.id===r.dataset.arg);const b=bk(t);if(b!==last){last=b;const h=document.createElement('div');h.className='tkgrp'+(b==='Overdue'?' od':'');h.textContent=b;r.parentElement.insertBefore(h,r)}})}catch(e){}};
+{const _rbk=render;render=function(){_rbk();tkBuckets()}}
 function tkAsgRefresh(){const c=document.getElementById('tk-chips');if(!c)return;const ids=[...document.querySelectorAll('#tk-list input[name=as]:checked')].map(i=>i.value);c.innerHTML=ids.length?ids.map(id=>{const u=U(id);return u?`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(u.name)}<a data-act="tkAsgDel" data-arg="${id}" title="Remove" style="cursor:pointer;opacity:.7">✕</a></span>`:''}).join(''):'<span class="tiny faint">Nobody yet — you can add later</span>'}
 CHG.tkAsgChg=()=>tkAsgRefresh();
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tk-q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tk-list .tkrow').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none'})}});
@@ -7964,7 +7969,7 @@ document.addEventListener('change',e=>{const f=e.target&&e.target.closest&&e.tar
 
 {const _tf3=taskForm;taskForm=function(pid){const r=_tf3.apply(this,arguments);const f=document.querySelector('#modal form[data-form=task]');if(!f||f.querySelector('#tk-det'))return r;
  const pr=f.querySelector('select[name=prio]');const pl=pr&&pr.closest('label');
- if(pl)pl.insertAdjacentHTML('afterend',`<label style="display:flex;align-items:center;gap:8px;color:var(--bad,#e5534b)"><input type="checkbox" name="urgent" value="1"> <b style="font-weight:600">Urgent</b></label>`);
+ if(pl)pl.insertAdjacentHTML('afterend',`<label class="full" style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--bad,#e5534b)"><input type="checkbox" name="urgent" value="1" style="width:20px;height:20px;flex:0 0 auto"> <b style="font-weight:600">Urgent</b></label>`);
  const brief=f.querySelector('textarea[name=brief]');const bl=brief&&brief.closest('label');
  const det=`<div class="full" id="tk-det"><div class="tiny faint" id="tk-usual" style="margin-bottom:6px"></div>
  <div class="eyebrow" style="margin:6px 0">Details · step 2</div>
