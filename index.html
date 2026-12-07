@@ -5768,6 +5768,16 @@ function taskForm(pid){const ps=visibleProjects().filter(p=>p.status==='active'&
  ${tkAsgBox()}
  <label class="full">Brief<textarea name="brief" rows="2"></textarea></label>
  <div class="full row"><button class="btn pri right" type="submit">Create & notify</button></div></form>`)}
+/* task templates: starters + your own (kept on this device) */
+const TK_START=[{id:'s1',n:'Colour pass',level:'draft',prio:'med',days:3,brief:''},{id:'s2',n:'Sound mix',level:'draft',prio:'med',days:3,brief:''},{id:'s3',n:'Client revision',level:'preview',prio:'high',days:1,brief:''},{id:'s4',n:'Export master',level:'master',prio:'med',days:2,brief:''}];
+const tkMine=()=>{try{return JSON.parse(localStorage.getItem('sd-tk-tpl:'+meId)||'[]')}catch(e){return[]}};
+const tkMineSet=a=>{try{localStorage.setItem('sd-tk-tpl:'+meId,JSON.stringify(a.slice(0,12)))}catch(e){}};
+const tkTplChips=()=>TK_START.concat(tkMine()).map(t=>`<span class="chip tkt" style="display:inline-flex;align-items:center;gap:8px"><a data-act="tkTplUse" data-arg="${t.id}">${esc(t.n)}</a>${String(t.id)[0]==='m'?`<a data-act="tkTplDel" data-arg="${t.id}" title="Remove" style="opacity:.7">✕</a>`:''}</span>`).join('');
+const _tfTpl=taskForm;taskForm=function(pid){_tfTpl(pid);const f=document.querySelector('#modal form[data-form=task]');if(!f)return;const h=document.createElement('div');h.className='full tktpl';h.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><span class="eyebrow">Template</span><a class="btn sm" data-act="tkTplSave">${ic('plus',13)}Save as template</a></div><div class="row wrap" id="tk-tpls" style="gap:8px">${tkTplChips()}</div>`;f.insertBefore(h,f.firstChild)};
+const tkTplFill=t=>{const f=document.querySelector('#modal form[data-form=task]');if(!f)return;f.title.value=t.n&&t.title===undefined?t.n:(t.title||'');f.level.value=t.level||'draft';f.prio.value=t.prio||'med';f.brief.value=t.brief||'';f.due.value=new Date(Date.now()+(t.days||3)*D).toISOString().slice(0,10)};
+ACT.tkTplUse=id=>{const t=TK_START.concat(tkMine()).find(x=>x.id===id);if(t)tkTplFill(t)};
+ACT.tkTplDel=id=>{tkMineSet(tkMine().filter(x=>x.id!==id));const c=document.getElementById('tk-tpls');if(c)c.innerHTML=tkTplChips()};
+ACT.tkTplSave=()=>{const f=document.querySelector('#modal form[data-form=task]');if(!f)return;const title=f.title.value.trim();if(!title){toast('Type a title first','bad');return}const d=Math.max(0,Math.round((new Date(f.due.value).getTime()-Date.now())/D))||1;const a=tkMine();a.push({id:'m'+Date.now().toString(36),n:title,title,level:f.level.value,prio:f.prio.value,days:d,brief:f.brief.value});tkMineSet(a);const c=document.getElementById('tk-tpls');if(c)c.innerHTML=tkTplChips();toast('Template saved on this device','ok')};
 const tkAsgClose=()=>{const b=document.getElementById('tk-panel');if(b)b.style.display='none'};
 ACT.tkAsgToggle=()=>{const b=document.getElementById('tk-panel');if(!b)return;const open=b.style.display==='none';b.style.display=open?'':'none';if(open){const q=document.getElementById('tk-q');if(q){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));q.focus()}}};
 ACT.tkAsgDel=id=>{const i=document.querySelector('#tk-list input[name=as][value="'+id+'"]');if(i)i.checked=false;tkAsgRefresh()};
