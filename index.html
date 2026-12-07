@@ -3662,7 +3662,7 @@ const SEC_ORDER=['finance','team','marketing','clients','partners','assets','sto
 function dotsHTML(){const N=navItems().filter(x=>x[0]!=='__'&&!['home','projects','messages'].includes(x[0])).sort((a,b)=>SEC_ORDER.indexOf(a[0])-SEC_ORDER.indexOf(b[0]));
  return`<div class="dotswrap"><a class="iconbtn" data-act="dots" aria-label="More" aria-haspopup="true">${ic('dots')}</a><div class="acctpanel dots ${DOTS_OPEN?'open':''}" id="dotspanel">
  <div class="dnav">${N.map(([k,l,i])=>`<a class="mi ${V.v===k?'on':''}" data-act="go" data-arg="${k}">${ic(i,16)}${esc(l)}</a>`).join('')}<hr></div>
- <a class="mi ${UNDO.length?'':'off'}" data-act="undo">${ic('undo',16)}Undo</a><a class="mi ${REDO.length?'':'off'}" data-act="redo">${ic('redo',16)}Redo</a>${isOwner()?`<a class="mi" data-act="bbOpen">${ic('star',16)}Style this page</a>`:''}<hr><a class="mi" data-act="logout">${ic('out',16)}Log out</a></div></div>`}
+ <a class="mi ${UNDO.length?'':'off'}" data-act="undo">${ic('undo',16)}Undo</a><a class="mi ${REDO.length?'':'off'}" data-act="redo">${ic('redo',16)}Redo</a>${isOwner()?`<a class="mi" data-act="bbOpen">${ic('star',16)}Style this page</a>`:''}<hr><div style="padding:4px 10px">${segTheme()}</div><hr><a class="mi" data-act="logout">${ic('out',16)}Log out</a></div></div>`}
 const _sh35=shellHTML;shellHTML=function(){let h=_sh35();const u=me();
  h=h.replace(/<div class="acctwrap">[\s\S]*?<\/div><\/div><\/div><\/header>/,dotsHTML()+'</div></header>');
  h=h.replace(/<a class="iconbtn[^"]*" data-act="finEye"[\s\S]*?<\/a>/,'');
