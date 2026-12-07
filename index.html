@@ -835,6 +835,36 @@ html body .tkneedrow.bad{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}html body .
 html body .tkpill{display:inline-flex;margin-left:auto;margin-right:var(--sp2);padding:2px;border-radius:99px;background:rgba(0,0,0,.22);gap:2px}
 html body .tkpill a{padding:2px var(--sp2);border-radius:99px;font-size:11px;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.75);cursor:pointer;text-transform:none}
 html body .tkpill a.on{background:#fff;color:#0A231D}
+html body .tks{font-style:normal;text-decoration:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+html body .tks.s-doing{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+html body .tks.s-review{background:color-mix(in srgb,#6aa8ff 22%,transparent);color:#6aa8ff}
+html body .tks.s-done{background:color-mix(in srgb,#37c98b 22%,transparent);color:#37c98b}
+html body .tkprog{margin:var(--sp3) 0;padding:var(--sp3);border-radius:16px;border:1px solid var(--line2);background:color-mix(in srgb,var(--gold) 6%,var(--panel))}
+html body .tksteps{list-style:none;margin:0 0 var(--sp3);padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp1);counter-reset:s}
+html body .tksteps li{display:flex;flex-direction:column;align-items:center;gap:var(--sp1);position:relative;font-size:11px;color:var(--muted)}
+html body .tksteps li::before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:2px;background:var(--line2)}
+html body .tksteps li:first-child::before{display:none}
+html body .tksteps li.past::before,html body .tksteps li.now::before{background:var(--gold)}
+html body .tksteps li span{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;background:var(--panel);border:2px solid var(--line2)}
+html body .tksteps li.past span{background:var(--gold);border-color:var(--gold);color:#111}
+html body .tksteps li.now span{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent)}
+html body .tksteps li.now b,html body .tksteps li.past b{color:var(--text)}
+html body .tkacts{display:flex;gap:var(--sp2);flex-wrap:wrap}
+html body .tkcta{flex:1 1 60%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:var(--sp2);border-radius:14px;background:linear-gradient(135deg,var(--gold),color-mix(in srgb,var(--gold) 70%,#fff));color:#111;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 26px -10px var(--gold);animation:tkpulse 2.2s ease-in-out infinite}
+html body .tkcta:active{transform:scale(.98)}
+@keyframes tkpulse{0%,100%{box-shadow:0 10px 26px -10px var(--gold),0 0 0 0 color-mix(in srgb,var(--gold) 45%,transparent)}50%{box-shadow:0 10px 26px -10px var(--gold),0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){html body .tkcta{animation:none}}
+html body .tkchk{flex:1 1 34%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:var(--sp2);border-radius:14px;border:2px solid var(--gold);color:var(--gold);font-weight:600;cursor:pointer}
+html body .tkdone{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;gap:var(--sp2);border-radius:14px;background:color-mix(in srgb,#37c98b 20%,transparent);color:#37c98b;font-weight:700;font-size:16px}
+html body .tkback{display:inline-block;margin-top:var(--sp2);font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+html body .tkold{display:none!important}
+html body .tkchk{padding:0 var(--sp2);font-size:15px;white-space:nowrap}
+html body .tkcta{flex:1 1 56%}
+html body .dbrow .grow{display:flex;flex-direction:column;gap:var(--sp1);min-width:0}
+html body .dbrow .grow>i{display:block!important;font-style:normal;font-size:12px;color:var(--muted)}
+html body .tkmeta{display:flex;gap:var(--sp2);align-items:center;flex-wrap:wrap}
+html body .tkmeta .tkp{margin:0}
+
 </style>
 </head>
 <body>
@@ -5529,7 +5559,7 @@ function dbCover(p){return p.poster?`<img src="${esc(p.poster)}" alt="">`:`<span
 VIEWS.home_stf=()=>{if(!isStaff()||['client','partner'].includes(me().role))return VIEWS.home();const u=dbMine(me());const mg=isMgmt(u);const tasks=dbTasks(u);const reqs=dbRequests(u);const urg=dbUrgent(u);const prs=visibleProjects().filter(p=>p.status==='active'||!p.status);
  const addMenu=mg?`<details class="addm dbadd bigadd"><summary class="bigplus" title="Add task" aria-label="Add task">${ic('plus',34)}</summary><div class="addl"><a data-act="dbBook">${ic('clip',14)}Book a room</a><a data-act="dbAssign">${ic('users',14)}Assign a task to the team</a><a data-act="offerNew">${ic('gift',14)}Share an offer with a client</a><a data-act="mktNew">${ic('mega',14)}Start a marketing request</a><a data-act="newProject">${ic('film',14)}New project</a></div></details>`:`<a class="bigplus" data-act="dbAssign" title="New task" aria-label="New task">${ic('plus',34)}</a>`;
  const hero=`<div class="dbtop"><div><div class="hidate" style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.7">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><h1 style="margin:4px 0 0;font-size:34px;font-weight:800">Hello, ${esc(first(u))}</h1></div><span class="grow"></span>${addMenu}</div>`;
- const tkTeamOk=isOwner()||['founder','coowner','genmgr','gm'].some(j=>jobsOf(me()).includes(j));const tkM=mg&&tkTeamOk?(V.tkMode?(V.tkMode==='mine'?'mine':'team'):(OFFICE_JOBS.includes(me().job)?'mine':'team')):'mine';const tkL=tkM==='team'?dbTeamOpen():tasks;const tkSeg=mg&&tkTeamOk?`<span class="tkpill"><a class="${tkM==='mine'?'on':''}" data-act="tkMode" data-arg="mine">Mine</a><a class="${tkM==='team'?'on':''}" data-act="tkMode" data-arg="team">Team</a></span>`:'';const tk=`<div class="card dbc c-green"><div class="dbh">${ic('check',16)}Tasks<span class="cnt">${tkL.length}</span>${tkSeg}</div>${qtHTML()}${tkL.length?tkL.slice(0,mg?8:6).map(t=>{const late=t.due&&t.due<Date.now();const who=tkM==='team'?(t.assignees&&t.assignees.length?t.assignees:[t.assignee]).filter(Boolean).map(x=>first(U(x))).join(', ')||'Unassigned':'';return`<a ${tkAttr(t)} data-act="taskOpen" data-arg="${t.id}"><span class="dot ${late?'late':''}"></span><span class="grow"><b>${esc(t.title)}</b><i>${esc((P(t.project)||{}).name||'')}${tkM==='team'?' · '+esc(who):''}</i></span>${t.prio==='high'?'<u class="tkp">High</u>':''}<em class="${late?'late':''}">${t.due?dstr(t.due):''}</em></a>`}).join(''):`<div class="dbe">${tkM==='team'?'No open team tasks':'Nothing assigned to you'}</div>`}</div>`;
+ const tkTeamOk=isOwner()||['founder','coowner','genmgr','gm'].some(j=>jobsOf(me()).includes(j));const tkM=mg&&tkTeamOk?(V.tkMode?(V.tkMode==='mine'?'mine':'team'):(OFFICE_JOBS.includes(me().job)?'mine':'team')):'mine';const tkL=tkM==='team'?dbTeamOpen():tasks;const tkSeg=mg&&tkTeamOk?`<span class="tkpill"><a class="${tkM==='mine'?'on':''}" data-act="tkMode" data-arg="mine">Mine</a><a class="${tkM==='team'?'on':''}" data-act="tkMode" data-arg="team">Team</a></span>`:'';const tk=`<div class="card dbc c-green"><div class="dbh">${ic('check',16)}Tasks<span class="cnt">${tkL.length}</span>${tkSeg}</div>${qtHTML()}${tkL.length?tkL.slice(0,mg?8:6).map(t=>{const late=t.due&&t.due<Date.now();const who=tkM==='team'?(t.assignees&&t.assignees.length?t.assignees:[t.assignee]).filter(Boolean).map(x=>first(U(x))).join(', ')||'Unassigned':'';return`<a ${tkAttr(t)} data-act="taskOpen" data-arg="${t.id}"><span class="dot ${late?'late':''}"></span><span class="grow"><b>${esc(t.title)}</b><i>${esc((P(t.project)||{}).name||'')}${tkM==='team'?' · '+esc(who):''}</i><span class="tkmeta"><s class="tks s-${t.status||'todo'}">${({todo:'To do',doing:'Working',review:'In review',done:'Done'})[t.status||'todo']}</s>${t.prio==='high'?'<u class="tkp">High</u>':''}</span></span><em class="${late?'late':''}">${t.due?dstr(t.due):''}</em></a>`}).join(''):`<div class="dbe">${tkM==='team'?'No open team tasks':'Nothing assigned to you'}</div>`}</div>`;
  const rq=`<div class="card dbc c-lime"><div class="dbh">${ic('hand',16)}Requests<span class="cnt">${reqs.length}</span></div>${reqs.length?reqs.slice(0,6).map(r=>`<a class="dbrow" ${dbMayOpen(r.v)?`data-act="go" data-arg="${r.v}"`:''}><span class="dot"></span><span class="grow"><b>${esc(r.t)}</b><i>${esc(r.s)}</i></span></a>`).join(''):'<div class="dbe">No pending requests</div>'}</div>`;
  const td=`<div class="card dbc c-mint dbfull"><div class="dbh">${ic('check',16)}To-do lists<a class="stkbtn" data-act="stkOpen" title="Self notes">${(u.sticky||[]).length}</a><a class="sqplus" data-act="tdNew" title="New list">+</a></div><div class="tdl">${u.todos.map(l=>`<div class="tdc"><input class="tdn" data-change="tdName" data-arg="${l.id}" value="${esc(l.name||'')}" placeholder="List name"><a class="x" data-act="tdDel" data-arg="${l.id}" title="Delete list">✕</a>${l.items.map(i=>`<label class="tdi ${i.done?'dn':''}"><input type="checkbox" data-change="tdTick" data-arg="${l.id}|${i.id}" ${i.done?'checked':''}><span>${esc(i.t)}</span><a class="x" data-act="tdItemDel" data-arg="${l.id}|${i.id}">✕</a></label>`).join('')}<input class="tda" data-nolock="1" data-change="tdAdd" data-arg="${l.id}" placeholder="+ Add item"></div>`).join('')||'<div class="dbe">Create a list with +</div>'}</div></div>`;
  const ur=`<div class="card dbc c-coral"><div class="dbh">${ic('bell',16)}Comments &amp; feedback<span class="cnt">${urg.length}</span></div>${urg.length?urg.slice(0,6).map(n=>`<a class="dbrow" data-act="dbN" data-arg="${n.id}"><span class="dot late"></span><span class="grow"><b>${esc(n.text)}</b><i>${ago(n.ts)}</i></span></a>`).join(''):'<div class="dbe">All caught up</div>'}</div>`;
@@ -5817,6 +5847,19 @@ const tkUnify=()=>{try{const card=[...document.querySelectorAll('.card')].find(c
  const first=[...tk.querySelectorAll('.dbrow')].find(r=>!r.classList.contains('tkneedrow'));if(first)first.parentElement.insertBefore(box,first);else tk.appendChild(box);
  tk.querySelectorAll('.dbrow[data-act=taskOpen]:not(.tkneedrow)').forEach(r=>{if(ids.has(r.dataset.arg))r.remove()});card.remove()}catch(e){}};
 {const _rbk=render;render=function(){_rbk();tkUnify();tkBuckets()}}
+/* task panel: a clear progress block — where it is, and one big next step */
+const TK_STEPS=[['todo','To do'],['doing','Working'],['review','Review'],['done','Done']];
+{const _tmPG=taskModal;taskModal=function(t){const r=_tmPG.apply(this,arguments);try{const box=document.querySelector('#modal .modal');if(!t||!box||box.querySelector('.tkprog'))return r;
+ const st=t.status||'todo',cur=Math.max(0,TK_STEPS.findIndex(x=>x[0]===st));
+ const nx=box.querySelector('[data-act=taskMove][data-arg="'+t.id+'|1"]'),bk=box.querySelector('[data-act=taskMove][data-arg="'+t.id+'|-1"]');
+ const ICO={todo:'play',doing:'send',review:'check'};
+ const steps=TK_STEPS.map(([k,l],i)=>`<li class="${i<cur?'past':i===cur?'now':''}"><span>${i<cur?'✓':i+1}</span><b>${l}</b></li>`).join('');
+ let cta='';if(nx){const lbl=nx.textContent.replace(/\s+/g,' ').trim();cta=`<a class="tkcta" data-act="taskMove" data-arg="${esc(t.id)}|1">${ic(ICO[st]||'check',20)}<span>${esc(lbl)}</span></a>`}else if(st==='done')cta=`<div class="tkdone">${ic('check',20)}<span>Done</span></div>`;
+ const chk=(st==='doing'||st==='review')&&typeof ACT.tkChkAsk==='function'&&nx?`<a class="tkchk" data-act="tkChkAsk" data-arg="${esc(t.id)}">${ic('flag',16)}<span>Checkpoint</span></a>`:'';
+ const back=bk?`<a class="tkback" data-act="taskMove" data-arg="${esc(t.id)}|-1">${esc(bk.textContent.replace(/\s+/g,' ').trim())}</a>`:'';
+ const blk=document.createElement('div');blk.className='tkprog';blk.innerHTML=`<ol class="tksteps">${steps}</ol><div class="tkacts">${cta}${chk}</div>${back}`;
+ [nx,bk].forEach(x=>x&&x.classList.add('tkold'));
+ const row=box.querySelector('[data-act=taskReassign]');const anchor=row?(row.closest('.row')||row.parentElement):null;if(anchor)anchor.parentElement.insertBefore(blk,anchor);else box.appendChild(blk)}catch(e){}return r}}
 function tkAsgRefresh(){const c=document.getElementById('tk-chips');if(!c)return;const ids=[...document.querySelectorAll('#tk-list input[name=as]:checked')].map(i=>i.value);c.innerHTML=ids.length?ids.map(id=>{const u=U(id);return u?`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(u.name)}<a data-act="tkAsgDel" data-arg="${id}" title="Remove" style="cursor:pointer;opacity:.7">✕</a></span>`:''}).join(''):'<span class="tiny faint">Nobody yet — you can add later</span>'}
 CHG.tkAsgChg=()=>tkAsgRefresh();
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tk-q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#tk-list .tkrow').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none'})}});
