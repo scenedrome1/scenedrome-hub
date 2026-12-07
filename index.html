@@ -756,6 +756,8 @@ html[data-theme=light],html[data-theme=mixed]{--ok:#1B6B45;--warn:#8A5A06;--bad:
 html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
 html[data-theme=light] body,html[data-theme=mixed] body{background:radial-gradient(900px 520px at 14% -6%,rgba(255,248,234,.9),transparent 62%),radial-gradient(760px 460px at 100% 0,rgba(214,160,61,.11),transparent 60%),var(--bg-paint)!important;background-attachment:fixed!important}
 
+/* Light carries no background images or watermarks until a Light image option exists */
+html[data-theme=light] .hello::after,html[data-theme=light] body::before,html[data-theme=light] body::after{background-image:none!important}
 /* Light is its own system: forced-dark cards, bubbles and tints get bright equivalents */
 html[data-theme=light] .tier{background:linear-gradient(135deg,#FBF1D6,#F2DFA8);border-color:#E3C77A;color:var(--text)}
 html[data-theme=light] .tier .eyebrow{color:#8A5F0B}

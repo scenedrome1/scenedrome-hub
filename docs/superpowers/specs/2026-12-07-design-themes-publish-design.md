@@ -70,3 +70,11 @@ Edits are prepared first, then released with one Publish button.
 Exact list of design keys vs operational keys, the SQL file name, visual styling
 of the strip (compact, icon-first, one universal button style), and the size
 warning threshold.
+
+## Planned third system: Active (owner's words, to be decided later)
+
+A very colourful, glowing mode where every important thing pops and feels active, yet stays cinematic, stylish, powerful and bold. Reference: dark glass cards on a deep green-black field, one electric-green gradient hero card, a glowing dotted-ring focus card with a sparkle icon, soft inner glows, large bold type and arrow buttons.
+
+- Light, Dark and Active are three separate systems; none may leak into another (each stores its own palette, gradients and images).
+- Colour controls will gain a third switch position when Active is built; the per-theme key scheme (Light keys end in `L`) extends with `A`.
+- Not designed in detail or approved yet; no code until the owner decides.
