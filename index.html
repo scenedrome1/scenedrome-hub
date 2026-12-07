@@ -819,6 +819,7 @@ html body .qtrow .qts{flex:0 1 38%;min-width:0;padding:8px;border-radius:12px;fo
 html body .card{padding:var(--sp3);margin-bottom:var(--sp3)}
 html body .sec-title,html body .sh{margin-top:var(--sp3);margin-bottom:var(--sp2)}
 html body .tkgrp{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:var(--sp2) var(--sp3) 0}html body .tkgrp.od{color:var(--bad,#ff7a6b)}
+html body .bellpanel .n.nurg{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}html body .bellpanel .chip.urg{background:color-mix(in srgb,var(--bad,#e5534b) 22%,transparent);color:var(--bad,#e5534b);border-color:transparent}html body .bellpanel .nact{border-bottom:1px solid var(--line2);padding-bottom:var(--sp2)}
 </style>
 </head>
 <body>
@@ -5624,6 +5625,12 @@ const _ntBy=notify;notify=function(a,b,c){const n0=S.notifs.length;const r=_ntBy
 const nActor=n=>{if(n.by&&U(n.by))return U(n.by);const t=String(n.text||'');return S.users.filter(u=>u.name&&t.startsWith(u.name)).sort((a,b)=>b.name.length-a.name.length)[0]||S.users.find(u=>u.name&&t.startsWith(String(u.name).split(' ')[0]+' '))||null};
 const nCat=t=>/return|declin|reject|overdue|late|urgent|^priority|fail/i.test(t)?'nc-coral':/approv|recorded|done|deliver|wrapped|complete/i.test(t)?'nc-green':/quotation|payment|cost|money|cashflow|EGP|USD/i.test(t)?'nc-gold':/feedback|comment|mention|@|message|thread/i.test(t)?'nc-teal':/assign|task|book|room|leave|request/i.test(t)?'nc-lime':'nc-mint';
 const _blN=bellListHTML;bellListHTML=function(u){const h=_blN(u);const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);if(!n)return;el.classList.add(nCat(n.text||''));const a=nActor(n);const w=document.createElement('span');w.className='nav0';w.innerHTML=a?av(a,36):`<span class="nsys">${ic('bell',16)}</span>`;el.insertBefore(w,el.firstChild);if(a){const d=el.querySelector('.grow>div');if(d){const nm=[a.name,String(a.name).split(' ')[0]].find(x=>d.textContent.startsWith(x));if(nm){const rest=d.textContent.slice(nm.length);d.innerHTML='<b class="nname">'+esc(nm)+'</b>'+esc(rest)}}}});return t.innerHTML};
+/* notifications: Urgent marker + a pinned "My actions" group (unread decisions, urgent first) */
+const nUrgent=t=>/🔴|urgent|overdue|returned|changes requested|declin|reject|needs your/i.test(t||'');
+const _blA=bellListHTML;bellListHTML=function(u){const h=_blA(u);const t=document.createElement('template');t.innerHTML=h;const rows=[...t.content.querySelectorAll('.n[data-arg]')];if(!rows.length)return h;
+ const acts=[];rows.forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);if(!n)return;const urg=nUrgent(n.text);const dec=!!el.querySelector('.chip.info');if(urg){el.classList.add('nurg');const c=el.querySelector('.chip');if(c){c.textContent='Urgent';c.classList.add('urg');c.classList.remove('info')}}if(el.classList.contains('unread')&&(dec||urg))acts.push({el,urg})});
+ if(acts.length){acts.sort((a,b)=>(b.urg?1:0)-(a.urg?1:0));const box=document.createElement('div');box.className='nact';box.innerHTML=`<div class="tiny faint" style="padding:8px 14px 2px"><b>My actions</b> · ${acts.length}</div>`;acts.slice(0,8).forEach(x=>box.appendChild(x.el));const first=t.content.firstElementChild;t.content.insertBefore(box,first)}
+ return t.innerHTML};
 const _vgC=VIEWS.group;VIEWS.group=function(){return _vgC().replace('<div class="card chat"','<div class="card chat gchat"')};
 const _vmC=VIEWS.messages;VIEWS.messages=function(){const h=_vmC();const u=me();if(!inGroup(u))return h;const t=document.createElement('template');t.innerHTML=h;const old=t.content.querySelector('.mgrp');if(!old)return h;const ms=groupMsgs();const n=groupUnread();const mem=S.users.filter(x=>inGroup(x));
  const prev=ms.slice(-3).map(m=>{const a=U(m.user)||{name:'?'};const mine=m.user===u.id;return`<div class="gpm ${mine?'me':''}">${mine?'':av(a,30)}<div><i>${mine?'You':esc(first(a))} · ${ago(m.ts)}</i><span>${esc(m.text||'')}</span></div></div>`}).join('')||'<div class="tiny faint" style="text-align:center;padding:10px">Say hi to the team 👋</div>';
