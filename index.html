@@ -516,7 +516,6 @@ html[data-theme] .top{position:sticky;top:0;z-index:20;padding-top:max(16px,calc
 .pen{margin-left:4px}.card.hover .row{gap:8px}
 .figbar{gap:10px;margin-bottom:12px}
 .delcode{font:600 18px var(--display);letter-spacing:.15em;padding:1px 8px;border-radius:6px;background:var(--honey-bg);color:var(--honey-fg);margin:0 4px}
-html[data-theme=light] .brand img{background:var(--forest);padding:8px 10px;border-radius:10px;box-sizing:content-box}
 .ucard{display:flex;flex-direction:column;gap:10px}.ucard .l1{gap:12px;flex-wrap:nowrap!important}.ucard .un{font-weight:500;font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ucard .l2{gap:6px;min-height:32px;flex-wrap:nowrap!important}.ucard .pens{display:inline-flex;gap:6px}.ucard .pen{margin:0}
 .ucard .l3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;border-top:1px solid var(--line);padding-top:10px}.ucard .l3 b{display:block;font-weight:500}
@@ -754,7 +753,7 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 <style id="sd-bright">
 /* Bright mood: stone canvas, near-white cards, softer shadow, a warm key light. Not an inversion of dark: the greens and gold stay, the heavy areas go. */
 html[data-theme=light],html[data-theme=mixed]{--bg:#D9D4CE;--panel:#FCFAF7;--panel2:#F3EFE9;--card2:#F3EFE9;--field:#FFFFFF;--line:#E3DCD2;--line2:#D2C9BC;--text:#10281F;--muted:#4D5F57;--faint:#697872;--hover:#EEE9E1;--sel:#DCEADF;--shadow:0 1px 2px rgba(48,36,22,.05),0 12px 28px -18px rgba(48,36,22,.28)}
-html[data-theme=light]{--rail:#E6E1DA;--railtext:#3C5047;--railon:#FFFFFF;--railontext:#0A231D;--railline:#D8D1C6}
+html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
 html[data-theme=light] body,html[data-theme=mixed] body{background:radial-gradient(900px 520px at 14% -6%,rgba(255,248,234,.9),transparent 62%),radial-gradient(760px 460px at 100% 0,rgba(214,160,61,.11),transparent 60%),var(--bg-paint)!important;background-attachment:fixed!important}
 </style>
 </head>
@@ -3478,10 +3477,10 @@ document.addEventListener('keydown',e=>{const m=document.querySelector('#modal .
 
 /* ================= appearance: Light / Dark / Mixed per person ================= */
 Object.assign(IC,{sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',half:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',back:IC.back||'<path d="M15 18l-6-6 6-6"/>',review:'<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'});
-const THEMES=[['light','Light','Bright surfaces throughout','sun'],['dark','Dark','Low-light editing rooms','moon'],['mixed','Mixed','Dark menu, light workspace','half']];
-const themeNow=()=>{const t=document.documentElement.dataset.theme;return THEMES.some(x=>x[0]===t)?t:'dark'};
-function themeApply(t,persist){if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}
- const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='light'?'#E2ECE5':t==='dark'?'#06140D':'#0A231D';
+const THEMES=[['light','Light','Dark menu, bright workspace','sun'],['dark','Dark','Low-light editing rooms','moon']];
+const themeNow=()=>{const t0=document.documentElement.dataset.theme,t=t0==='mixed'?'light':t0;return THEMES.some(x=>x[0]===t)?t:'dark'};
+function themeApply(t,persist){if(t==='mixed')t='light';if(!THEMES.some(x=>x[0]===t))t='dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sd-theme',t)}catch(e){}
+ const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='light'?'#0A231D':t==='dark'?'#06140D':'#0A231D';
  if(persist){const u=me();if(u&&u.theme!==t){u.theme=t;save()}}}
 ACT.theme=t=>{themeApply(t,true);render();toast('Appearance saved for your account','ok')};
 let segTheme=()=>`<div class="seg" role="radiogroup" aria-label="Appearance">${THEMES.map(([k,l])=>`<a role="radio" aria-checked="${themeNow()===k}" class="${themeNow()===k?'on':''}" data-act="theme" data-arg="${k}">${l}</a>`).join('')}</div>`;
