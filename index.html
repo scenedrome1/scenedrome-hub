@@ -5483,7 +5483,7 @@ const _vpB2=VIEWS.project;VIEWS.project=()=>{const h=_vpB2();const p=P(V.p);if(!
  const rest=ch.filter(x=>![ovs,tiles,main,stor,...head].includes(x));
  const crewc=col?[...col.children].filter(x=>x.classList.contains('crewc')):[];const other=col?[...col.children].filter(x=>!x.classList.contains('crewc')):[];
  flow.classList.remove('span2');flowFix(p,flow);if(ovs&&p.episodes&&(TYPES[p.type]||{}).episodic)badgeFix(p,ovs);
- const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),deliveryHTML(p)].join('');
+ const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),(()=>{try{if(isStaff()&&!rest.some(x=>x.classList&&x.classList.contains('sec-title')&&/Previews|Review/.test(x.textContent)))return`<div class="prevwrap">${previewsHTML(p)||''}</div>`}catch(e){console.error('[hub] review card',e)}return''})(),deliveryHTML(p)].join('');
  return p.episodes&&(TYPES[p.type]||{}).episodic?out.replace(/(>)Status report(<)/g,'$1'+EPL(p)+' Report$2'):out};
 
 /* ---------- round 4: episodes ---------- */
@@ -7359,7 +7359,7 @@ const _pvml=previewsHTML;previewsHTML=function(p){const u=me();const L=lib();let
  h=h.replace(/<a class="btn sm right"[^>]*data-act="addLink"[^>]*>/,m=>`<label class="btn sm pri" style="cursor:pointer;margin-left:auto;margin-right:8px">${ic('upload',14)}Upload video<input type="file" hidden accept="video/*,image/*,audio/*" multiple data-change="mlUpPrev" data-arg="${p.id}"></label>`+m.replace('btn sm right','btn sm'));
  return h.replace(/^(<div class="sec-title">[\s\S]*?<\/div>)/,'$1<div class="mlsec">'+libHTML(p).replace(/\$/g,'$$$$')+'')+'</div>'};
 
-/* new projects get their OneDrive folder right away */
+/* the Review section never disappears: if it fails to build, show the library itself */ const _pvsafe=previewsHTML;previewsHTML=function(p){try{return _pvsafe(p)}catch(e){console.error('[hub] review section',e);try{return lib()?'<div class="sec-title"><h2>Review</h2></div><div class="mlsec">'+libHTML(p)+'</div>':''}catch(e2){return''}}}; /* new projects get their OneDrive folder right away */
 const _fnp=FORM.project;if(typeof _fnp==="function"){FORM.project=function(){const before=(S.projects||[]).length;const r=_fnp.apply(this,arguments);try{if((S.projects||[]).length>before){const np=S.projects[S.projects.length-1];[3000,9000,25000].forEach(ms=>setTimeout(()=>{if(MS.linked===false)return;call({action:'ensure_project',project_id:np.id}).catch(()=>{})},ms))}}catch(e){}return r}}
 
 /* ===== library v2: Frame.io-style folders and clips — drag & drop, stacked versions, mirrors ===== */
