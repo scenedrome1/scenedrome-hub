@@ -7416,10 +7416,12 @@ libBody=function(p,cur,page){mlDef();{const k=p.id+'|'+(cur||'');if(MLSEL.k!==k)
  const subs2=subsS;const gs2=gsS;const fold=subs.length?`<div class="mlgrid">${subs2.map(f=>{const kids=groups({files:s.files.filter(x=>x.folder_id===f.id)}).length+s.folders.filter(x=>x.parent===f.id).length+(s.mirrors||[]).filter(m=>m.folder_id===f.id).length;const lk=((f.access||{}).users||[]).length;const med=folderMedia(s,f.id);const sf=s.folders.filter(x=>x.parent===f.id);
   const top=med.length?(med.length===1?`<div class="mlfc-t one">${thumb(med[0],'ft')}</div>`:`<div class="mlfc-t">${thumb(med[0],'ft')}<div class="sm">${med.slice(1).map(m=>thumb(m,'ft')).join('')}</div></div>`):(kids?`<div class="mlfc-t"><div class="big">${FOLD2(34)}</div><div class="sm"><i>${sf.length>0?FOLD2(18):''}</i><i>${sf.length>1?FOLD2(18):''}</i></div></div>`:`<div class="mlfc-t one empty"><div class="big">${FOLD2(44)}</div></div>`);
   return`<div class="mlfc${selc('f',f.id)}" ${M?`draggable="true" data-dr="f|${p.id}|${f.id}"`:''} data-dt="f|${p.id}|${f.id}" data-act="mlGo" data-arg="${p.id}|${f.id}" data-mlctx="${p.id}|${f.id}|f">${ckb(M,'f',f.id)}${top}<div class="mlfc-b"><div style="min-width:0"><b class="mlnm">${esc(f.name)}</b><div class="tiny faint">${kids?kids+' item'+(kids!==1?'s':''):'Empty'}${lk?` · 🔒 ${lk}`:''}${((ids)=>newTag(Math.max(f.ts||0,...s.files.filter(x=>ids.includes(x.folder_id)).map(x=>x.ts||0))))(descIds(s,f.id))}</div></div><a class="mldots" data-act="mlMenu" data-arg="${p.id}|${f.id}|f">⋯</a></div></div>`}).join('')}</div>`:'';
- const files=gs.length?`<div class="mlgrid a">${gs2.map(g=>{const f=g[0];const k=kindOf(f.mime);const by=U(f.by);const pv=pvOf(p,f.group_id);const isM=(f.folder_id||null)!==(cur||null);const nc=pv?0:0;return`<div class="mlac${selc('a',f.group_id)}" ${M?`draggable="true" data-dr="a|${p.id}|${f.group_id}"`:''} data-dt="a|${p.id}|${f.group_id}" data-mlctx="${p.id}|${f.group_id}|a">${ckb(M,'a',f.group_id)}<div class="mlth" data-act="mlView" data-arg="${p.id}|${f.group_id}" data-fid="${f.id}" data-k="${k}"><span class="mlext">${k==='file'||k==='text'||k==='pdf'||k==='audio'?extOf(f.name):''}</span><b class="mlv" data-act="mlVers" data-arg="${p.id}|${f.group_id}" title="Version control">V${f.ver}${g.length>1?' ▾':''}</b>${isM?'<b class="mlmir">🔗 MIRROR</b>':''}${M&&(k==='video'||k==='image'||k==='audio')?`<span class="mlrvsw ${rvOn(p,f.group_id)?'on':''}" data-act="mlRvSw" data-arg="${p.id}|${f.group_id}" title="Show the Review button on this clip"><i></i>Review</span>`:''}</div><div class="mlac-b"><div style="min-width:0"><div class="mlt-row"><b class="mlnm" title="${esc(f.name)}">${esc(f.name)}</b><span class="mldur" data-durfor="${f.id}"></span></div><div class="tiny faint">${[ago(f.ts).replace(' ago',''),'👁 '+allowedN(p,f),by?esc(lastName(by)):'',kb(f.size)].filter(Boolean).join(' • ')}${newTag(f.ts)}</div></div></div><div class="mlac-c">${cardStatus(f,p)}${(k==='video'||k==='image'||k==='audio')&&(pv||M)&&rvOn(p,f.group_id)?`<a class="btn sm pri" data-act="mlReview" data-arg="${p.id}|${f.group_id}">Review</a>`:''}<a class="mldots" data-act="mlMenu" data-arg="${p.id}|${f.group_id}|a">⋯</a></div></div>`}).join('')}</div>`:'';
+ const files=gs.length?`<div class="mlgrid a">${gs2.map(g=>{const f=g[0];const k=kindOf(f.mime);const by=U(f.by);const pv=pvOf(p,f.group_id);const isM=(f.folder_id||null)!==(cur||null);const nc=pv?0:0;return`<div class="mlac${selc('a',f.group_id)}" ${M?`draggable="true" data-dr="a|${p.id}|${f.group_id}"`:''} data-dt="a|${p.id}|${f.group_id}" data-mlctx="${p.id}|${f.group_id}|a">${ckb(M,'a',f.group_id)}<div class="mlth" data-act="mlView" data-arg="${p.id}|${f.group_id}" data-fid="${f.id}" data-k="${k}"><span class="mlext">${k==='file'||k==='text'||k==='pdf'||k==='audio'?extOf(f.name):''}</span><b class="mlv" data-act="mlVers" data-arg="${p.id}|${f.group_id}" title="Version control">V${f.ver}${g.length>1?' ▾':''}</b>${isM?'<b class="mlmir">🔗 MIRROR</b>':''}${newTag(f.ts)}</div><div class="mlac-b"><div style="min-width:0"><div class="mlt-row"><b class="mlnm" title="${esc(f.name)}">${esc(f.name.replace(/\.(mp4|mov|m4v|webm|mxf|jpe?g|png|gif|heic|mp3|wav|m4a)$/i,'')).replace(/([_,])/g,'$1<wbr>')}</b><span class="mldur" data-durfor="${f.id}"></span></div><div class="tiny faint mlmeta">${[ago(f.ts).replace(' ago',''),'<span class="mleye">'+MLI.eye+'</span>'+allowedN(p,f),by?esc(lastName(by)):''].filter(Boolean).join(' · ')}<span class="mlsz"> · ${kb(f.size)}</span></div></div></div><div class="mlac-c">${cardStatus(f,p)}${M&&(k==='video'||k==='image'||k==='audio')?`<span class="mlrvsw ${rvOn(p,f.group_id)?'on':''}" data-act="mlRvSw" data-arg="${p.id}|${f.group_id}" title="Show the Review button on this clip"><i></i>${ic('chat',14)}<span>Review</span></span>`:''}${(k==='video'||k==='image'||k==='audio')&&(pv||M)&&rvOn(p,f.group_id)?`<a class="btn sm pri" data-act="mlReview" data-arg="${p.id}|${f.group_id}">Review</a>`:''}<a class="mldots" data-act="mlMenu" data-arg="${p.id}|${f.group_id}|a">⋯</a></div></div>`}).join('')}</div>`:'';
  const empty=s.ready&&!subs.length&&!gs.length?'<div class="card empty" style="margin-top:12px">Empty — drop files here, right-click, or press “+ Add”.</div>':'';
  setTimeout(mlThumbs,60);
- return`<div class="${page?'':'card '}mllib${page?' mlpage':''}${page&&MLV.v==='list'?' mllist':''}" ${page?`style="min-height:80vh${MLV.n?';--mlcols:'+MLV.n:''}"`:''} data-mlctx="${ctx}|b">${head}${warn}${err}${prog}${s.ready?cnt+fold+files+empty:'<div class="tiny faint" style="padding:14px">Loading…</div>'}</div>`};
+ const n=(c,w)=>c+' '+w+(c!==1?'s':'');
+ const bar=page?`<div class="mlbar1">${trail}<a class="btn sm" data-act="mlMenu" data-arg="${ctx}|b" title="Upload / new folder">+ Add</a></div><div class="mlbar2"><span class="mlcount tiny faint">${s.ready?[subs.length?n(subs.length,'folder'):'',n(gs.length,'clip'),gs.length?kb(sizeSum(gs.flat())):''].filter(Boolean).join(' · '):''}</span><a class="iconbtn" data-act="mlSortMenu" data-arg="${p.id}" title="Sort: ${SORTS[sortOf().k][0]}${sortOf().d>0?' ↑':' ↓'}" aria-label="Sort">${MLI.sort}</a>${M?`<a class="iconbtn mlcs" data-act="mlClSort" data-arg="${p.id}" title="Order your clients see" aria-label="Client order">${MLI.eye}${MLI.sort}</a>`:''}${mlLayoutBtns()}</div>`:head;
+ return`<div class="${page?'':'card '}mllib${page?' mlpage':''}${page&&MLV.v==='list'?' mllist':''}" ${page?`style="min-height:80vh${MLV.n?';--mlcols:'+MLV.n:''}"`:''} data-mlctx="${ctx}|b">${bar}${warn}${err}${prog}${s.ready?(page?'':cnt)+fold+files+empty:'<div class="tiny faint" style="padding:14px">Loading…</div>'}</div>`};
 /* menus */
 menuItems=function(pid,id,t){const p=P(pid),s=S_(pid);const M=mgr(p);const upl=f=>M?[['⬆ Upload asset','upa|'+pid+'|'+f],['⬆ Upload folder','upf|'+pid+'|'+f],['📁 New folder','nf|'+pid+'|'+f]]:[['⬆ Upload asset','upa|'+pid+'|'+f]];
  if(t==='b')return upl(id);
@@ -10511,14 +10513,62 @@ html body .mllib.mllist .mlfc-b{background:none}
 html body .mllib.mllist .mlfc-t{--H:63px;display:grid;grid-template-columns:1fr;grid-auto-rows:auto;padding:0;background:none;border:0;border-radius:8px;width:112px;margin:7px 0 7px 8px}
 html body .mllib.mllist .mlfc-t>.mlth{width:100%;height:auto!important;aspect-ratio:16/9!important;margin:0}
 html body .mllib.mllist .mlfc:hover,html body .mllib.mllist .mlac:hover{transform:none}
-/* phone, list view: name and details get the full width, buttons sit under them; the Review switch stays clear of the version tag (all screen sizes) */
-html:not(#kit) body .mllib.mllist .mlac .mlrvsw{top:auto;bottom:4px;left:4px}
+/* Review folder page: one system for list, 2-up and 1-up. Spacing: 6 / 10 / 14. Nothing overlaps on the picture. */
+html body .mlbar1{display:flex;align-items:center;gap:10px}
+html body .mlbar1 .mlcr{flex:1;min-width:0;margin:0}
+html body .mlbar2{display:flex;align-items:center;gap:6px;margin:10px 0 14px}
+html body .mlbar2 .mlcount{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#kit) body .mllib .mlth .mlnew{position:absolute;left:6px;bottom:6px;margin:0;z-index:2}
+html:not(#kit) body .mllib .mlac-c .mlrvsw{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:inherit;padding:0;font-size:12px;min-height:32px}
+html body .mlrvsw svg{display:none}
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-c{display:flex;flex-wrap:wrap;align-items:center}
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-c>*{flex:none}
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-c>.mldots{margin-left:auto}
+/* grid cards: the Review button gets its own full-width line */
+html:not(#kit) body .mllib.mlpage:not(.mllist) .mlac>.mlac-c>[data-act="mlReview"]{order:9;flex:1 0 100%;justify-content:center;text-align:center}
+html body .mlac .mldur{flex:none}
+html body .mlmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .mleye svg{width:13px!important;height:13px!important;vertical-align:-2px;margin-right:3px}
 @media(max-width:600px){
-html:not(#kit) body .mllib.mllist .mlac{grid-template-columns:112px minmax(0,1fr)!important;grid-template-rows:auto auto;align-items:start}
-html:not(#kit) body .mllib.mllist .mlac>.mlth{grid-column:1;grid-row:1/span 2;align-self:center}
-html:not(#kit) body .mllib.mllist .mlac>.mlac-b{grid-column:2;grid-row:1;padding:10px 10px 6px 6px!important}
-html:not(#kit) body .mllib.mllist .mlac>.mlac-c{grid-column:2;grid-row:2;padding:0 10px 10px 6px!important}
-html:not(#kit) body .mllib.mllist .mlac .mlnm{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:1;min-width:0}
+html:not(#kit) body .mllib.mlpage .mlgrid{gap:10px!important}
+html:not(#kit) body .mllib.mlpage .mlac::before{display:none!important}
+html:not(#kit) body .mllib.mlpage .mlac{margin-top:0!important}
+html:not(#kit) body .mllib.mlpage:not(.mllist) .mlac>.mlth{margin:6px 6px 0!important;width:auto!important}
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-b{background:none!important;margin:0!important;padding:10px 10px 6px!important}
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-c{padding:0 10px 10px!important;gap:10px;margin-top:auto}
+html:not(#kit) body .mllib.mlpage .mlac .mlnm{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:1;min-width:0;font-size:13.5px;line-height:1.3}
+html:not(#kit) body .mllib.mlpage .mlck{width:20px;height:20px;line-height:17px;top:12px;left:12px}
+html:not(#kit) body .mllib.mlpage .mlth .mlv{top:6px;right:6px}
+/* very small phones: the count takes its own line */
+@media(max-width:360px){html body .mlbar2{flex-wrap:wrap}html body .mlbar2 .mlcount{flex-basis:100%}}
+/* client clip cards: Review sits under the details, not squeezing them */
+html:not(#kit) body .mllib.clpg .mlac-b{flex-wrap:wrap}
+html:not(#kit) body .mllib.clpg .mlac-b>:first-child{flex:1 1 100%}
+html:not(#kit) body .mllib.clpg .mlac-b>.btn{flex:1;justify-content:center;text-align:center}
+/* narrow cards: Status, switch and ⋯ always share one line */
+html:not(#kit) body .mllib.mlpage .mlac>.mlac-c>.mldots{width:22px!important;min-width:0!important;padding:0!important;text-align:center}
+html:not(#kit) body .mllib.mlpage .mlac-c .mlrvsw{gap:3px}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac>.mlac-c{gap:4px!important;padding:0 7px 8px!important}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac>.mlac-b{padding:8px 8px 6px!important}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac-c>:not([data-act="mlReview"]):not(.mlrvsw):not(.mldots),html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac-c>:not([data-act="mlReview"]):not(.mlrvsw):not(.mldots) .btn{padding-left:7px!important;padding-right:7px!important}
+html:not(#kit) body .mllib.mllist .mlac>.mlac-c{gap:4px!important;padding-right:6px!important}
+@media(max-width:360px){html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlrvsw svg{display:none!important}}
+/* 2-up: the narrow cards keep the essentials */
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlsz,html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlrvsw span{display:none}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlrvsw svg{display:inline-block}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac>.mlac-c{gap:6px}
+html:not(#kit) body .mllib.mlpage[style*="--mlcols:2"]:not(.mllist) .mlac-c .btn{padding-left:8px!important;padding-right:8px!important;font-size:12px}
+/* list: small picture on the left, text and buttons beside it */
+html:not(#kit) body .mllib.mllist .mlrvsw span{display:none}
+html:not(#kit) body .mllib.mllist .mlrvsw svg{display:inline-block}
+html:not(#kit) body .mllib.mllist .mlac-c .btn{padding-left:10px!important;padding-right:10px!important}
+html:not(#kit) body .mllib.mllist .mlac{grid-template-columns:106px minmax(0,1fr)!important;grid-template-rows:auto auto;align-items:start;column-gap:0}
+html:not(#kit) body .mllib.mllist .mlac>.mlth{grid-column:1;grid-row:1/span 2;align-self:start;width:96px!important;margin:10px 0 10px 10px!important}
+html:not(#kit) body .mllib.mllist .mlac>.mlac-b{grid-column:2;grid-row:1}
+html:not(#kit) body .mllib.mllist .mlac>.mlac-c{grid-column:2;grid-row:2}
+html:not(#kit) body .mllib.mllist .mlck{top:14px;left:14px}
+html:not(#kit) body .mllib.mllist .mlth .mlv{top:3px;right:3px}
+html:not(#kit) body .mllib.mllist .mlth .mlnew{left:3px;bottom:3px;font-size:9px;padding:0 6px}
 }
 @media (max-width:860px){html body .mllib.mlpage[style*="--mlcols:1"]:not(.mllist) .mlgrid,html body .mllib.mlpage[style*="--mlcols:1"]:not(.mllist) .mlgrid.a{width:95%;margin-inline:auto}}
 html body .mllib.mlpage.mllist .mlgrid,html body .mllib.mlpage.mllist .mlgrid.a{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;justify-content:stretch!important}
