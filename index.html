@@ -8789,7 +8789,8 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  const strip=h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.tabs').forEach(x=>x.remove());return t};
  const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Message us</a>`:'';
  const tabsBar=wf.length?`<div class="tabs" style="margin:0 0 12px"><a class="${tab==='overview'||tab==='thread'||tab==='report'?'on':''}" data-act="tab" data-arg="overview">Review</a>${SVCS.filter(([k])=>wf.includes(k)).map(([k,l])=>`<a class="${tab===k?'on':''}" data-act="tab" data-arg="${k}">${esc(l)}</a>`).join('')}</div>`:'';
- const head=`<div class="row" style="align-items:center;gap:10px;margin:0 0 12px"><h2 class="grow" style="margin:0;font-size:20px">${esc(p.name)}</h2>${thBtn}</div>${tabsBar}`;
+ /* the page header already names the project: no second title here */
+ const head=(thBtn?`<div class="row" style="justify-content:flex-end;margin:0 0 12px">${thBtn}</div>`:'')+tabsBar;
  if(wf.includes(tab)){const kt=V.tab,km=V.bkMode;V.tab='breakdown';V.bkMode=Object.assign({},km,{[p.id]:tab});let h;try{h=_vpCL.apply(this,arguments)}finally{V.tab=kt;V.bkMode=km}
   const t=strip(h);t.content.querySelectorAll('.phead,.hero,.cover').forEach(x=>x.remove());t.content.querySelectorAll('[data-act]').forEach(a=>{if(a.dataset.act!=='tab')a.removeAttribute('data-act')});t.content.querySelectorAll('input,select,textarea,button').forEach(x=>{x.disabled=true});
   return head+t.innerHTML}
@@ -8797,7 +8798,7 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  if(pm.status){const t=strip(_vpCL.apply(this,arguments));const ph=t.content.querySelector('.phead');if(ph&&thBtn){const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:flex-end;margin:0 0 8px';r.innerHTML=thBtn;ph.parentNode.insertBefore(r,ph)}
   if(tabsBar){const d=document.createElement('div');d.innerHTML=tabsBar;(ph||t.content.firstChild).parentNode.insertBefore(d.firstChild,ph?ph.nextSibling:t.content.firstChild)}
   return t.innerHTML+(filesOn&&!CLO[p.id]?`<details class="flcol" style="margin-top:16px"${window.__flOpen?' open':''} ontoggle="window.__flOpen=this.open"><summary class="sec-title" style="cursor:pointer;list-style:none"><h2>${ic('link',14)} Files & links</h2></summary>${TABS.files(p)}</details>`:'')}
- let body='';try{body=previewsHTML(p)||''}catch(e){console.error('[hub] client review',e)}
+ let body='';try{body=(previewsHTML(p)||'').replace(/^<div class="sec-title"><h2>Review<\/h2><\/div>/,'')}catch(e){console.error('[hub] client review',e)}
  return head+body+(filesOn&&!CLO[p.id]?`<details class="flcol" style="margin-top:16px"${window.__flOpen?' open':''} ontoggle="window.__flOpen=this.open"><summary class="sec-title" style="cursor:pointer;list-style:none"><h2>${ic('link',14)} Files & links</h2></summary>${TABS.files(p)}</details>`:'')}}
 /* a client's message through Message us is a priority notification for the team */
 {const _ntPr=notify;notify=function(ids,text,link){try{const u=me();if(u&&u.role==='client'&&link&&link.tab==='thread'&&!/^Priority/.test(String(text)))text='Priority · '+text}catch(e){}return _ntPr(ids,text,link)}}
