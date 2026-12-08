@@ -983,6 +983,12 @@ html body .content{padding-top:calc(var(--sd-top,65px) + 14px)!important}}
 /* phone: bottom menu stays pinned to the bottom edge (no rubber-band / toolbar drift) */
 @media(max-width:860px){
 html body #sd-bnav{position:fixed!important;bottom:0!important;transform:translate3d(0,var(--sd-bn,0px),0);will-change:transform;backface-visibility:hidden}}
+
+/* phone: the page background is a fixed, viewport-sized layer — never stretched or moved by scrolling or content height */
+@media(max-width:860px){
+html.sd-fxbg:not(#k){background-color:var(--fx-col)}
+html.sd-fxbg:not(#k) body{background:none!important}
+html.sd-fxbg:not(#k)::before{content:"";position:fixed;left:0;right:0;top:0;bottom:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background-color:var(--fx-col);background-image:var(--fx-img);background-size:var(--fx-size);background-position:var(--fx-pos);background-repeat:var(--fx-rep);background-attachment:scroll;transform:translateZ(0)}}
 </style>
 </head>
 <body>
@@ -8874,6 +8880,16 @@ window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,
 
 /* keep the bottom menu glued to the visible bottom edge when the phone browser toolbar moves (ignored while typing) */
 (function(){const vv=window.visualViewport;if(!vv)return;let q=0;const fit=()=>{q=0;const n=document.getElementById('sd-bnav');if(!n)return;const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);let d=innerHeight-(vv.height+vv.offsetTop);d=(typing||innerWidth>860||d<=0||d>120)?0:-d;document.documentElement.style.setProperty('--sd-bn',d+'px')};const sch=()=>{if(!q)q=requestAnimationFrame(fit)};vv.addEventListener('resize',sch);vv.addEventListener('scroll',sch);addEventListener('scroll',sch,{passive:true});addEventListener('orientationchange',sch);sch()})();
+
+/* phone background: copy the page's computed background onto a fixed layer, refreshed on route, theme and size changes */
+(function(){const mq=matchMedia('(max-width:860px)');let q=0;const H=document.documentElement;
+const sync=()=>{q=0;const B=document.body;if(!B)return;H.classList.remove('sd-fxbg');if(!mq.matches)return;const c=getComputedStyle(B),st=H.style;
+ st.setProperty('--fx-col',c.backgroundColor);st.setProperty('--fx-img',c.backgroundImage);st.setProperty('--fx-size',c.backgroundSize);st.setProperty('--fx-pos',c.backgroundPosition);st.setProperty('--fx-rep',c.backgroundRepeat);H.classList.add('sd-fxbg')};
+const sch=()=>{if(!q)q=requestAnimationFrame(sync)};
+['hashchange','resize','orientationchange','load'].forEach(e=>addEventListener(e,sch));mq.addEventListener&&mq.addEventListener('change',sch);
+new MutationObserver(sch).observe(H,{attributes:true,attributeFilter:['data-theme','data-pg','data-pgbg']});
+new MutationObserver(sch).observe(document.head,{childList:true,subtree:true,characterData:true});
+sch()})();
 </script>
 <script id="hub-uikit">/* ================= SCENEDROME Hub · UI Kit layer (pass 1) =================
    One source of truth for: Buttons · Badges · Menus · Sub-page nav.
