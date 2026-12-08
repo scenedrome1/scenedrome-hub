@@ -9920,7 +9920,7 @@ setTimeout(sch,300);})();
   }
   function build(key){
     var w=document.createElement('div');w.id=key==='main'?'sd-design':'sd-design-'+key;w.className='card sd-wrap';
-    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<span class="seg sd-mode"><a data-act="theme" data-arg="light">Light</a><a data-act="theme" data-arg="dark">Dark</a></span><button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
+    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
     w.addEventListener('click',function(e){
       var t=e.target;
       if(t.closest('.sd-all')){resetAll();return;}
