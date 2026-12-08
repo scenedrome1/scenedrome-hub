@@ -753,9 +753,9 @@ select.cx.gold{border-color:var(--gold)}select.cx.warn{border-color:var(--warn)}
 </style>
 <style id="sd-bright">
 /* Bright mood: stone canvas, near-white cards, softer shadow, a warm key light. Not an inversion of dark: the greens and gold stay, the heavy areas go. */
-html[data-theme=light],html[data-theme=mixed]{--ok:#1B6B45;--warn:#8A5A06;--bad:#B03A2E;--info:#1F5F8B;--lilac:#6A4FA3;--gold2:#9A6608;--bg:#E3E9E5;--panel:#FFFFFF;--panel2:#F0F4F1;--card2:#F0F4F1;--field:#FFFFFF;--line:#C9D5CD;--line2:#AEBFB4;--text:#0A1B14;--muted:#364A40;--faint:#53665C;--hover:#E6EEE9;--sel:#DCEADF;--shadow:0 1px 2px rgba(10,35,29,.12),0 10px 22px -14px rgba(10,35,29,.38)}
+html[data-theme=light],html[data-theme=mixed]{--ok:#1B6B45;--warn:#8A5A06;--bad:#B03A2E;--info:#1F5F8B;--lilac:#6A4FA3;--gold2:#9A6608;--bg:#D5DFD8;--panel:#F2F6F3;--panel2:#E7EEE9;--card2:#E7EEE9;--field:#FFFFFF;--line:#BCCBC1;--line2:#9DB0A3;--text:#0A1B14;--muted:#364A40;--faint:#53665C;--hover:#E0EAE3;--sel:#DCEADF;--shadow:0 1px 2px rgba(10,35,29,.12),0 10px 22px -14px rgba(10,35,29,.38)}
 html[data-theme=light]{--rail:#0A231D;--railtext:#BCD2C6;--railon:#1A3D31;--railontext:#FFFFFF;--railline:#1E3B31}
-html[data-theme=light] body,html[data-theme=mixed] body{background:var(--bg)!important}
+html[data-theme=light] body,html[data-theme=mixed] body{background:linear-gradient(180deg,#E6EEE8 0,#D5DFD8 420px,#CFDAD2 100%)!important;background-attachment:fixed!important}
 
 /* inline dark panels (spec sheet etc.) follow the Light surface; status chips readable on light */
 html[data-theme=light] [style*="background:rgba(4,22,17"]{background:var(--panel2)!important}
@@ -778,14 +778,25 @@ html[data-theme=light] body .bellpanel .n:not(.unread),html[data-theme=light] bo
 html[data-theme=light] body .bellpanel .n:not(.unread) .chip{background:color-mix(in srgb,var(--nc) 16%,#fff)!important}
 html[data-theme=light] body .bellpanel .n:hover,html[data-theme=light] body .bellpanel .n:not(.unread):hover{background:var(--hover)!important}
 
-/* Light v2: framed white cards on a cool canvas, strong text, rich posters, dark bottom bar like the side menu */
-html[data-theme=light] .top{background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--line2)}
-html[data-theme=light] .iconbtn{background:#fff;border:1px solid var(--line2);color:var(--text)}
-html[data-theme=light] body .card,html[data-theme=light] body .sec{border:1px solid var(--line2)}
-html[data-theme=light] .pcard2.pcs{border:1px solid var(--line2);box-shadow:var(--shadow)}
-html[data-theme=light] body .tkcard>.dbrow{background:color-mix(in srgb,var(--tc) 5%,#fff)!important;border:1px solid color-mix(in srgb,var(--tc) 38%,var(--line2))!important}
+/* Light v3: three clear levels (deep sage canvas > soft sage card > white row), dark frame (side menu, phone top + bottom bars), bright workspace */
+html[data-theme=light] body .card,html[data-theme=light] body .sec{border:1px solid var(--line2);box-shadow:0 1px 2px rgba(10,35,29,.14),0 14px 26px -18px rgba(10,35,29,.5)}
+html[data-theme=light] .pcard2.pcs{border:1px solid var(--line2);box-shadow:0 1px 2px rgba(10,35,29,.16),0 16px 28px -16px rgba(10,35,29,.55)}
+html[data-theme=light] body .dbc{background:var(--panel)}
+html[data-theme=light] body .dbc>.dbrow,html[data-theme=light] body .tkcard>.dbrow{background:#fff!important;border:1px solid var(--line)!important;box-shadow:inset 4px 0 0 var(--tc,var(--gold)),0 1px 2px rgba(10,35,29,.12)!important}
+html[data-theme=light] body .dbc>.dbrow:hover{background:#fff!important;box-shadow:inset 4px 0 0 var(--tc,var(--gold)),0 6px 14px -8px rgba(10,35,29,.45)!important}
 html[data-theme=light] body .tkcard>.dbrow b{color:var(--text)}
-@media(max-width:860px){html[data-theme=light] #sd-bnav{background:var(--rail)!important;border-top:1px solid var(--railline)!important}
+html[data-theme=light] .top{background:transparent!important;border-bottom:1px solid var(--line2)}
+html[data-theme=light] .iconbtn{background:#fff;border:1px solid var(--line2);color:var(--text)}
+html[data-theme=light] .kpi .v{filter:brightness(.58) saturate(1.25)}
+html[data-theme=light] .ptabs2 svg{filter:brightness(.55) saturate(1.4)}
+html[data-theme=light] .ptabs2 .on svg{filter:none}
+html[data-theme=light] .field,html[data-theme=light] input:not([type=checkbox]):not([type=radio]),html[data-theme=light] select,html[data-theme=light] textarea{background:#fff}
+@media(max-width:860px){
+html[data-theme=light] .top{background:var(--rail)!important;border-bottom:1px solid var(--railline);color:#fff}
+html[data-theme=light] .top h1,html[data-theme=light] .top h2,html[data-theme=light] .top .ttl,html[data-theme=light] .top b{color:#fff}
+html[data-theme=light] .top .iconbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff}
+html[data-theme=light] .top .iconbtn svg{stroke:#fff}
+html[data-theme=light] #sd-bnav{background:var(--rail)!important;border-top:1px solid var(--railline)!important}
 html[data-theme=light] #sd-bnav button{color:var(--railtext)}
 html[data-theme=light] #sd-bnav button.on{color:#F0C46A;background:rgba(240,196,106,.14)}}
 </style>
