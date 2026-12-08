@@ -5483,7 +5483,7 @@ const _vpB2=VIEWS.project;VIEWS.project=()=>{const h=_vpB2();const p=P(V.p);if(!
  const rest=ch.filter(x=>![ovs,tiles,main,stor,...head].includes(x));
  const crewc=col?[...col.children].filter(x=>x.classList.contains('crewc')):[];const other=col?[...col.children].filter(x=>!x.classList.contains('crewc')):[];
  flow.classList.remove('span2');flowFix(p,flow);if(ovs&&p.episodes&&(TYPES[p.type]||{}).episodic)badgeFix(p,ovs);
- const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),(()=>{try{if(isStaff()&&!rest.some(x=>x.classList&&x.classList.contains('sec-title')&&/Previews|Review/.test(x.textContent)))return`<div class="prevwrap">${previewsHTML(p)||''}</div>`}catch(e){console.error('[hub] review card',e)}return''})(),deliveryHTML(p)].join('');
+ const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),(()=>{try{if(isStaff()&&!rest.some(x=>x.classList&&x.classList.contains('sec-title')&&/Previews|Review/.test(x.textContent)))return previewsHTML(p)||''}catch(e){console.error('[hub] review card',e)}return''})(),deliveryHTML(p)].join('');
  return p.episodes&&(TYPES[p.type]||{}).episodic?out.replace(/(>)Status report(<)/g,'$1'+EPL(p)+' Report$2'):out};
 
 /* ---------- round 4: episodes ---------- */
