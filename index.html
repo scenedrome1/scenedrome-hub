@@ -3763,7 +3763,7 @@ function nextUpHTML(p){if(!isStaff())return'';const now=Date.now();const open=S.
  return`<div class="tiles" style="margin-bottom:16px">${c('mint','Next delivery',esc(nd),p.status==='active'&&p.due?'Final '+dstr(p.due):esc(pDue(p)[0]),'','')}${c(late.length?'coral':'honey',late.length?'Blocked or late':'Unassigned',late.length?`${late.length} late task${late.length>1?'s':''}`:`${unas.length} task${unas.length!==1?'s':''}`,late[0]?esc(late[0].title):unas[0]?esc(unas[0].title):'Nothing waiting',late[0]?'taskOpen':unas[0]?'taskOpen':'',late[0]?late[0].id:unas[0]?unas[0].id:'')}${c('blue','Reviews',rev.length?`${rev.length} waiting`:'None waiting',rev[0]?esc(rev[0].title):'No versions need a decision',rev[0]?'taskOpen':'',rev[0]?rev[0].id:'')}</div>`}
 const _ov34=TABS.overview;TABS.overview=p=>nextUpHTML(p)+_ov34(p);
 const _vp34=VIEWS.profile;VIEWS.profile=()=>{const v=me();const x=U(V.p);const h=_vp34();if(x&&x.id!==v.id)return h;
- return`<div class="card prefrow" style="margin-bottom:14px"><div class="row wrap" style="gap:12px"><div class="grow"><b style="font-weight:500">Appearance</b><div class="tiny faint">Saved to your account on every device</div></div>${segTheme()}<a class="btn sm ghost" data-act="logout">${ic('out',14)}Log out</a></div></div>`+h};
+ return`<div class="card prefrow" style="margin-bottom:14px"><div class="row wrap" style="gap:12px"><div class="grow"></div><a class="btn sm ghost" data-act="logout">${ic('out',14)}Log out</a></div></div>`+h};
 
 /* ================= revision 03 · A: Dashboard, one source of counts, Cairo dates, navigation ================= */
 /* dates: one clock — Cairo — for Dashboard, cards and tasks */
@@ -3829,7 +3829,7 @@ const SEC_ORDER=['finance','team','marketing','clients','partners','assets','sto
 function dotsHTML(){const N=navItems().filter(x=>x[0]!=='__'&&!['home','projects','messages'].includes(x[0])).sort((a,b)=>SEC_ORDER.indexOf(a[0])-SEC_ORDER.indexOf(b[0]));
  return`<div class="dotswrap"><a class="iconbtn" data-act="dots" aria-label="More" aria-haspopup="true">${ic('dots')}</a><div class="acctpanel dots ${DOTS_OPEN?'open':''}" id="dotspanel">
  <div class="dnav">${N.map(([k,l,i])=>`<a class="mi ${V.v===k?'on':''}" data-act="go" data-arg="${k}">${ic(i,16)}${esc(l)}</a>`).join('')}<hr></div>
- <a class="mi ${UNDO.length?'':'off'}" data-act="undo">${ic('undo',16)}Undo</a><a class="mi ${REDO.length?'':'off'}" data-act="redo">${ic('redo',16)}Redo</a>${isOwner()?`<a class="mi" data-act="bbOpen">${ic('star',16)}Style this page</a>`:''}<hr><div style="padding:4px 10px">${segTheme()}</div><hr><a class="mi" data-act="logout">${ic('out',16)}Log out</a></div></div>`}
+ <a class="mi ${UNDO.length?'':'off'}" data-act="undo">${ic('undo',16)}Undo</a><a class="mi ${REDO.length?'':'off'}" data-act="redo">${ic('redo',16)}Redo</a>${isOwner()?`<a class="mi" data-act="bbOpen">${ic('star',16)}Style this page</a>`:''}<hr><a class="mi" data-act="logout">${ic('out',16)}Log out</a></div></div>`}
 const _sh35=shellHTML;shellHTML=function(){let h=_sh35();const u=me();
  h=h.replace(/<div class="acctwrap">[\s\S]*?<\/div><\/div><\/div><\/header>/,dotsHTML()+'</div></header>');
  h=h.replace(/<a class="iconbtn[^"]*" data-act="finEye"[\s\S]*?<\/a>/,'');
@@ -9827,7 +9827,7 @@ setTimeout(sch,300);})();
   }
   function build(key){
     var w=document.createElement('div');w.id=key==='main'?'sd-design':'sd-design-'+key;w.className='card sd-wrap';
-    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<span class="seg sd-mode"><a data-act="theme" data-arg="light">Light</a><a data-act="theme" data-arg="dark">Dark</a></span><button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
+    w.innerHTML=GROUPS[key].map(function(g,i){return '<div class="sd-gh">'+g[0]+(key==='main'&&i===0?'<button type="button" class="btn sm sd-all" title="Reset all colours" aria-label="Reset all colours">'+HB.ic('rst',16)+'</button>':'')+'</div><div class="sd-grid">'+g[1].map(tile).join('')+'</div>';}).join('');
     w.addEventListener('click',function(e){
       var t=e.target;
       if(t.closest('.sd-all')){resetAll();return;}
