@@ -979,6 +979,10 @@ html body .tkcard>.dbrow.tkback{transition:transform .2s ease}
 /* phone: header and bottom menu are the two fixed bars; the page scrolls between them */
 @media(max-width:860px){html body .top{position:fixed!important;top:0;left:0;right:0;z-index:40;width:auto}
 html body .content{padding-top:calc(var(--sd-top,65px) + 14px)!important}}
+
+/* phone: bottom menu stays pinned to the bottom edge (no rubber-band / toolbar drift) */
+@media(max-width:860px){
+html body #sd-bnav{position:fixed!important;bottom:0!important;transform:translate3d(0,var(--sd-bn,0px),0);will-change:transform;backface-visibility:hidden}}
 </style>
 </head>
 <body>
@@ -8867,6 +8871,9 @@ HD60.forEach(([k,,,a,z])=>{BRAND0[k]=a;BRAND0.grad=BRAND0.grad||{};BRAND0.grad[k
 window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,sig:SIG60,st:ST60,save:()=>brandSave(),render:()=>render(),toast:(m,t)=>toast(m,t),apply:x=>applyBrand(x),wrapApply:fn=>{const prev=applyBrand;applyBrand=function(x){const r=prev.apply(this,arguments);try{fn(x||BRAND)}catch(e){}return r}}});
 })();
 
+
+/* keep the bottom menu glued to the visible bottom edge when the phone browser toolbar moves (ignored while typing) */
+(function(){const vv=window.visualViewport;if(!vv)return;let q=0;const fit=()=>{q=0;const n=document.getElementById('sd-bnav');if(!n)return;const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);let d=innerHeight-(vv.height+vv.offsetTop);d=(typing||innerWidth>860||d<=0||d>120)?0:-d;document.documentElement.style.setProperty('--sd-bn',d+'px')};const sch=()=>{if(!q)q=requestAnimationFrame(fit)};vv.addEventListener('resize',sch);vv.addEventListener('scroll',sch);addEventListener('scroll',sch,{passive:true});addEventListener('orientationchange',sch);sch()})();
 </script>
 <script id="hub-uikit">/* ================= SCENEDROME Hub · UI Kit layer (pass 1) =================
    One source of truth for: Buttons · Badges · Menus · Sub-page nav.
