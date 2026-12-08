@@ -161,6 +161,13 @@ Deno.serve(async (req) => {
         if (scope === "project") return !!(await projOf(String(ref || "")));
         return false;
       };
+      // the OneDrive sub-folder a file of this scope/ref/kind must live in (checked again when the upload is registered)
+      const subFor = async (scope: string, ref: string, kind: string) => {
+        if (scope === "project") { const p = await projOf(ref); return "Projects/" + safe(p?.data?.name || ref) + " [" + ref.slice(-6) + "]/" + (kind === "poster" ? "Poster" : kind === "rvc" ? "Review attachments" : "Files"); }
+        if (scope === "dm") return "Direct messages/" + ref.split("_").map((x) => x.slice(0, 8)).join("-");
+        if (scope === "all") return "Team/" + (kind === "avatar" ? "Avatars" : "Shared");
+        return "Brand";
+      };
       const writeIndex = async (at: string) => {
         const { data: rows } = await adm.from("media_assets").select("*").order("ts", { ascending: true }).limit(5000);
         const pids = [...new Set((rows || []).filter((r: any) => r.scope === "project").map((r: any) => r.ref))];
@@ -177,11 +184,7 @@ Deno.serve(async (req) => {
         if (BADEXT.test(name)) return json({ error: "this file type isn’t allowed" }, 400);
         if (scope === "public" && !isOwner) return json({ error: "owner only" }, 403);
         if (!(await canUse(scope, ref))) return json({ error: "no access" }, 403);
-        let sub = "Other";
-        if (scope === "project") { const p = await projOf(ref); sub = "Projects/" + safe(p?.data?.name || ref) + " [" + ref.slice(-6) + "]/" + (kind === "poster" ? "Poster" : kind === "rvc" ? "Review attachments" : "Files"); }
-        else if (scope === "dm") sub = "Direct messages/" + ref.split("_").map((x) => x.slice(0, 8)).join("-");
-        else if (scope === "all") sub = "Team/" + (kind === "avatar" ? "Avatars" : "Shared");
-        else sub = "Brand";
+        const sub = await subFor(scope, ref, kind);
         const at = await accessToken();
         const r = await gj(at, "/me/drive/root:/" + enc(AROOT + "/" + sub + "/" + name) + ":/createUploadSession", { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) });
         if (!r.j?.uploadUrl) return oops("asset_put_start", r.j?.error, "could not start the upload (" + r.s + ")");
@@ -196,6 +199,12 @@ Deno.serve(async (req) => {
         const it = await gj(at, "/me/drive/items/" + encodeURIComponent(String(b.item_id)) + "?$select=id,name,size,parentReference,file");
         const pp = decodeURIComponent(String(it.j?.parentReference?.path || ""));
         if (!it.j?.id || !pp.includes("/" + AROOT + "/")) return json({ error: "file not found in the Hub folder" }, 400);
+        // the file must sit in the folder its scope maps to, so a project upload can't be registered as a shared one
+        const want = "/" + AROOT + "/" + (await subFor(scope, ref, kind));
+        if (!(pp.endsWith(want) || pp.endsWith(want + "/"))) return json({ error: "file is in the wrong folder for this use" }, 400);
+        // one registration per file
+        const dup = await adm.from("media_assets").select("id").eq("item_id", it.j.id).limit(1);
+        if ((dup.data || []).length) return json({ error: "file already saved" }, 409);
         const mt = String(b.mime || "");
         const mime = /^[\w.+-]{1,100}\/[\w.+-]{1,150}$/.test(mt) ? mt : String(it.j.file?.mimeType || "application/octet-stream");
         const row = { id: rid("ast_"), item_id: it.j.id, name: it.j.name, mime, size: it.j.size || 0, scope, ref: ref || null, kind, by: uid, ts: Date.now() };

@@ -7,6 +7,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['profiles','projects','tasks','messages','dms','leaves','files','devices','marketing','expenses','money_entries','evals'] loop
+    continue when to_regclass('public.' || t) is null; -- skip tables this database doesn't have
     execute format('alter table public.%I add column if not exists updated_at timestamptz not null default clock_timestamp()', t);
     execute format('create index if not exists %I on public.%I (updated_at)', t || '_upd_idx', t);
     execute format('drop trigger if exists hub_touch on public.%I', t);
