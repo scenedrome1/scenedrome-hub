@@ -981,7 +981,8 @@ html body .tkcard>.dbrow.tkback{transition:transform .2s ease}
 
 /* phone: header and bottom menu are the two fixed bars; the page scrolls between them */
 @media(max-width:860px){html body .top{position:fixed!important;top:0;left:0;right:0;z-index:40;width:auto}
-html body .content{padding-top:calc(var(--sd-top,65px) + 14px)!important}}
+html body .content{padding-top:calc(var(--sd-top,65px) + 14px)!important}
+html body #app .top h2{font-size:16px!important;line-height:1.2!important;white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;overflow-wrap:break-word}}
 
 /* phone: bottom menu stays pinned to the bottom edge (no rubber-band / toolbar drift) */
 @media(max-width:860px){
@@ -5734,7 +5735,7 @@ if(!l||Math.abs(d)<72)return;const tk=T(row);if(d>0)return void ACT.tkDelayAsk(i
 if(tk.status==='todo'){ACT.taskMove(id+'|1',row,{stopPropagation(){},preventDefault(){}});toast('Started','ok')}else ACT.taskOpen(id)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 document.addEventListener('click',e=>{if(Date.now()-lastSw<400&&e.target.closest&&e.target.closest(SEL)){e.stopPropagation();e.preventDefault()}},true)})();
-(function(){/* keeps the content clear of the fixed phone header */const f=()=>{try{const t=document.querySelector('#app .top,.top');if(t&&t.offsetHeight)document.documentElement.style.setProperty('--sd-top',t.offsetHeight+'px');const sd=document.querySelector('.side');document.documentElement.style.setProperty('--sd-sidew',(innerWidth>860&&sd?sd.offsetWidth:0)+'px')}catch(e){}};
+(function(){/* keeps the content clear of the fixed phone header */let ro=null,seen=null;const f=()=>{try{const t=document.querySelector('#app .top,.top');if(t&&t!==seen&&window.ResizeObserver){ro=ro||new ResizeObserver(()=>f());ro.disconnect();ro.observe(t,{box:'border-box'});seen=t}if(t&&t.offsetHeight)document.documentElement.style.setProperty('--sd-top',t.offsetHeight+'px');const sd=document.querySelector('.side');document.documentElement.style.setProperty('--sd-sidew',(innerWidth>860&&sd?sd.offsetWidth:0)+'px')}catch(e){}};
 const _rf=render;render=function(){_rf();f();requestAnimationFrame(f)};addEventListener('resize',f);addEventListener('orientationchange',f);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})();
 (function(){const O=new Set(['Tasks']);/* phone: Tasks starts open, the rest fold away */const ap=()=>{document.querySelectorAll('#app .dbc').forEach(c=>{const h=c.querySelector('.dbh');if(!h)return;const k=[...h.childNodes].filter(n=>!(n.classList&&(n.classList.contains('tkpill')||n.classList.contains('tkadd')||n.classList.contains('tkbadge')))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim().replace(/[0-9]+$/,'').slice(0,24);c.dataset.k=k;c.classList.toggle('dbo',O.has(k))})};
 const _rd=render;render=function(){_rd();ap()};
@@ -9861,7 +9862,7 @@ document.querySelectorAll('.tabs,.seg,.seg3,.ptabs,.ptabs2,#sd-bnav').forEach(fu
  if(c.id==='sd-bnav'){var key=a.getAttribute('data-k');if(c.__act===undefined){c.__act=key;ind.style.opacity=0;}else if(c.__act!==key){c.__act=key;ind.style.opacity=1;clearTimeout(c.__ft);c.__ft=setTimeout(function(){var i=c.querySelector(':scope>.tind');if(i)i.style.opacity=0;},1500);}}else ind.style.opacity=1;
  ind.style.left=l+'px';ind.style.width=w+'px';c.__tl=l;c.__tw=w;
 });}
-function bars(){var t=document.querySelector('.top'),sd=document.querySelector('.side'),m=window.matchMedia('(max-width:860px)').matches;R.style.setProperty('--toph',(t?t.offsetHeight:56)+'px');var bn=document.getElementById('sd-bnav');R.style.setProperty('--navh',(m?(bn?bn.offsetHeight:(sd?sd.offsetHeight:0)):0)+'px');}
+function bars(){var t=document.querySelector('.top'),sd=document.querySelector('.side'),m=window.matchMedia('(max-width:860px)').matches;R.style.setProperty('--toph',(t?t.offsetHeight:56)+'px');if(t&&t.offsetHeight)R.style.setProperty('--sd-top',t.offsetHeight+'px');var bn=document.getElementById('sd-bnav');R.style.setProperty('--navh',(m?(bn?bn.offsetHeight:(sd?sd.offsetHeight:0)):0)+'px');}
 function sch(){if(!q){q=true;requestAnimationFrame(function(){bars();sync();});}}
 new MutationObserver(sch).observe(document.body||R,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',sch);
