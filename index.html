@@ -918,6 +918,10 @@ html body .tkcard>.dbrow[data-sw=r]::before{right:100%;justify-content:flex-end;
 html body .tkcard>.dbrow[data-sw=l]::before{left:100%;background:#1b9a62;border-radius:0 12px 12px 0}
 html body .tkcard>.dbrow.tkback{transition:transform .2s ease}
 .qtform input,.qtform select{width:100%}
+
+/* phone: header and bottom menu are the two fixed bars; the page scrolls between them */
+@media(max-width:860px){html body .top{position:fixed!important;top:0;left:0;right:0;z-index:40;width:auto}
+html body .content{padding-top:calc(var(--sd-top,65px) + 14px)!important}}
 </style>
 </head>
 <body>
@@ -5660,6 +5664,8 @@ if(!l||Math.abs(d)<72)return;const tk=T(row);if(d>0)return void ACT.tkDelayAsk(i
 if(tk.status==='todo'){ACT.taskMove(id+'|1',row,{stopPropagation(){},preventDefault(){}});toast('Started','ok')}else ACT.taskOpen(id)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 document.addEventListener('click',e=>{if(Date.now()-lastSw<400&&e.target.closest&&e.target.closest(SEL)){e.stopPropagation();e.preventDefault()}},true)})();
+(function(){/* keeps the content clear of the fixed phone header */const f=()=>{try{const t=document.querySelector('#app .top,.top');if(t&&t.offsetHeight)document.documentElement.style.setProperty('--sd-top',t.offsetHeight+'px')}catch(e){}};
+const _rf=render;render=function(){_rf();f();requestAnimationFrame(f)};addEventListener('resize',f);addEventListener('orientationchange',f);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})();
 (function(){const O=new Set(['Tasks']);/* phone: Tasks starts open, the rest fold away */const ap=()=>{document.querySelectorAll('#app .dbc').forEach(c=>{const h=c.querySelector('.dbh');if(!h)return;const k=[...h.childNodes].filter(n=>!(n.classList&&(n.classList.contains('tkpill')||n.classList.contains('tkadd')||n.classList.contains('tkbadge')))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim().replace(/[0-9]+$/,'').slice(0,24);c.dataset.k=k;c.classList.toggle('dbo',O.has(k))})};
 const _rd=render;render=function(){_rd();ap()};
 document.addEventListener('click',e=>{if(innerWidth>700)return;const h=e.target.closest&&e.target.closest('.dbc .dbh');if(!h)return;const c=h.parentElement;const k=c.dataset.k;if(e.target.closest('.sqplus')){O.add(k);return}if(e.target.closest('a,button,[data-act]'))return;if(O.has(k))O.delete(k);else O.add(k);c.classList.toggle('dbo',O.has(k))},true);ap()})();
