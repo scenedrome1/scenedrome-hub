@@ -785,35 +785,52 @@ html[data-theme=light] .top{background:transparent!important;border-bottom:1px s
 html[data-theme=light] .iconbtn{background:#fff;border:1px solid var(--line2);color:var(--text)}
 html[data-theme=light] .kpi .v{filter:brightness(.58) saturate(1.25)}
 html[data-theme=light] body .btn:not(.pri):not(.goldy):not(.bad):not(.danger):not(.ghost){background:#fff;border:1px solid var(--line2);color:var(--text)}
-html[data-theme=light] .ptabs2 svg{filter:brightness(.55) saturate(1.4)}
-html[data-theme=light] .ptabs2 .on svg{filter:none}
 html[data-theme=light] .field,html[data-theme=light] input:not([type=checkbox]):not([type=radio]),html[data-theme=light] select,html[data-theme=light] textarea{background:#fff}
 @media(max-width:860px){
-html[data-theme=light] .top{background:var(--rail)!important;border-bottom:1px solid var(--railline);color:#fff}
-html[data-theme=light] .top h1,html[data-theme=light] .top h2,html[data-theme=light] .top .ttl,html[data-theme=light] .top b{color:#fff}
-html[data-theme=light] .top .iconbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff}
-html[data-theme=light] .top .iconbtn svg,html[data-theme=light] .top .ukcmdbtn svg{stroke:#fff}
-html[data-theme=light] .top .ukcmdbtn{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important}
 html[data-theme=light] #sd-bnav{background:var(--rail)!important;border-top:1px solid var(--railline)!important}
 html[data-theme=light] #sd-bnav button{color:var(--railtext)}
 html[data-theme=light] #sd-bnav button.on{color:#F0C46A;background:rgba(240,196,106,.14)}}
 
 /* Light = bright canvas with dark parts: these sections keep the full Dark look (their own Dark tokens) */
 html[data-theme=light] body .dbc{--bg:#030806;--panel:#0B1A14;--panel2:#10241B;--card2:#10241B;--field:#050E0A;--line:#1C3B2E;--line2:#2B5646;--text:#F4F7F0;--muted:#B8D1C2;--faint:#86A595;--hover:#12291F;--sel:#163A2B;background:var(--panel)!important;color:var(--text);border-color:#1C3B2E!important;box-shadow:0 1px 2px rgba(3,10,8,.4),0 18px 30px -16px rgba(3,10,8,.7)}
-html[data-theme=light] body .dbc>.dbrow{background:color-mix(in srgb,var(--tc) 14%,var(--panel))!important;border:1px solid color-mix(in srgb,var(--tc) 30%,var(--line))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 12px -8px rgba(0,0,0,.7)!important}
-html[data-theme=light] body .dbc>.dbrow:hover{background:color-mix(in srgb,var(--tc) 22%,var(--panel))!important}
-html[data-theme=light] body .dbc>.dbrow b{color:var(--text)}html[data-theme=light] body .dbc>.dbrow i{color:var(--muted)}
-html[data-theme=light] body .dbc .tks{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
-html[data-theme=light] body .dbc .tks.s-doing{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
-html[data-theme=light] body .dbc .tks.s-review{background:color-mix(in srgb,#6aa8ff 22%,transparent);color:#6aa8ff}
-html[data-theme=light] body .dbc .tks.s-done{background:color-mix(in srgb,#37c98b 22%,transparent);color:#37c98b}
-html[data-theme=light] body .dbc .tkp{color:#ffd9cc;background:rgba(224,112,79,.3)}
-html[data-theme=light] body .dbc .tkdue{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--text)}
-html[data-theme=light] body .dbc .tkdue.today{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--gold)}
-html[data-theme=light] body .dbc .tkdue.late{background:rgba(255,59,48,.18);color:#ff6b61}
-html[data-theme=light] body .dbc .tkbar span{background:color-mix(in srgb,var(--muted) 30%,transparent)}
-html[data-theme=light] body .dbc .tkbar span.on{background:var(--tc,var(--gold))}
 html[data-theme=light] body .dbc input,html[data-theme=light] body .dbc select{background:var(--field);color:var(--text)}
+
+/* Light v4: dark panels as the stage, bright colourful cards on them; dark headers (fixed), tab menus and project cards */
+html[data-theme=light] body .dbc>.dbrow{--text:#0A1B14;--muted:#36493F;--line:#BCCBC1;background:color-mix(in srgb,var(--tc) 30%,#fff)!important;border:1px solid color-mix(in srgb,var(--tc) 60%,#fff)!important;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 14px -8px rgba(0,0,0,.6)!important;color:var(--text)}
+html[data-theme=light] body .dbc>.dbrow:hover{background:color-mix(in srgb,var(--tc) 38%,#fff)!important}
+html[data-theme=light] body .dbc>.dbrow b{color:#0A1B14}html[data-theme=light] body .dbc>.dbrow i{color:#36493F}
+html[data-theme=light] body .dbc>.dbrow .tkdue{background:rgba(10,27,20,.12);color:#0A1B14}
+html[data-theme=light] body .dbc>.dbrow .tkdue.today{background:#F5D78A;color:#5c3c00}
+html[data-theme=light] body .dbc>.dbrow .tkdue.late{background:#ffd3cf;color:#a3221a}
+html[data-theme=light] body .dbc>.dbrow .tks{background:rgba(10,27,20,.12);color:#26372f}
+html[data-theme=light] body .dbc>.dbrow .tkbar span{background:rgba(10,27,20,.2)}
+html[data-theme=light] body .dbc>.dbrow .tkbar span.on{background:#0A1B14}
+/* headers: dark bar on every screen */
+html[data-theme=light] .top{background:var(--rail)!important;border-bottom:1px solid var(--railline)!important;color:#fff}
+html[data-theme=light] .top :is(h1,h2,.ttl,b){color:#fff}
+html[data-theme=light] .top :is(.tiny,.faint,.crumb){color:#BCD2C6!important}
+html[data-theme=light] .top .iconbtn,html[data-theme=light] .top .ukcmdbtn{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important}
+html[data-theme=light] .top :is(.iconbtn,.ukcmdbtn) svg{stroke:#fff}
+html[data-theme=light] .top select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+html[data-theme=light] .top select option{color:#0A1B14;background:#fff}
+@media(min-width:861px){html body .top{position:fixed!important;top:0;left:var(--sd-sidew,250px);right:0;z-index:40}
+html body .content{padding-top:calc(var(--sd-top,65px) + 18px)!important}}
+/* tab menus: dark with a gold active tab */
+html[data-theme=light]:not(#kit) body :is(.tabs,.seg,.seg3,.ptabs,.ptabs2){background:var(--rail)!important;border:1px solid var(--railline)!important}
+html[data-theme=light]:not(#kit) body :is(.tabs,.seg,.seg3,.ptabs,.ptabs2) a{color:var(--railtext)!important;background:transparent}
+html[data-theme=light]:not(#kit) body :is(.tabs,.seg,.seg3,.ptabs,.ptabs2) a:not(.on):hover{background:rgba(255,255,255,.08);color:#fff}
+html[data-theme=light]:not(#kit) body :is(.tabs,.seg,.seg3,.ptabs,.ptabs2) a.on{background:#F0C46A!important;color:#0A1B14!important;box-shadow:none!important}
+html[data-theme=light]:not(#kit) body :is(.tabs,.seg,.seg3,.ptabs,.ptabs2) a.on svg{color:#0A1B14;stroke:#0A1B14}
+html[data-theme=light] body .tkpill{background:rgba(0,0,0,.22)}
+/* project cards: dark body under the cover */
+html[data-theme=light] .pcard2.pcs{background:#0B1A14!important;border:1px solid #1C3B2E}
+html[data-theme=light] .pcard2.pcs .pf{background:#0B1A14;color:#F4F7F0;border-top:1px solid #1C3B2E}
+html[data-theme=light] .pcard2.pcs .pf b,html[data-theme=light] .pcard2.pcs .pf .ukdots{color:#F4F7F0}
+
+/* project header card: dark stage, bright buttons */
+html[data-theme=light] body .card.phead{--bg:#030806;--panel:#0B1A14;--panel2:#10241B;--card2:#10241B;--field:#050E0A;--line:#1C3B2E;--line2:#2B5646;--text:#F4F7F0;--muted:#B8D1C2;--faint:#86A595;background:var(--panel)!important;color:var(--text);border-color:#1C3B2E!important}
+html[data-theme=light] body .card.phead :is(h1,h2,h3,b){color:#F4F7F0}
+html[data-theme=light] body .card.phead .btn:not(.pri):not(.goldy),html[data-theme=light] body .card.phead .iconbtn{--text:#0A1B14;background:#fff!important;color:#0A1B14!important;border-color:#fff!important}
 </style>
 <style id="sd-dash">
 /* Dashboard: depth + colour. Gaps: 8 / 16 / 24 only. Colour = project (or panel); priority = pill; lateness = due text. */
@@ -5677,7 +5694,7 @@ if(!l||Math.abs(d)<72)return;const tk=T(row);if(d>0)return void ACT.tkDelayAsk(i
 if(tk.status==='todo'){ACT.taskMove(id+'|1',row,{stopPropagation(){},preventDefault(){}});toast('Started','ok')}else ACT.taskOpen(id)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 document.addEventListener('click',e=>{if(Date.now()-lastSw<400&&e.target.closest&&e.target.closest(SEL)){e.stopPropagation();e.preventDefault()}},true)})();
-(function(){/* keeps the content clear of the fixed phone header */const f=()=>{try{const t=document.querySelector('#app .top,.top');if(t&&t.offsetHeight)document.documentElement.style.setProperty('--sd-top',t.offsetHeight+'px')}catch(e){}};
+(function(){/* keeps the content clear of the fixed phone header */const f=()=>{try{const t=document.querySelector('#app .top,.top');if(t&&t.offsetHeight)document.documentElement.style.setProperty('--sd-top',t.offsetHeight+'px');const sd=document.querySelector('.side');document.documentElement.style.setProperty('--sd-sidew',(innerWidth>860&&sd?sd.offsetWidth:0)+'px')}catch(e){}};
 const _rf=render;render=function(){_rf();f();requestAnimationFrame(f)};addEventListener('resize',f);addEventListener('orientationchange',f);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})();
 (function(){const O=new Set(['Tasks']);/* phone: Tasks starts open, the rest fold away */const ap=()=>{document.querySelectorAll('#app .dbc').forEach(c=>{const h=c.querySelector('.dbh');if(!h)return;const k=[...h.childNodes].filter(n=>!(n.classList&&(n.classList.contains('tkpill')||n.classList.contains('tkadd')||n.classList.contains('tkbadge')))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim().replace(/[0-9]+$/,'').slice(0,24);c.dataset.k=k;c.classList.toggle('dbo',O.has(k))})};
 const _rd=render;render=function(){_rd();ap()};
