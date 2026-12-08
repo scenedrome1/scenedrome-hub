@@ -831,6 +831,26 @@ html[data-theme=light] .pcard2.pcs .pf b,html[data-theme=light] .pcard2.pcs .pf 
 html[data-theme=light] body .card.phead{--bg:#030806;--panel:#0B1A14;--panel2:#10241B;--card2:#10241B;--field:#050E0A;--line:#1C3B2E;--line2:#2B5646;--text:#F4F7F0;--muted:#B8D1C2;--faint:#86A595;background:var(--panel)!important;color:var(--text);border-color:#1C3B2E!important}
 html[data-theme=light] body .card.phead :is(h1,h2,h3,b){color:#F4F7F0}
 html[data-theme=light] body .card.phead .btn:not(.pri):not(.goldy),html[data-theme=light] body .card.phead .iconbtn{--text:#0A1B14;background:#fff!important;color:#0A1B14!important;border-color:#fff!important}
+
+/* Light v5 — surface system: STAGE (dark panel holding boxes) > CARD (bright box, tinted) > CONTROL (inverted face) */
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart){--bg:#030806;--panel:#0B1A14;--panel2:#10241B;--card2:#10241B;--field:#050E0A;--line:#1C3B2E;--line2:#2B5646;--text:#F4F7F0;--muted:#B8D1C2;--faint:#86A595;--hover:#12291F;background:var(--panel)!important;color:var(--text);border:1px solid #1C3B2E!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.55)}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list,.tmlist){display:grid;gap:8px;padding:8px}
+html[data-theme=light] body .card:has(>.list>.item) .list>.item{padding-inline:12px}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard){--text:#0A1B14;--muted:#36493F;--faint:#53665C;--line:#BCCBC1;--hover:#0000000d;--tcx:#3FA06B;background:color-mix(in srgb,var(--tc,var(--tcx)) 26%,#fff)!important;border:1px solid color-mix(in srgb,var(--tc,var(--tcx)) 55%,#fff)!important;border-radius:10px;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 14px -8px rgba(0,0,0,.6)}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard):nth-child(5n+2){--tcx:#2FA3A3}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard):nth-child(5n+3){--tcx:#D9A02F}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard):nth-child(5n+4){--tcx:#E07A5F}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard):nth-child(5n+5){--tcx:#5B8DEF}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard):hover{background:color-mix(in srgb,var(--tc,var(--tcx)) 34%,#fff)!important}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(.list>.item,.tmlist>.tmi,.sxcard .svcstep,.kcol>.kcard) :is(b,strong,h3,h4){color:#0A1B14}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) .btn:not(.pri):not(.goldy):not(.danger){background:#fff!important;color:#0A1B14!important;border-color:#fff!important;--text:#0A1B14}
+html[data-theme=light] body :is(.card:has(>.list>.item),.card.tmwrap,.card.sxcard,.card.mgrp:not(.gbox),.kcol,.pd-smart) :is(input,select,textarea){background:var(--field);color:var(--text);border-color:var(--line2)}
+/* data tables: bright card with a dark header row */
+html[data-theme=light] body .tablewrap thead th{background:var(--rail)!important;color:#E6F0EA!important;border-bottom:1px solid var(--railline)}
+html[data-theme=light] body .tablewrap tbody tr:nth-child(even) td{background:color-mix(in srgb,#3FA06B 7%,#fff)}
+/* chat box header dark */
+html[data-theme=light] body .gbox .gbh{color:#fff}
+html[data-theme=light] body .gbox .gbh :is(b,strong,span,h3,h4,.tiny,.faint,.muted){color:#fff!important}
 </style>
 <style id="sd-dash">
 /* Dashboard: depth + colour. Gaps: 8 / 16 / 24 only. Colour = project (or panel); priority = pill; lateness = due text. */
