@@ -7328,7 +7328,7 @@ ACT.pvEdit=function(a){const[pid,vid]=String(a).split('|');const p=P(pid);if(isL
 ACT.pvDel=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=isLibPv(p,vid);if(!v)return _pvD.apply(this,arguments);if(!mgr(p)){toast('Only the producer, General Manager or owner can delete this','bad');return}
  const ids=(v.vers||[]).map(x=>x.fid).filter(Boolean);try{for(const id of ids)await call({action:'file_delete',id})}catch(e){toast(String((e&&e.message)||e),'bad');return}const s=S_(pid);s.files=s.files.filter(f=>!ids.includes(f.id));return _pvD.apply(this,arguments)};
 /* client Review: same folder structure as the studio library (Review / Hany Kamal / clips), read-only */
-const CLO={};
+const CLO={};window.CLO=CLO; /* the client page (outside this block) reads it too */
 function pathBlocks(s,loose,clip,p){const by=new Map();loose.forEach(it=>{const k=it.f.folder_id||'';(by.get(k)||by.set(k,[]).get(k)).push(it)});
  return[...by.entries()].map(([fid,its])=>{const names=[];let c=fid,n=0;while(c&&n++<20){const fo=s.folders.find(x=>x.id===c);if(!fo)break;names.unshift(fo.name);c=fo.parent}
   const trail=names.length?`<div class="mlcr" style="margin-top:14px"><span>Review</span>${names.map(x=>`<span>/</span><span>${esc(x)}</span>`).join('')}</div>`:'';
