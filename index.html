@@ -3541,7 +3541,7 @@ function routeApply(h){if(!h||!h.startsWith('#/'))return false;const[v,p,tab,ch]
 let ROUTE_POP=false,ROUTE_REPLACE=false;const histIdx=()=>(history.state&&history.state.idx)||0;
 function routeSync(){if(!me()||tokenHash()||(LIVE&&!booted))return;const r=routeOf();if(location.hash===r)return;
  if(ROUTE_POP||!location.hash.startsWith('#/')){history.replaceState(Object.assign({},history.state,{idx:histIdx()}),'',r);return}
- const from=location.hash,a=from.split('/'),b=r.split('/');const sideways=a[1]==='project'&&b[1]==='project'&&a[2]===b[2]&&a[3]!=='overview'&&b[3]!=='overview'&&a[3]!==b[3]||a[1]==='medialib'&&b[1]==='medialib'&&a[2]===b[2]/* folders inside Review replace each other, so a swipe back leaves Review for the project page */;
+ const from=location.hash,a=from.split('/'),b=r.split('/');const sideways=a[1]==='project'&&b[1]==='project'&&a[2]===b[2]&&a[3]!=='overview'&&b[3]!=='overview'&&a[3]!==b[3];
  if(ROUTE_REPLACE||sideways){const st=Object.assign({},history.state,{idx:histIdx()});if(ROUTE_REPLACE)st.from=null;ROUTE_REPLACE=false;history.replaceState(st,'',r);return}
  history.replaceState(Object.assign({},history.state,{idx:histIdx(),y:window.scrollY}),'');history.pushState({idx:histIdx()+1,from},'',r)}
 function parentOf(){try{const u=me();if(!u)return null;const v=V.v,p=V.p,t=V.tab;if(v==='home'||v==='home_stf')return null;
@@ -7201,7 +7201,7 @@ async function mlShow(pid,g,fid){const box=document.getElementById('mlvw');if(!b
   else vb.innerHTML=`<div class="card empty" style="text-align:center"><div style="font-size:30px;margin-bottom:6px">${extOf(f.name)}</div>${esc(f.name)}<div class="tiny faint">No preview for this file type — use Download.</div></div>`}catch(e){if(vb)vb.innerHTML=`<div class="card empty">${esc(String((e&&e.message)||e))}</div>`}}
 ACT.mlShowV=a=>{const[pid,gid,fid]=String(a).split('|');const g=S_(pid).files.filter(x=>x.group_id===gid).sort((x,y)=>y.ver-x.ver);mlShow(pid,g,fid)};
 document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.closest('[data-mlctx]');if(!c||e.target.closest('input,textarea,video,audio'))return;e.preventDefault();const[pid,id,t]=c.dataset.mlctx.split('|');const it=menuItems(pid,id,t);if(it.length)showMenu(it,e.clientX,e.clientY)},true);
-document.addEventListener('click',e=>{if(e.target.closest('#mlmenu')||e.target.closest('[data-act="mlMenu"],[data-act="mlStMenu"],[data-act="mlSortMenu"],[data-act="clSortMenu"],[data-act="mlSel"],[data-act="mlClSort"]'))return;closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('mlmenu'))closeMenu();else if(OV&&!document.querySelector('.modal-bg'))ovClose()}});
+document.addEventListener('click',e=>{if(e.target.closest('#mlmenu')||e.target.closest('[data-act="mlMore"],[data-act="mlMenu"],[data-act="mlStMenu"],[data-act="mlSortMenu"],[data-act="clSortMenu"],[data-act="mlSel"],[data-act="mlClSort"]'))return;closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('mlmenu'))closeMenu();else if(OV&&!document.querySelector('.modal-bg'))ovClose()}});
 
 /* uploads: the browser sends the bytes straight to OneDrive through an upload session the function opens */
 function prog(){if(!UP)return;document.querySelectorAll('#mlpct').forEach(e=>e.textContent=UP.pct+'%');document.querySelectorAll('#mlbar').forEach(b=>b.style.width=UP.pct+'%')}
@@ -7404,7 +7404,7 @@ libBody=function(p,cur,page){mlDef();{const k=p.id+'|'+(cur||'');if(MLSEL.k!==k)
  SORTP=p.id;const subsS=sortF(s,subs);const gsS=sortG(groups(s).filter(g=>inFolder(s,g,cur)));
  const gs=gsS;const unl=MS.linked===false;const ctx=p.id+'|'+(cur||'');
  const trail=`<div class="mlcr"><a data-act="mlGo" data-arg="${p.id}|" data-dt="f|${p.id}|">Library</a>${bc.map(f=>`<span>/</span><a data-act="mlGo" data-arg="${p.id}|${f.id}" data-dt="f|${p.id}|${f.id}">${esc(f.name)}</a>`).join('')}</div>`;
- const head=`<div class="row wrap" style="gap:8px;align-items:center">${page?trail:'<span class="tiny faint">Drop files or whole folders here · drag to organise · right-click for more</span>'}<div class="right row" style="gap:8px"><a class="iconbtn" data-act="mlSortMenu" data-arg="${p.id}" title="Sort: ${SORTS[sortOf().k][0]}${sortOf().d>0?' ↑':' ↓'}" aria-label="Sort">${MLI.sort}</a>${M?`<a class="iconbtn mlcs" data-act="mlClSort" data-arg="${p.id}" title="Order your clients see" aria-label="Client order">${MLI.eye}${MLI.sort}</a>`:''}${page?mlLayoutBtns():''}${page&&isOwner()?``:''}<a class="btn sm" data-act="mlMenu" data-arg="${ctx}|b" title="Upload / new folder">+ Add</a></div></div>`;
+ const head=`<div class="row wrap" style="gap:8px;align-items:center">${page?trail:'<span class="tiny faint">Drop files or whole folders here · drag to organise · right-click for more</span>'}<div class="right row" style="gap:8px">${page?`<a class="iconbtn" data-act="mlSortMenu" data-arg="${p.id}" title="Sort: ${SORTS[sortOf().k][0]}${sortOf().d>0?' ↑':' ↓'}" aria-label="Sort">${MLI.sort}</a>${M?`<a class="iconbtn mlcs" data-act="mlClSort" data-arg="${p.id}" title="Order your clients see" aria-label="Client order">${MLI.eye}${MLI.sort}</a>`:''}${page?mlLayoutBtns():''}${page&&isOwner()?``:''}<a class="btn sm" data-act="mlMenu" data-arg="${ctx}|b" title="Upload / new folder">+ Add</a>`:`<a class="iconbtn" data-act="mlMore" data-arg="${ctx}" title="Upload, sort" aria-label="More"><span style="font-weight:800;letter-spacing:2px;font-size:18px;line-height:1">···</span></a>`}</div></div>`;
  const warn=unl?`<div class="card" style="border-color:var(--warn,#DE9D1A);margin-top:10px"><b>File storage isn’t connected yet.</b> ${isOwner()?`<a class="btn sm pri" data-act="mlLink" style="margin-left:8px">Connect storage</a>`:'Ask the owner to connect it from this page.'}</div>`:'';
  const err=s.err?`<div class="card" style="border-color:#e0704f;margin-top:10px"><b>Couldn’t load the library.</b> <span class="tiny">${esc(s.err)}</span></div>`:'';
  const prog=upTiles(p)+(UP&&UP.pid===p.id?`<div class="card mlprog" style="margin-top:10px"><div class="row"><b>Uploading ${esc(UP.name)}</b><span class="tiny faint right" id="mlpct">${UP.pct}%</span></div><div class="mlbar"><u id="mlbar" style="width:${UP.pct}%"></u></div>${UP.of>1?`<div class="tiny faint" style="margin-top:4px">File ${UP.n} of ${UP.of}</div>`:''}</div>`:'');
@@ -7492,7 +7492,13 @@ ACT.mlBack=pid=>{ovClose();if(V.v!=='medialib'||V.p!==pid){V.v='project';V.p=pid
  const tgt=up?'#/medialib/'+encodeURIComponent(pid)+'//'+encodeURIComponent(up):'#/project/'+encodeURIComponent(pid)+'/overview';
  if(history.state&&history.state.from===tgt){history.back();setTimeout(()=>mlRest(up?'medialib|'+pid+'|'+up:'project|'+pid+'|overview'),150);return}
  ROUTE_REPLACE=true;if(up){V.ch=up}else{V.v='project';V.tab='overview';V.ch=null}render();mlRest(up?'medialib|'+pid+'|'+up:'project|'+pid+'|overview')};
-const _shml=shellHTML;shellHTML=function(){let h=_shml.apply(this,arguments);if(V.v==='medialib'){const p=P(V.p);if(p)h=h.replace(/(<div class="crumb">)[\s\S]*?(<\/div><h2>)[\s\S]*?(<\/h2>)/,(m,a,b,c)=>a+'<a data-act="go" data-arg="projects">Projects</a> / <a data-act="openProject" data-arg="'+p.id+'">'+esc(p.name)+'</a>'+b+'Review'+c)}return h};
+
+/* project card: one ⋯ menu holds upload, new folder, sort and the clients' order */
+ACT.mlMore=(a,el)=>{const[pid,fid]=String(a).split('|');const p=P(pid);if(!p)return;const cur=sortOf();const ck=(on,t)=>(on?'✓ ':'&nbsp;&nbsp;&nbsp;')+t;
+ const it=[...menuItems(pid,fid||null,'b'),'-',...[['l','List'],['1','Thumbnails · 1 per row'],['2','Thumbnails · 2 per row']].map(([k,t])=>[ck(k==='l'?MLV.v==='list':MLV.v!=='list'&&(k==='1'?MLV.n===1:MLV.n!==1),'View · '+t),'mv|'+pid+'|'+k]),'-',...Object.entries(SORTS).map(([k,l])=>[ck(cur.k===k,'Sort · '+l[0]),'so|'+pid+'|'+k]),[ck(cur.d>0,'Oldest / A→Z first'),'so|'+pid+'|asc'],[ck(cur.d<0,'Newest / Z→A first'),'so|'+pid+'|desc']];
+ if(mgr(p))it.push('-',['Order clients see…','csrt|'+pid]);const r=el.getBoundingClientRect();showMenu(it,r.right-220,r.bottom+4)};
+const _M6=ACT.mlM;ACT.mlM=function(a){const[op,pid]=String(a).split('|');if(op==='mv'){closeMenu();ACT.mlMode(String(a).split('|')[2]);return}if(op==='csrt'){closeMenu();const b=document.querySelector('[data-act="mlMore"]');if(b)ACT.mlClSort(pid,b);return}return _M6.apply(this,arguments)};
+const _shml=shellHTML;shellHTML=function(){let h=_shml.apply(this,arguments);if(V.v==='medialib'){const p=P(V.p);if(p)h=h.replace(/(<div class="crumb">)[\s\S]*?(<\/div><h2>)[\s\S]*?(<\/h2>)/,(m,a,b,c)=>a+'<a data-act="go" data-arg="projects">Projects</a> / <span>Review</span>'+b+esc(p.name)+c)}return h};
 /* ===== Review analytics: who watched what, for how long, from where. Tracking only listens to the players; it changes nothing in them. ===== */
 (function(){
  const SS={};let off=false;
@@ -10451,7 +10457,7 @@ html body .content .flowhd .pstbtn,html body .content .phead>.phright>.pstbtn,ht
 html body .content .flowhd{display:none!important}
 
 /* ---- Review: title and counts stacked on the left, buttons on the right, contents folded ---- */
-html body .content .sec-title:has(+.mlsec [data-act="mlSortMenu"]){display:none!important}
+html body .content .sec-title:has(+.mlsec :is([data-act="mlSortMenu"],[data-act="mlMore"])){display:none!important}
 html body .content .mlsec .mllib:has(>.sd-mlcount){display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-content:start;min-height:0!important}
 html body .content .mlsec .mllib:has(>.sd-mlcount)>*{grid-column:1/-1;min-width:0}
 html body .content .mlsec .mllib:has(>.sd-mlcount)::before{content:"Review";grid-column:1;grid-row:1;align-self:end;font:700 17px/1.2 var(--display);color:var(--text);cursor:pointer}
