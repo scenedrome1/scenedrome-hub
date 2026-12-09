@@ -1096,6 +1096,18 @@ html body .modal.tkm.tkv-sticky .tkchk,html[data-theme=light] body .modal.tkm.tk
 html body .modal.tkm .btn.ghost{color:var(--text);border-color:color-mix(in srgb,var(--text) 55%,transparent)}
 html body .modal.tkm .mh .iconbtn{background:rgba(0,0,0,.4);color:#fff}
 html body .modal.tkm.tkv-sticky .mh .iconbtn{background:rgba(255,255,255,.75);color:#0b1511}
+html body .modal.tkm .tkturn{display:flex;align-items:center;gap:10px;margin:0 0 var(--sp2)}
+html body .modal.tkm .tkturn small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html body .modal.tkm .tkturn b{font-weight:600}html body .modal.tkm .tkturn span{color:var(--muted)}
+html body .modal.tkm .tkchk.quiet{flex:0 0 auto;min-height:36px;padding:0 var(--sp2);font-size:13px;font-weight:500;background:none!important;border:1px solid color-mix(in srgb,var(--text) 38%,transparent)!important;color:var(--text)!important;gap:6px}
+html body .modal.tkm .tkfacts div.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:var(--sp2)}
+html body .modal.tkm .tkfacts div.wide small{display:inline;flex:none}
+html body .modal.tkm .tkfsel{max-width:62%;min-height:32px;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.25);color:inherit;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);font:inherit;font-size:13px}
+html body .modal.tkm .tkhist{margin:var(--sp2) 0}html body .modal.tkm .tkhist summary{cursor:pointer;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:4px 0}
+html body .modal.tkm .btn.tkquiet{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0;min-height:0;font-size:12px;text-decoration:underline;color:#ff9a8f!important}
+html body .modal.tkm.tkv-sticky .btn.tkquiet,html[data-theme=light] body .modal.tkm .btn.tkquiet{color:#b3261e!important}
+html body .tkopts{display:flex;flex-wrap:wrap;gap:8px}html body .tkopt input{position:absolute;opacity:0}html body .tkopt span{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);cursor:pointer}
+html body .tkopt input:checked+span{background:var(--gold);color:#1a1204;border-color:var(--gold);font-weight:600}
 @media(max-width:700px){html body .modal.tkm{padding:12px!important}}
 /* progress lights: lit steps glow, the current step sweeps with light */
 html body .tkbar span{width:20px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 22%,transparent)}
@@ -8505,6 +8517,83 @@ ACT.tkFileOpen=a=>{const[id,fid]=String(a).split('|');const t=S.tasks.find(x=>x.
   const F=TKFROM;TKFROM=null;if(F&&Date.now()-F.t<900&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&box.animate){const f=box.getBoundingClientRect(),c=F.r;if(f.width>0&&f.height>0&&c.width>0){
    box.animate([{transformOrigin:'0 0',transform:`translate(${c.left-f.left}px,${c.top-f.top}px) scale(${c.width/f.width},${Math.min(1,c.height/f.height)})`,opacity:.6},{transformOrigin:'0 0',transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
    [...box.children].forEach(x=>x.animate([{opacity:0},{opacity:1}],{duration:200,delay:130,fill:'backwards'}))}}
+ }catch(e){console.warn(e)}return r}}
+/* ===== Task flow by turn: the artist and the follow-up person own their steps; owner and management can take over one step ===== */
+const TK_ORDER=['todo','doing','review','done'],TK_LB={todo:'To do',doing:'In progress',review:'In review',done:'Done'},TK_ASK={todo:'Start work',doing:'Send for review',review:'Approve'};
+NEXT_ACT.review=['Approve','check'];
+const tkFollow=t=>{const p=P(t.project);const f=t.follow&&U(t.follow)?t.follow:null;return f||(p&&p.producer)||null};
+const tkIsA=t=>tAs(t,meId),tkIsF=t=>tkFollow(t)===meId,tkMgr=()=>!!me()&&(isOwner()||isMgmt()||gmU());
+const tkTurnId=t=>t.status==='done'?null:t.status==='review'?tkFollow(t):(t.assignee||tkFollow(t));
+function tkCan(t,to){const from=t.status;if(from===to)return false;const a=tkIsA(t),f=tkIsF(t);
+ if(a&&((from==='todo'&&to==='doing')||(from==='doing'&&(to==='review'||to==='todo'))))return true;
+ if(f&&((from==='review'&&(to==='done'||to==='doing'))||(from==='done'&&to==='review')))return true;
+ if(f&&!t.assignee&&(from==='todo'||from==='doing')&&to!=='done')return true;return false}
+const tkMoveAny=t=>TK_ORDER.some(x=>tkCan(t,x));
+{const _cf=confetti;confetti=function(x,y){if(window.__noConf)return;return _cf(x,y)}}
+{const _tmv=ACT.taskMove;ACT.taskMove=(a,el,e)=>{const[id,d]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return _tmv(a,el,e);
+ const to=TK_ORDER[Math.max(0,Math.min(3,TK_ORDER.indexOf(t.status)+(+d)))];const take=!!window.__tkTake;window.__tkTake=false;const why=window.__tkWhy||'';window.__tkWhy='';
+ if(to===t.status)return;
+ if(!take&&!tkCan(t,to)){if(tkMgr()){ACT.tkTakeAsk(id);return}const w=tkTurnId(t);return toast(w?`It's ${first(U(w))}'s turn`:'Not your step','bad')}
+ const turn=tkTurnId(t);window.__noConf=!(tkIsA(t)||tkIsF(t));const prev=t.status;
+ let r;try{r=_tmv(a,el,e)}finally{window.__noConf=false}
+ if(t.status!==prev){
+  if(take){tlLog(t,'took over · on behalf of '+tlName(turn),null,'',why);tkSay([turn,tkFollow(t)].filter(i=>i&&i!==meId),`${me().name} took over "${t.title}" → ${TK_LB[t.status]}`,t)}
+  if(t.status==='done')t.celeb=[...tPeople(t),tkFollow(t)].filter((i,k,A)=>i&&i!==meId&&A.indexOf(i)===k);
+  if(t.status==='review'||t.status==='done'){const P0=P(t.project);const known=new Set([meId,P0&&P0.producer,...tPeople(t)]);
+   tkSay(S.users.filter(u=>(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr'))&&!known.has(u.id)).map(u=>u.id),`"${t.title}" is ${TK_LB[t.status].toLowerCase()}`,t)}
+  save()}
+ return r}}
+ACT.tkNudge=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const w=tkTurnId(t);if(!w||w===meId)return;
+ if(t.nudge&&Date.now()-t.nudge<4*H)return toast('Already reminded '+first(U(w)),'ok');
+ tkSay([w],`${me().name} is waiting on you · "${t.title}" (${TK_ASK[t.status]||TK_LB[t.status]})`,t);t.nudge=Date.now();tlLog(t,'reminder',null,'Reminded '+tlName(w));save();toast('Reminder sent to '+first(U(w)),'ok')};
+ACT.tkTakeAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkMgr())return;const w=tkTurnId(t);
+ const opts=TK_ORDER.filter(x=>x!==t.status).map(x=>`<label class="tkopt"><input type="radio" name="to" value="${x}" required><span>${ic(x==='done'?'check':x==='review'?'send':x==='doing'?'arrow':'clock',14)}${TK_LB[x]}</span></label>`).join('');
+ modal('Take over',`<form data-form="tkTake" data-arg="${esc(id)}" class="formgrid"><div class="full tiny faint">${w?esc(tlName(w))+' is on this step. ':''}You move it one step; after that the team carries on.</div><div class="full tkopts">${opts}</div><label class="full">Reason (optional)<input name="why" maxlength="200"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Take over</button></div></form>`)};
+FORM.tkTake=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const to=String(fd.get('to')||'');if(!t||!tkMgr()||!TK_ORDER.includes(to)||to===t.status)return;
+ closeModal();window.__tkTake=true;window.__tkWhy=String(fd.get('why')||'').trim();ACT.taskMove(id+'|'+(TK_ORDER.indexOf(to)-TK_ORDER.indexOf(t.status)),null,{})};
+CHG.tkFollow=(tid,el)=>{const t=S.tasks.find(x=>x.id===tid);if(!t||!(tkMgr()||tkIsF(t)||t.by===meId))return;const v=el.value||null;if(v===(t.follow||null))return;t.follow=v;
+ tlLog(t,'follow-up',null,v?tlName(v):'Producer');if(v)tkSay([v],`${me().name} made you the follow-up on "${t.title}"`,t);save();taskModal(t)};
+/* checkpoint: send the work to a chosen person (CEO, management, team, client); the follow-up is always in the loop */
+ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.project);const fw=tkFollow(t);
+ const grp=(l,a)=>a.length?`<optgroup label="${l}">${a.map(u=>`<option value="${u.id}" ${u.id===fw&&u.id!==meId?'selected':''}>${esc(u.name)}${u.role==='owner'?' · CEO':''}</option>`).join('')}</optgroup>`:'';
+ const all=S.users.filter(u=>u.id!==meId&&!u.suspended);const mg=all.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr'));const cl=all.filter(u=>u.role==='client'&&p&&p.client===u.id);const tm=all.filter(u=>!mg.includes(u)&&!cl.includes(u)&&u.role!=='client'&&u.role!=='partner');
+ modal('Create checkpoint',`<form data-form="tkChk" data-arg="${esc(id)}" class="formgrid"><label class="full">Link (online or offline path)<input name="link" required maxlength="300"></label><label class="full">Send to<select name="to">${grp('Management · CEO',mg)}${grp('Team',tm)}${grp('Client',cl)}</select></label><div class="tiny faint full">${fw&&fw!==meId?esc(tlName(fw))+' (follow-up) is kept in the loop.':''}</div><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Create checkpoint</button></div></form>`)};
+{const _fc=FORM.tkChk;FORM.tkChk=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const n=t?(t.chk||[]).length:0;const to=String(fd.get('to')||'');const r=_fc(fd,id);
+ if(t&&(t.chk||[]).length>n){const fw=tkFollow(t);if(fw&&fw!==meId&&fw!==to)tkSay([fw],`${me().name} created a checkpoint on "${t.title}"`,t);save()}return r}}
+/* celebrate when someone you work with finishes it: the artist and the follow-up see the confetti once */
+{const _tmc=taskModal;taskModal=function(t){const r=_tmc.apply(this,arguments);try{if(t&&t.celeb&&t.celeb.includes(meId)&&t.status==='done'){t.celeb=t.celeb.filter(i=>i!==meId);save();setTimeout(()=>confetti(innerWidth/2,innerHeight/3),350)}}catch(e){}return r}}
+/* the window: whose turn it is, quiet secondary actions, history folded, specs as a tile, follow-up */
+{const _tmT=taskModal;taskModal=function(t){const r=_tmT.apply(this,arguments);try{const box=document.querySelector('#modal .modal');if(!t||!box||!box.classList.contains('tkm'))return r;
+ [...box.querySelectorAll('.row .chip')].forEach(c=>{if(/priority$/i.test(c.textContent.trim()))c.remove()});
+ const prog=box.querySelector('.tkprog');const idx=TK_ORDER.indexOf(t.status||'todo');
+ if(prog){const acts=prog.querySelector('.tkacts'),back=prog.querySelector('.tkback'),chk=prog.querySelector('.tkchk');
+  const prev=TK_ORDER[idx-1],next=TK_ORDER[idx+1];
+  if(chk){chk.classList.add('quiet');const sp=chk.querySelector('span');if(sp)sp.textContent='Create checkpoint';
+   if(!(tkIsA(t)||tkIsF(t)||tkMgr()))chk.remove()}
+  if(tkMoveAny(t)){if(back&&prev&&!tkCan(t,prev))back.remove()}
+  else{const w=tkTurnId(t),wu=w&&U(w),can=tkMgr(),known=tkIsA(t)||tkIsF(t)||can;
+   if(back)back.remove();
+   if(acts){const nudge=w&&w!==meId&&known?`<a class="tkcta" data-act="tkNudge" data-arg="${esc(t.id)}">${ic('bell',18)}<span>Remind ${esc(wu?first(wu):'')}</span></a>`:'';
+    const take=can?`<a class="tkchk quiet" data-act="tkTakeAsk" data-arg="${esc(t.id)}">${ic('arrow',14)}<span>Take over</span></a>`:'';
+    if(t.status==='done'){if(take)acts.insertAdjacentHTML('beforeend',take)}
+    else{acts.insertAdjacentHTML('beforebegin',`<div class="tkturn">${wu?av(wu,26):''}<div class="grow"><small>Waiting on</small><b>${esc(wu?wu.name:'—')}</b><span> · ${esc(TK_ASK[t.status]||'')}</span></div></div>`);
+     acts.innerHTML=nudge+take;if(!nudge&&!take)acts.remove()}}}}
+ /* facts: specs tile and follow-up */
+ const facts=box.querySelector('.tkfacts');
+ const sp=[...box.querySelectorAll('.tiny')].find(x=>/^Specs:/.test(x.textContent.trim()));
+ const spv=sp?sp.textContent.trim().replace(/^Specs:\s*/,''):'';if(sp)sp.remove();
+ const canF=tkMgr()||tkIsF(t)||t.by===meId;const fw=tkFollow(t);const p0=P(t.project);
+ let ftile='';if(fw){const cand=[...new Set([p0&&p0.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id),...((p0&&p0.team)||[])])].filter(i=>i&&U(i)&&!U(i).suspended);
+  ftile=`<div class="wide"><small>Follow-up</small>${canF&&!t.closed&&t.status!=='done'?`<select class="tkfsel" data-change="tkFollow" data-arg="${esc(t.id)}" aria-label="Follow-up">${cand.map(i=>`<option value="${i}" ${i===fw?'selected':''}>${esc(tlName(i))}</option>`).join('')}</select>`:`<b>${esc(tlName(fw))}</b>`}</div>`}
+ const stile=spv?`<div class="wide"><small>Specs</small><b>${esc(spv)}</b></div>`:'';
+ if(facts)facts.insertAdjacentHTML('beforeend',stile+ftile);
+ /* history folds away */
+ const eb=[...box.querySelectorAll('.eyebrow')].find(x=>/^History$/i.test(x.textContent.trim()));
+ if(eb){const rows=[];let n=eb.nextElementSibling;while(n){rows.push(n);n=n.nextElementSibling}const d=document.createElement('details');d.className='tkhist';d.innerHTML=`<summary>History (${rows.reduce((k,x)=>k+x.querySelectorAll('.tiny').length+(x.classList.contains('tiny')?1:0),0)})</summary>`;eb.replaceWith(d);rows.forEach(x=>d.appendChild(x))}
+ /* one note less, and cancel becomes a quiet link */
+ [...box.querySelectorAll('.tiny')].forEach(x=>{if(/Kept in the studio OneDrive/.test(x.textContent))x.remove()});
+ box.querySelectorAll('[data-act=taskCancelAsk]').forEach(x=>x.classList.add('tkquiet'));
+ setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('tkfsel'))ae.blur()},60);
  }catch(e){console.warn(e)}return r}}
 {const _tf=ACT.tkFinal;ACT.tkFinal=id=>{const t=S.tasks.find(x=>x.id===id);const had=t&&(t.files||[]).length;_tf(id);if(!t||!t.closed||!had)return;
  tkFn({action:'task_delete',task_id:id}).then(()=>{t.files=[];t.filesGone=Date.now();tlLog(t,'removed the files from OneDrive',null,null,'');save();render()}).catch(e=>toast('Approved, but the OneDrive files could not be removed: '+(e.message||e),'bad'))}}
