@@ -966,6 +966,16 @@ html body .tkdue.today{background:color-mix(in srgb,var(--gold) 26%,transparent)
 html body .tkdue.late{background:rgba(255,59,48,.18);color:#ff6b61}
 html[data-theme=light] body .tkdue.today{color:#7a4f00}
 html[data-theme=light] body .tkdue.late{background:#ffe1de;color:#b3261e}
+/* Dark: task cards and their tags use solid, strong fills so they read clearly (Light has its own rules above) */
+html:not([data-theme=light]) body .dbc>.dbrow{background:color-mix(in srgb,var(--tc) 24%,var(--panel))!important;border-color:color-mix(in srgb,var(--tc) 55%,var(--line))!important}
+html:not([data-theme=light]) body .dbc>.dbrow .tks{background:color-mix(in srgb,var(--muted) 38%,var(--panel));color:var(--text)}
+html:not([data-theme=light]) body .dbc>.dbrow .tks.s-doing{background:var(--gold);color:#1a1204}
+html:not([data-theme=light]) body .dbc>.dbrow .tks.s-review{background:#6aa8ff;color:#08203f}
+html:not([data-theme=light]) body .dbc>.dbrow .tks.s-done{background:#37c98b;color:#062a1a}
+html:not([data-theme=light]) body .dbc>.dbrow .tkp{background:#e0704f;color:#fff}
+html:not([data-theme=light]) body .dbc>.dbrow .tkdue{background:color-mix(in srgb,var(--muted) 38%,var(--panel));color:var(--text)}
+html:not([data-theme=light]) body .dbc>.dbrow .tkdue.today{background:var(--gold);color:#1a1204}
+html:not([data-theme=light]) body .dbc>.dbrow .tkdue.late{background:#ff453a;color:#fff}
 html body .tkbar{display:inline-flex;gap:var(--sp1);margin-left:auto;align-items:center}
 html body .tkbar span{width:16px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--muted) 30%,transparent)}
 html body .tkbar span.on{background:var(--tc,var(--gold))}
