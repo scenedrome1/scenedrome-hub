@@ -1013,6 +1013,66 @@ html:not(#kit) body .dbc>.dbrow[class*=tkv-][data-pr=high]{border-color:color-mi
 html:not(#kit) body .dbc>.dbrow.tkv-neat[data-pr=high]::after,html:not(#kit) body .dbc>.dbrow.tkv-glass[data-pr=high]::after{background:linear-gradient(180deg,var(--tkp),color-mix(in srgb,var(--tkp) 55%,#fff));box-shadow:0 0 14px var(--tkp)}
 html:not(#kit) body .dbc>.dbrow.tkv-glass[data-pr=high]::after{left:0;right:auto;top:10px;bottom:10px;width:4px;height:auto;border-radius:0 4px 4px 0}
 html:not(#kit) body .dbc>.dbrow.tkv-sticky[data-pr=high]{border-top-color:var(--tkp)!important}
+/* ===== Task window: takes the card's colours and style, expands out of the card, compact ===== */
+.modal.tkc1{--ta:var(--tka1);--tb:var(--tkb1)}.modal.tkc2{--ta:var(--tka2);--tb:var(--tkb2)}.modal.tkc3{--ta:var(--tka3);--tb:var(--tkb3)}.modal.tkc4{--ta:var(--tka4);--tb:var(--tkb4)}.modal.tkc5{--ta:var(--tka5);--tb:var(--tkb5)}.modal.tkc6{--ta:var(--tka6);--tb:var(--tkb6)}.modal.tkc7{--ta:var(--tka7);--tb:var(--tkb7)}
+html body .modal.tkm{animation:none!important;padding:14px!important;--tkbase:color-mix(in srgb,var(--panel) 35%,#030806);position:relative;color:var(--text);border-radius:var(--tk-r,16px)!important}
+html body .modal.tkm.tkv-neat{--text:#F4F7F0;--muted:#B8D1C2;--s1:color-mix(in srgb,var(--ta) calc(var(--tk-tint)*1%),var(--tkbase));--s2:color-mix(in srgb,var(--tb) calc(var(--tk-tint)*.7%),var(--tkbase));background-color:var(--tkbase)!important;background-image:linear-gradient(var(--tk-ang),color-mix(in srgb,var(--s1) calc(var(--tk-op)*1%),transparent),color-mix(in srgb,var(--s2) calc(var(--tk-op)*1%),transparent))!important;border:1px solid color-mix(in srgb,var(--ta) 50%,var(--tkbase))!important;box-shadow:0 24px 60px -20px color-mix(in srgb,var(--ta) calc(var(--tk-glow)*1%),#000)!important;padding-left:20px!important}
+html[data-theme=light] body .modal.tkm.tkv-neat{--text:#0A1B14;--muted:#36493F;--tkbase:#fff}
+html body .modal.tkm.tkv-neat::after{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,var(--ta),var(--tb));pointer-events:none}
+html body .modal.tkm.tkv-glass{--text:#fff;--muted:rgba(255,255,255,.78);--s1:color-mix(in srgb,var(--ta) calc(var(--tk-tint)*1%),#08140f);--s2:color-mix(in srgb,var(--tb) calc(var(--tk-tint)*.7%),#08140f);background-color:#08140f!important;background-image:linear-gradient(var(--tk-ang),color-mix(in srgb,var(--s1) calc(var(--tk-op)*1%),transparent),color-mix(in srgb,var(--s2) calc(var(--tk-op)*1%),transparent))!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 24px 60px -20px color-mix(in srgb,var(--ta) calc(var(--tk-glow)*1%),#000)!important}
+html body .modal.tkm.tkv-sticky{--text:#14221a;--muted:#34453b;--s1:color-mix(in srgb,var(--tb) calc(var(--tk-tint)*.7%),#fffdf4);--s2:color-mix(in srgb,var(--ta) calc(var(--tk-tint)*.7%),#fff6d8);background-color:#fffdf4!important;background-image:linear-gradient(var(--tk-ang),color-mix(in srgb,var(--s1) calc(var(--tk-op)*1%),transparent),color-mix(in srgb,var(--s2) calc(var(--tk-op)*1%),transparent))!important;border:0!important;border-top:5px solid var(--ta)!important;box-shadow:0 18px 40px -14px rgba(0,0,0,.6)!important}
+html body .modal.tkm[data-pr=high]{border-top-color:var(--tkp)!important}
+html body .modal.tkm .mh{position:static;margin:0 0 var(--sp2);padding:0;align-items:flex-start;gap:var(--sp2);background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html body .modal.tkm .mh h2{font-size:20px;line-height:1.2;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+html body .modal.tkm .mh .iconbtn{width:34px;height:34px;border-radius:10px;flex:none;background:rgba(255,255,255,.12);color:inherit}
+html body .modal.tkm.tkv-sticky .mh .iconbtn{background:rgba(0,0,0,.08)}
+html body .modal.tkm .row.wrap{margin-bottom:var(--sp2)!important;gap:6px}
+html body .modal.tkm .chip{font-size:12px;padding:3px 10px}
+html body .modal.tkm .tkprog{box-sizing:border-box;max-width:100%;margin:var(--sp2) 0;padding:var(--sp2) var(--sp2) 10px;border:0;background:rgba(0,0,0,.22);border-radius:calc(var(--tk-r,16px) - 2px)}
+html body .modal.tkm.tkv-sticky .tkprog{background:rgba(0,0,0,.07)}
+html body .modal.tkm .tksteps{margin:0 0 var(--sp2)}
+html body .modal.tkm .tksteps li{font-size:11px;color:var(--muted)}
+html body .modal.tkm .tksteps li span{width:24px;height:24px;font-size:12px}
+html body .modal.tkm .tksteps li::before{top:11px}
+html body .modal.tkm .tksteps li.past::before,html body .modal.tkm .tksteps li.now::before{background:var(--tb)}
+html body .modal.tkm .tksteps li.past span{background:var(--tb);border-color:var(--tb)}
+html body .modal.tkm .tksteps li.now span{border-color:var(--tb);color:var(--tb);box-shadow:0 0 0 4px color-mix(in srgb,var(--tb) 28%,transparent)}
+html body .modal.tkm .tkcta,html body .modal.tkm .tkchk{min-height:44px;border-radius:12px;font-size:15px}
+html body .modal.tkm .tkback{margin-top:6px}
+html body .modal.tkm .tkwho{display:flex;align-items:center;gap:10px;margin:var(--sp2) 0}
+html body .modal.tkm .tkfacts{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp2);margin:var(--sp2) 0}
+html body .modal.tkm .tkfacts div{padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.2)}
+html body .modal.tkm.tkv-sticky .tkfacts div{background:rgba(0,0,0,.07)}
+html body .modal.tkm .tkfacts small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html body .modal.tkm .tkfacts b{font-weight:600;font-size:14px}
+html body .modal.tkm .tkfacts div.hi b{color:var(--tkp,#ff8a5c)}
+html body .modal.tkm .eyebrow{margin:var(--sp2) 0 4px!important;color:var(--muted)}
+html body .modal.tkm .card{background:rgba(0,0,0,.2)!important;border:0;padding:10px 12px}
+html body .modal.tkm.tkv-sticky .card{background:rgba(0,0,0,.07)!important}
+html body .modal.tkm .tkbrief{margin:0 0 var(--sp2)!important;line-height:1.45}
+html body .modal.tkm .tkacts{flex-wrap:nowrap;gap:var(--sp2)}
+html body .modal.tkm .tkcta,html body .modal.tkm .tkchk{min-width:0;padding:0 var(--sp2);font-size:14px;white-space:nowrap}
+html body .modal.tkm .tkcta{flex:1.5 1 0}html body .modal.tkm .tkchk{flex:1 1 0}
+html body .modal.tkm.tkv-sticky .chip{background:rgba(0,0,0,.1)!important;color:#14221a!important}
+html body .modal.tkm.tkv-sticky .chip.bad{background:rgba(179,38,30,.16)!important;color:#a4231b!important}
+html body .modal.tkm.tkv-sticky .chip.warn,html body .modal.tkm.tkv-sticky .chip.gold{background:rgba(160,100,0,.18)!important;color:#6b4200!important}
+html body .modal.tkm.tkv-sticky .tksteps li span{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.25);color:#14221a}
+html body .modal.tkm.tkv-sticky .tksteps li.past span{color:#14221a}
+html body .modal.tkm.tkv-sticky .btn.ghost{color:#14221a;border-color:rgba(0,0,0,.3)}
+html body .modal.tkm.tkv-sticky .kv dd,html body .modal.tkm.tkv-sticky .kv dt,html body .modal.tkm.tkv-sticky .faint,html body .modal.tkm.tkv-sticky .tiny{color:#34453b}
+html[data-theme=light] body .modal.tkm.tkv-neat .chip,html[data-theme=light] body .modal.tkm.tkv-glass .chip{background:rgba(0,0,0,.08)!important;color:#14221a!important}
+html[data-theme=light] body .modal.tkm.tkv-neat .chip.bad{background:rgba(179,38,30,.16)!important;color:#a4231b!important}
+html[data-theme=light] body .modal.tkm.tkv-neat .chip.warn,html[data-theme=light] body .modal.tkm.tkv-neat .chip.gold{background:rgba(160,100,0,.16);color:#6b4200}
+html body .modal.tkm.tkv-sticky .tkchk,html[data-theme=light] body .modal.tkm.tkv-neat .tkchk{color:#6b4200;border-color:#b07a12}
+html[data-theme=light] body .modal.tkm.tkv-neat .tksteps li span{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.25);color:#14221a}
+html[data-theme=light] body .modal.tkm.tkv-neat .tkfacts div,html[data-theme=light] body .modal.tkm.tkv-neat .card,html[data-theme=light] body .modal.tkm.tkv-neat .tkprog{background:rgba(0,0,0,.06)!important}
+html[data-theme=light] body .modal.tkm.tkv-neat .kv dd,html[data-theme=light] body .modal.tkm.tkv-neat .kv dt,html[data-theme=light] body .modal.tkm.tkv-neat .faint,html[data-theme=light] body .modal.tkm.tkv-neat .tiny{color:#34453b}
+html[data-theme=light] body .modal.tkm.tkv-neat .btn.ghost,html[data-theme=light] body .modal.tkm .btn.ghost{color:#14221a;border-color:rgba(0,0,0,.3)}
+html body .modal.tkm .chip{opacity:1!important}
+html:not([data-theme=light]) body .modal.tkm:not(.tkv-sticky) .chip:not(.bad):not(.gold):not(.warn):not(.info):not(.lilac):not(.ok){background:rgba(255,255,255,.16)!important;color:var(--text)!important}
+html body .modal.tkm.tkv-sticky .chip.lilac,html[data-theme=light] body .modal.tkm .chip.lilac{background:rgba(98,70,190,.16)!important;color:#44309a!important}
+html body #modal .modal.tkm.tkv-sticky .chip:not(.bad):not(.gold):not(.warn):not(.lilac):not(.info):not(.ok),html[data-theme=light] body #modal .modal.tkm .chip:not(.bad):not(.gold):not(.warn):not(.lilac):not(.info):not(.ok){background:rgba(0,0,0,.1)!important;color:#14221a!important}
+@media(max-width:700px){html body .modal.tkm{padding:12px!important}}
 /* progress lights: lit steps glow, the current step sweeps with light */
 html body .tkbar span{width:20px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 22%,transparent)}
 html body .tkbar span.on{background:linear-gradient(90deg,var(--ta,var(--gold)),var(--tb,var(--gold)));box-shadow:0 0 9px color-mix(in srgb,var(--ta,var(--gold)) 75%,transparent)}
@@ -5746,6 +5806,7 @@ const dbMine=u=>{u.sticky=u.sticky||[];u.todos=u.todos||[];return u};
 const STK=['#F7DC6F','#8FE3B0','#F5A98E','#9CD7F0','#D5B8F2'];
 const TKCAT=[[/drive|ingest|proxies/i,'footage'],[/edit|lock|online|qc/i,'edit'],[/color|grade/i,'grading'],[/vfx|titles/i,'vfx'],[/sound/i,'sound'],[/review|client|deliver/i,'clients']];
 function tkAttr(t){let c=null;try{const p=P(t.project),n=p&&STG(p)[t.stage]||'';const m=TKCAT.find(x=>x[0].test(n));c=m&&m[1]}catch(e){}const T=tkv('style'),by=tkv('by')==='stage'&&c;const late=t.due&&t.due<Date.now()&&t.status!=='done';return`class="dbrow tk${tkHue(t.project)} tkc${tkHue(t.project)%7+1} tkv-${T}" data-st="${t.status||'todo'}"${t.prio==='high'?' data-pr="high"':''}${late?' data-late="1"':''}${by?` style="--ta:var(--sig-${c});--tb:color-mix(in srgb,var(--sig-${c}) 62%,#fff)"`:''}`}
+window.__tkAttr=tkAttr;
 function tkGo(t,stn){const st=t.status||'todo';if(st==='done')return'';let mine=false;try{mine=[t.assignee,...(t.assignees||[])].includes(meId)||isMgmt()}catch(e){}if(!mine)return'';const a=st==='todo'?`data-act="taskMove" data-arg="${t.id}|1"`:`data-act="taskOpen" data-arg="${t.id}"`;return`<b class="tkgo" ${a} role="button" title="${st==='todo'?'Start':'Next step'}" aria-label="${st==='todo'?'Start this task':'Next step'}" style="--pg:${Math.max(8,Math.round(stn/3*100))}%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></b>`}
 function qtProjects(){const u=me();return visibleProjects().filter(p=>(p.status==='active'||!p.status)&&canDo('proj.tasks',p))}
 function qtHTML(){return'';const L=qtProjects();if(!L.length)return'';const cur=L.some(p=>p.id===V.qtP)?V.qtP:L[0].id;return`<div class="qtrow"><input class="tda qti" data-nolock="1" data-change="qtAdd" placeholder="+ Quick task for me" aria-label="Quick task"><select class="qts" data-change="qtProj" aria-label="Project">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`}
@@ -8405,6 +8466,22 @@ ACT.tkFileOpen=a=>{const[id,fid]=String(a).split('|');const t=S.tasks.find(x=>x.
 {const _tm4=taskModal;taskModal=function(t){const r=_tm4.apply(this,arguments);const box=document.querySelector('#modal .modal');if(!t||!box)return r;
  const fl=t.files||[],open=!t.closed&&!t.cancelled;if(!fl.length&&!open)return r;
  box.insertAdjacentHTML('beforeend',`<div><div class="eyebrow" style="margin:14px 0 6px">Files</div>${fl.map(f=>`<div class="row" style="gap:8px;margin-bottom:6px"><span class="tiny grow" style="word-break:break-all">${esc(f.name)} <span class="faint">· ${tkSize(f.size||0)}</span></span><a class="btn sm ghost" data-act="tkFileOpen" data-arg="${esc(t.id)}|${esc(f.id)}">Open</a></div>`).join('')}${open?`<a class="btn sm" data-act="tkFilePick" data-arg="${esc(t.id)}">＋ Attach files</a><div class="tiny faint" style="margin-top:6px">Kept in the studio OneDrive and removed when the task gets final approval.</div>`:''}</div>`);return r}}
+/* the task window: same colours and style as its card, grows out of the card, compact */
+{let TKFROM=null;const _to=ACT.taskOpen;ACT.taskOpen=function(id,el){try{const c=el&&el.closest&&(el.closest('.dbrow')||el);TKFROM=c&&c.getBoundingClientRect?{r:c.getBoundingClientRect(),t:Date.now()}:null}catch(e){TKFROM=null}return _to.apply(this,arguments)};
+ const _tmX=taskModal;taskModal=function(t){const r=_tmX.apply(this,arguments);try{const box=document.querySelector('#modal .modal');if(!t||!box)return r;
+  const at=window.__tkAttr?window.__tkAttr(t):'';const cl=(/class="([^"]*)"/.exec(at)||[])[1]||'';const kc=(cl.match(/\btkc\d\b/)||['tkc1'])[0],kv=(cl.match(/\btkv-\w+\b/)||['tkv-glass'])[0];
+  box.classList.add('tkm',kc,kv);box.dataset.st=t.status||'todo';if(t.prio==='high')box.dataset.pr='high';
+  const sty=(/style="([^"]*)"/.exec(at)||[])[1];if(sty)box.setAttribute('style',(box.getAttribute('style')||'')+';'+sty);
+  /* level & priority: two compact tiles instead of a dark card */
+  const lp=[...box.querySelectorAll('.card')].find(x=>/Level & priority/i.test(x.textContent));
+  if(lp){const dd=[...lp.querySelectorAll('dd')].map(x=>x.textContent);const f=document.createElement('div');f.className='tkfacts';f.innerHTML=`<div><small>Level</small><b>${esc(dd[0]||'—')}</b></div><div class="${t.prio==='high'?'hi':''}"><small>Priority</small><b>${esc(dd[1]||'—')}</b></div>`;lp.replaceWith(f)}
+  const br=[...box.querySelectorAll('.eyebrow')].find(x=>/^Brief$/i.test(x.textContent.trim()));if(br&&br.nextElementSibling)br.nextElementSibling.classList.add('tkbrief');
+  const an=box.querySelector('[data-act=taskReassign]');if(an){const rw=an.closest('.row');if(rw)rw.classList.add('tkwho')}
+  /* expand out of the task card */
+  const F=TKFROM;TKFROM=null;if(F&&Date.now()-F.t<900&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&box.animate){const f=box.getBoundingClientRect(),c=F.r;if(f.width>0&&f.height>0&&c.width>0){
+   box.animate([{transformOrigin:'0 0',transform:`translate(${c.left-f.left}px,${c.top-f.top}px) scale(${c.width/f.width},${Math.min(1,c.height/f.height)})`,opacity:.6},{transformOrigin:'0 0',transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
+   [...box.children].forEach(x=>x.animate([{opacity:0},{opacity:1}],{duration:200,delay:130,fill:'backwards'}))}}
+ }catch(e){console.warn(e)}return r}}
 {const _tf=ACT.tkFinal;ACT.tkFinal=id=>{const t=S.tasks.find(x=>x.id===id);const had=t&&(t.files||[]).length;_tf(id);if(!t||!t.closed||!had)return;
  tkFn({action:'task_delete',task_id:id}).then(()=>{t.files=[];t.filesGone=Date.now();tlLog(t,'removed the files from OneDrive',null,null,'');save();render()}).catch(e=>toast('Approved, but the OneDrive files could not be removed: '+(e.message||e),'bad'))}}
 
