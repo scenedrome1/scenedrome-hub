@@ -7016,7 +7016,7 @@ function paint(){const{p,v}=cur();if(!v){close();return}const vs=vers(v);const v
   ${ver.fid?'':`<a class="btn sm ghost" href="${esc(ver.url)}" target="_blank" rel="noopener">Source</a>`}${isImg(ver)||!castOK(v)?'':`<a class="iconbtn" data-act="rvCast" title="Play on TV (Chromecast, AirPlay, smart TV)" aria-label="Play on TV">${CASTIC}</a>`}<a class="iconbtn" data-act="rvFs" title="Full screen">⛶</a><a class="iconbtn" data-act="rvClose" title="Close">${ic('x')}</a></div>
  <div class="rv-main"><div class="rv-stage"><div class="rv-area" id="rvArea">${pane(ver,true,ver.label)}${second?pane(second,false,second.label):''}</div>
   <div class="rv-ctl">${isImg(ver)?'':`<a class="iconbtn" id="rvPlay" data-act="rvPlay">▶</a><span class="tiny" id="rvTime" style="min-width:86px;text-align:center">00:00 / 00:00</span><div class="rv-bar" id="rvBar"><div class="rv-fill" id="rvFill"></div><div id="rvMk"></div></div>`}
-   <a class="chip" id="rvDrawB" data-act="rvDraw">✏ Draw</a><span id="rvCols"></span></div></div>
+   ${vs.length>1?`<span class="rv-fsv" role="group" aria-label="Versions">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}<a class="chip ${second?'gold':''}" data-act="rvCmpTog" title="Compare with the previous version" aria-label="Compare versions">⇄</a></span>`:''}<a class="chip" id="rvDrawB" data-act="rvDraw">✏ Draw</a><span id="rvCols"></span></div></div>
   <div class="rv-side"><div id="rvAppr"></div><div class="rv-ch"><b id="rvCnt"></b><a class="tiny right" data-act="rvHide" id="rvHide"></a></div><div class="rv-list" id="rvList"></div>
    <div class="rv-comp"><div class="row" style="gap:6px;margin-bottom:6px">${isImg(ver)?'':`<a class="chip" id="rvTchip" data-act="rvT">⏱ 00:00</a>`}<span class="tiny faint" id="rvHint"></span></div><textarea id="rvTa" rows="2" placeholder="Write a comment…"></textarea><div class="rv-atl" id="rvAtl"></div><div class="row" style="margin-top:8px;gap:10px"><a class="tiny" id="rvAdd" style="display:none" data-act="rvUndo">Undo stroke</a><a class="tiny" data-act="rvAttach" data-arg="n">📎 Attach image / file</a><button class="btn pri sm right" data-act="rvSend">Comment</button></div></div></div></div>
  ${RVS.nv?nvHTML(p,v,ver):''}</div>`;wire();paintSide();paintTools()}
@@ -7080,6 +7080,7 @@ addEventListener('keydown',e=>{if(!document.getElementById('rvw'))return;const t
  if(e.key==='Escape'){if(RVS.nv){RVS.nv=null;paint()}else close();return}
  if(typing)return;const m=mediaEl();if(!m||m.tagName!=='VIDEO')return;
  if(e.key===' '){e.preventDefault();m.paused?m.play().catch(()=>{}):m.pause()}else if(e.key==='ArrowLeft'){m.currentTime=Math.max(0,m.currentTime-(e.shiftKey?10:2))}else if(e.key==='ArrowRight'){m.currentTime=m.currentTime+(e.shiftKey?10:2)}},true);
+function rvKeep(t,pl){if(!(t>0))return;const n=mediaEl();if(!n||n.tagName!=='VIDEO')return;const go=()=>{try{n.currentTime=Math.min(t,(n.duration||t)-.05)}catch(e){}if(pl)n.play().catch(()=>{})};n.readyState>=1?go():n.addEventListener('loadedmetadata',go,{once:true})}
 function rvFit(){[0,120,400,900].forEach(ms=>setTimeout(()=>{if(document.getElementById('rvw'))fit()},ms))}
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const r=document.getElementById('rvw');if(r&&RVS.fsReal&&!(document.fullscreenElement||document.webkitFullscreenElement)){RVS.fsReal=false;RVS.pfsMan=false;r.classList.remove('rv-pfs','rv-showctl')}if(r)rvFit()}));
 let CTT=null;document.addEventListener('click',e=>{const r=document.getElementById('rvw');if(!r||!r.classList.contains('rv-pfs')||RVS.tool)return;if(!e.target.closest('#rvArea'))return;const on=!r.classList.contains('rv-showctl');r.classList.toggle('rv-showctl',on);clearTimeout(CTT);if(on)CTT=setTimeout(()=>r.classList.remove('rv-showctl'),3500)});
@@ -7095,7 +7096,8 @@ Object.assign(ACT,{
  rvOpen:a=>{const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(!v)return;RVS.p=pid;RVS.v=vid;RVS.ver=vers(v).slice(-1)[0].id;RVS.cmp=null;RVS.sel=null;RVS.tool=false;RVS.strokes=[];RVS.reply=null;RVS.chg=false;RVS.nv=null;RVS.fail={};RVS.dur=0;RVS.useT=true;document.body.style.overflow='hidden';paint();setTimeout(rvRot,0);loadCm().then(()=>{paintSide()});sub()},
  rvClose:()=>close(),
  rvRefresh:async(pid,gid)=>{if(!document.getElementById('rvw')||RVS.p!==pid)return;const{v}=cur();if(!v||v.gid!==gid)return;try{if(window.__ml)await window.__ml.prefetch(v)}catch(e){}RVS.ver=vers(v).slice(-1)[0].id;paint()},
- rvVer:id=>{RVS.ver=id;RVS.cmp=null;RVS.sel=null;RVS.strokes=[];RVS.tool=false;RVS.reply=null;RVS.chg=false;RVS.dur=0;paint()},
+ rvVer:id=>{const m0=mediaEl();const t0=m0&&m0.tagName==='VIDEO'?m0.currentTime:0,pl0=!!(m0&&m0.tagName==='VIDEO'&&!m0.paused);RVS.ver=id;RVS.cmp=null;RVS.sel=null;RVS.strokes=[];RVS.tool=false;RVS.reply=null;RVS.chg=false;RVS.dur=0;paint();rvKeep(t0,pl0)},
+ rvCmpTog:()=>{const{v}=cur();const vs=vers(v),ver=curVer();const i=vs.findIndex(x=>x.id===ver.id);const prev=vs[i-1]||vs[i+1];const m0=mediaEl();const t0=m0&&m0.tagName==='VIDEO'?m0.currentTime:0,pl0=!!(m0&&m0.tagName==='VIDEO'&&!m0.paused);RVS.cmp=RVS.cmp?null:(prev&&prev.id)||null;paint();rvKeep(t0,pl0)},
  rvPlay:()=>{const m=mediaEl();if(!m||m.tagName!=='VIDEO')return;m.paused?m.play().catch(()=>{}):m.pause()},
  rvFs:()=>{const r=document.getElementById('rvw');if(!r)return;const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
   /* clean full screen: just the picture — tap shows the controls for a moment; ✕ or Esc leaves */
@@ -7174,6 +7176,7 @@ const st=document.createElement('style');st.id='rv-style';st.textContent=`
 #rvw.rv-pfs #rvPfsX{display:inline-flex;position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:5;background:rgba(0,0,0,.55);border-radius:50%;width:38px;height:38px;align-items:center;justify-content:center}
 #rvw .rv-top{display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px));border-bottom:1px solid var(--line2,#244);flex-wrap:wrap;flex:none}
 #rvw:not(.rv-pfs) .rv-main{padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#rvw .rv-fsv{display:none}#rvw.rv-pfs .rv-fsv{display:flex;gap:6px;align-items:center;max-width:44%;overflow-x:auto;flex:none;scrollbar-width:none}#rvw.rv-pfs .rv-fsv::-webkit-scrollbar{display:none}#rvw.rv-pfs .rv-fsv .chip{flex:none;min-height:32px;display:inline-flex;align-items:center}
 #rvw .rv-vers{display:flex;gap:6px;flex-wrap:wrap}#rvw .rv-vers .chip{cursor:pointer}
 #rvw .rv-sel{background:var(--panel,#0b1a13);color:inherit;border:1px solid var(--line2,#244);border-radius:10px;padding:6px 8px}
 #rvw .rv-main{flex:1;min-height:0;display:flex}
@@ -7436,7 +7439,7 @@ let WT=null;function warmScreen(){clearTimeout(WT);WT=setTimeout(()=>{const ids=
 const _rFast=render;render=function(){const r=_rFast.apply(this,arguments);try{warmScreen()}catch(e){}return r};
 addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-act="rvOpen"][data-arg]');if(t){const[pid,vid]=String(t.dataset.arg).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v){abortThumbs();prefetch(v)}}},true);
 setTimeout(()=>{call({action:'warm'}).catch(()=>{})},1500);setInterval(()=>{if(document.visibilityState==='visible')call({action:'warm'}).catch(()=>{})},240000);
-const _rvo=ACT.rvOpen;ACT.rvOpen=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v&&(v.vers||[]).some(x=>x.fid)){abortThumbs();try{await prefetch(v)}catch(e){toast(String((e&&e.message)||e),'bad');return}}return _rvo.apply(this,arguments)};
+const _rvo=ACT.rvOpen;ACT.rvOpen=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.previews||[]).find(x=>x.id===vid);if(v&&(v.vers||[]).some(x=>x.fid)){abortThumbs();const all=(v.vers||[]).map(x=>x.fid).filter(Boolean),last=all.slice(-1);try{await muGet(last)}catch(e){toast(String((e&&e.message)||e),'bad');return}if(all.length>1)setTimeout(()=>{muGet(all).catch(()=>{})},0)}return _rvo.apply(this,arguments)};
 
 /* editing or deleting a library review is for the producer, the General Manager and the owner — deleting also removes the OneDrive files */
 const _pvE=ACT.pvEdit,_pvD=ACT.pvDel;const isLibPv=(p,vid)=>{const v=(p&&p.previews||[]).find(x=>x.id===vid);return v&&(v.vers||[]).some(x=>x.fid)?v:null};
