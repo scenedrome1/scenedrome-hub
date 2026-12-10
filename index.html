@@ -4404,7 +4404,90 @@ async function compressVideo(f,onp){const url=URL.createObjectURL(f);const v=doc
  const rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:Math.min(bps,2600000),audioBitsPerSecond:96000});const parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
  const done=new Promise(r=>rec.onstop=r);let raf;const draw=()=>{x.drawImage(v,0,0,w,h);if(onp)onp(Math.min(99,Math.round(v.currentTime/dur*100)));raf=requestAnimationFrame(draw)};
  rec.start(500);await v.play();draw();await new Promise(r=>v.onended=r);rec.stop();cancelAnimationFrame(raf);await done;try{ac&&ac.close()}catch(e){}URL.revokeObjectURL(url);
- return new Blob(parts,{type:mt.split(';')[0]})}
+ return fmp4Fix(new Blob(parts,{type:mt.split(';')[0]}))}
+/* fragmented MP4 (what MediaRecorder writes) -> normal MP4 with the index up front. No re-encoding; any problem returns the original blob. */
+async function fmp4Fix(blob){
+ try{
+  if(!blob||!/mp4/i.test(blob.type||'')||blob.size<64||blob.size>600*1048576)return blob;
+  const rd=async(o,n)=>new DataView(await blob.slice(o,o+n).arrayBuffer());
+  const u32=(d,o)=>d.getUint32(o),u64=(d,o)=>d.getUint32(o)*4294967296+d.getUint32(o+4);
+  const tag=(d,o)=>String.fromCharCode(d.getUint8(o),d.getUint8(o+1),d.getUint8(o+2),d.getUint8(o+3));
+  /* top-level boxes */
+  const top=[];let p=0;
+  while(p+8<=blob.size){const h=await rd(p,16);let sz=u32(h,0);const t=tag(h,4);let hs=8;if(sz===1){sz=u64(h,8);hs=16}else if(sz===0)sz=blob.size-p;if(sz<hs||p+sz>blob.size)return blob;top.push({t,o:p,s:sz,hs});p+=sz}
+  const moov=top.find(b=>b.t==='moov'),ftyp=top.find(b=>b.t==='ftyp');
+  if(!moov||!ftyp||!top.some(b=>b.t==='moof'))return blob;
+  const mb=new Uint8Array(await blob.slice(moov.o,moov.o+moov.s).arrayBuffer());
+  const kids=(buf,s,e)=>{const r=[];const d=new DataView(buf.buffer,buf.byteOffset);let q=s;while(q+8<=e){let sz=d.getUint32(q);const t=tag(d,q+4);let hs=8;if(sz===1){sz=d.getUint32(q+12);hs=16}if(sz<hs||q+sz>e)break;r.push({t,o:q,s:sz,hs});q+=sz}return r};
+  const find=(buf,b,t)=>kids(buf,b.o+b.hs,b.o+b.s).find(k=>k.t===t);
+  const mD=new DataView(mb.buffer,mb.byteOffset);
+  const root={o:0,s:mb.length,hs:8};
+  const mvhd=find(mb,root,'mvhd'),mvex=find(mb,root,'mvex');
+  if(!mvhd||!mvex)return blob;
+  const traks=kids(mb,8,mb.length).filter(k=>k.t==='trak');
+  const T={};/* by track id */
+  const trexMap={};for(const k of kids(mb,mvex.o+8,mvex.o+mvex.s)){if(k.t==='trex'){trexMap[u32(mD,k.o+12)]={dur:u32(mD,k.o+20),size:u32(mD,k.o+24),fl:u32(mD,k.o+28)}}}
+  for(const tk of traks){const tkhd=find(mb,tk,'tkhd');const v=mb[tkhd.o+8];const id=u32(mD,tkhd.o+(v?28:20));const mdia=find(mb,tk,'mdia');const mdhd=find(mb,mdia,'mdhd');const hdlr=find(mb,mdia,'hdlr');const minf=find(mb,mdia,'minf');const stbl=find(mb,minf,'stbl');const vm=mb[mdhd.o+8];
+   T[id]={tk,tkhd,mdia,mdhd,minf,stbl,ts:u32(mD,mdhd.o+(vm?28:20)),kind:tag(mD,hdlr.o+16),smp:[],dts:null}}
+  /* fragments */
+  for(let i=0;i<top.length;i++){const mf=top[i];if(mf.t!=='moof')continue;const fb=new Uint8Array(await blob.slice(mf.o,mf.o+mf.s).arrayBuffer());const fd=new DataView(fb.buffer);
+   for(const traf of kids(fb,8,fb.length).filter(k=>k.t==='traf')){let base=null,tid=0,dDur=0,dSize=0,dFl=0,dbm=false;let tfdt=null;const runs=[];
+    for(const k of kids(fb,traf.o+8,traf.o+traf.s)){
+     if(k.t==='tfhd'){const fl=fd.getUint32(k.o+8)&0xffffff;tid=fd.getUint32(k.o+12);let q=k.o+16;if(fl&1){base=fd.getUint32(q)*4294967296+fd.getUint32(q+4);q+=8}if(fl&2)q+=4;const tx=trexMap[tid]||{dur:0,size:0,fl:0};dDur=tx.dur;dSize=tx.size;dFl=tx.fl;if(fl&8){dDur=fd.getUint32(q);q+=4}if(fl&16){dSize=fd.getUint32(q);q+=4}if(fl&32){dFl=fd.getUint32(q);q+=4}dbm=!!(fl&0x20000)}
+     else if(k.t==='tfdt'){const v=fb[k.o+8];tfdt=v?fd.getUint32(k.o+12)*4294967296+fd.getUint32(k.o+16):fd.getUint32(k.o+12)}
+     else if(k.t==='trun')runs.push(k)}
+    const tr=T[tid];if(!tr)continue;if(base===null)base=mf.o;/* default-base-is-moof, or the first traf of a moof */
+    let cur=null;
+    for(const k of runs){const v=fb[k.o+8];const fl=fd.getUint32(k.o+8)&0xffffff;const n=fd.getUint32(k.o+12);let q=k.o+16;let off=base;if(fl&1){off=base+fd.getInt32(q);q+=4}else off=cur===null?base:cur;let first=null;if(fl&4){first=fd.getUint32(q);q+=4}
+     for(let j=0;j<n;j++){let d=dDur,sz=dSize,f=dFl,c=0;if(fl&0x100){d=fd.getUint32(q);q+=4}if(fl&0x200){sz=fd.getUint32(q);q+=4}if(fl&0x400){f=fd.getUint32(q);q+=4}else if(j===0&&first!==null)f=first;if(fl&0x800){c=v?fd.getInt32(q):fd.getUint32(q);q+=4}
+      tr.smp.push({o:off,s:sz,d,sync:!(f&0x10000),c});off+=sz}
+     cur=off}}}
+  const ids=Object.keys(T);let any=false;for(const id of ids)if(T[id].smp.length)any=true;if(!any)return blob;
+  /* new mdat layout: keep original byte order */
+  const all=[];for(const id of ids)for(const s of T[id].smp)all.push([s,+id]);all.sort((a,b)=>a[0].o-b[0].o);
+  let acc=0;const slices=[];for(const[s]of all){s.n=acc;acc+=s.s;const L=slices[slices.length-1];if(L&&L[1]===s.o)L[1]+=s.s;else slices.push([s.o,s.o+s.s])}
+  const mdatSize=acc+16;
+  /* build moov */
+  const W=(...a)=>{let n=0;for(const x of a)n+=x.length;const r=new Uint8Array(n);let o=0;for(const x of a){r.set(x,o);o+=x.length}return r};
+  const b32=n=>{const r=new Uint8Array(4);new DataView(r.buffer).setUint32(0,n>>>0);return r},bi32=n=>{const r=new Uint8Array(4);new DataView(r.buffer).setInt32(0,n);return r};
+  const box=(t,...c)=>{const body=W(...c);return W(b32(body.length+8),new TextEncoder().encode(t),body)};
+  const full=(t,v,fl,...c)=>box(t,new Uint8Array([v,fl>>16&255,fl>>8&255,fl&255]),...c);
+  const src=(b)=>mb.subarray(b.o,b.o+b.s);
+  const ftypB=new Uint8Array(await blob.slice(ftyp.o,ftyp.o+ftyp.s).arrayBuffer());
+  const movieTs=u32(mD,mvhd.o+(mb[mvhd.o+8]?28:20));
+  let movieDur=0;const trakOut=[];
+  /* header size depends on moov size: build once with offset 0, measure, rebuild */
+  const build=(dataStart)=>{const tkb=[];movieDur=0;
+   for(const id of ids){const t=T[id];const sm=t.smp;const durMedia=sm.reduce((a,s)=>a+s.d,0);const durMovie=Math.round(durMedia*movieTs/t.ts);movieDur=Math.max(movieDur,durMovie);
+    const stts=[];let lastD=-1;for(const s of sm){if(s.d===lastD)stts[stts.length-1][0]++;else{stts.push([1,s.d]);lastD=s.d}}
+    const sttsB=full('stts',0,0,b32(stts.length),...stts.map(e=>W(b32(e[0]),b32(e[1]))));
+    const stszB=full('stsz',0,0,b32(0),b32(sm.length),...[W(...sm.map(s=>b32(s.s)))]);
+    const stscB=full('stsc',0,0,b32(1),b32(1),b32(1),b32(1));
+    const stcoB=full('stco',0,0,b32(sm.length),W(...sm.map(s=>b32(dataStart+s.n))));
+    let extra=[];if(t.kind==='vide'&&sm.some(s=>!s.sync)){const ss=[];sm.forEach((s,i)=>{if(s.sync)ss.push(i+1)});extra.push(full('stss',0,0,b32(ss.length),W(...ss.map(b32))))}
+    if(sm.some(s=>s.c)){const cc=[];for(const s of sm){const L=cc[cc.length-1];if(L&&L[1]===s.c)L[0]++;else cc.push([1,s.c])}extra.push(full('ctts',1,0,b32(cc.length),...cc.map(e=>W(b32(e[0]),bi32(e[1])))))}
+    const stsd=src(find(mb,t.stbl,'stsd'));
+    const stblN=box('stbl',stsd,sttsB,...extra,stscB,stszB,stcoB);
+    /* rebuild minf / mdia / trak keeping every other child */
+    const kidsOf=(b,repl)=>W(...kids(mb,b.o+b.hs,b.o+b.s).map(k=>repl[k.t]!==undefined?repl[k.t]:src(k)));
+    const mdhdC=new Uint8Array(src(t.mdhd));const mv=mdhdC[8];const mdv=new DataView(mdhdC.buffer);if(mv){mdv.setUint32(32,Math.floor(durMedia/4294967296));mdv.setUint32(36,durMedia>>>0)}else mdv.setUint32(24,durMedia);
+    const minfN=box('minf',kidsOf(t.minf,{stbl:stblN}));
+    const mdiaN=box('mdia',kidsOf(t.mdia,{minf:minfN,mdhd:mdhdC}));
+    const tkhdC=new Uint8Array(src(t.tkhd));const tv=tkhdC[8];const tdv=new DataView(tkhdC.buffer);if(tv){tdv.setUint32(32,Math.floor(durMovie/4294967296));tdv.setUint32(36,durMovie>>>0)}else tdv.setUint32(28,durMovie);
+    const kk=kids(mb,t.tk.o+t.tk.hs,t.tk.o+t.tk.s).filter(k=>k.t!=='edts');
+    tkb.push(box('trak',...kk.map(k=>k.t==='tkhd'?tkhdC:k.t==='mdia'?mdiaN:src(k))))}
+   const mvhdC=new Uint8Array(src(mvhd));const mdv=new DataView(mvhdC.buffer);if(mvhdC[8]){mdv.setUint32(32,Math.floor(movieDur/4294967296));mdv.setUint32(36,movieDur>>>0)}else mdv.setUint32(24,movieDur);
+   const others=kids(mb,8,mb.length).filter(k=>k.t!=='mvhd'&&k.t!=='trak'&&k.t!=='mvex'&&k.t!=='edts').map(src);
+   return box('moov',mvhdC,...tkb,...others)};
+  let moovN=build(0);const dataStart=ftypB.length+moovN.length+16;moovN=build(dataStart);
+  if(dataStart+acc>4294967000)return blob;
+  const mdatH=W(b32(1),new TextEncoder().encode('mdat'),b32(0),b32(mdatSize));
+  const parts=[ftypB,moovN,mdatH];for(const[a,b]of slices)parts.push(blob.slice(a,b));
+  const out=new Blob(parts,{type:'video/mp4'});
+  return out.size>0?out:blob;
+ }catch(e){return blob}
+}
+window.__fmp4Fix=fmp4Fix;
 async function videoPoster(blob){const url=URL.createObjectURL(blob);const v=document.createElement('video');v.src=url;v.muted=true;v.playsInline=true;try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,6000)});v.currentTime=Math.min(.5,(v.duration||1)/3);await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});const s=Math.min(1,420/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s)||320;c.height=Math.round(v.videoHeight*s)||180;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(e){return''}finally{URL.revokeObjectURL(url)}}
 const _pf50=processFile;processFile=function(f,maxSide){const mime=f.type||'';if(!mime.startsWith('video/'))return _pf50(f,V.v==='group'?(maxSide||1600):maxSide);
  return(async()=>{if(f.size>400*1048576)return{err:`${f.name}: videos over 400 MB can’t be compressed here — share it as a link`};let blob=f;
@@ -7484,7 +7567,7 @@ async function lightRun(f,onp){const url=URL.createObjectURL(f);const v=document
   vis=()=>{if(document.hidden){v.pause();if(rec.state==='recording')rec.pause()}else{if(rec.state==='paused')rec.resume();v.play().catch(()=>{})}};
   await v.play();rec.start();draw();document.addEventListener('visibilitychange',vis);if(document.hidden)vis();
   await ended;rec.stop();await done;
-  const out=new File(parts,f.name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});if(!out.size||out.size>=f.size*0.9)return f;return out}
+  const fixed=window.__fmp4Fix?await window.__fmp4Fix(new Blob(parts,{type:'video/mp4'})):new Blob(parts,{type:'video/mp4'});const out=new File([fixed],f.name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});if(!out.size||out.size>=f.size*0.9)return f;return out}
  finally{cancelAnimationFrame(raf);if(vis)document.removeEventListener('visibilitychange',vis);v.onerror=null;v.pause();if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}if(st)st.getTracks().forEach(t=>t.stop());if(ac)ac.close().catch(()=>{});v.removeAttribute('src');URL.revokeObjectURL(url)}}
 /* owner tool: make a 720p light copy of every video already in the Review library and add it as the newest version (the original stays as the older version, nothing is deleted). Smallest first; run from the browser console: __lightenAll({limit:1}) */
 window.__lightenAll=async function(opt){opt=opt||{};if(!isOwner())return'owner only';const L=window.__lightLog=window.__lightLog||[];const say=m=>{L.push(new Date().toTimeString().slice(0,8)+' '+m);console.log('[light]',m)};
