@@ -1260,19 +1260,19 @@ corporate:{label:'Corporate / explainer',stages:['Brief','Script','Storyboard','
 music:{label:'Music video',stages:['Brief & treatment','Drive received','Ingest','Edit','Artist review','VFX & color','Final','Deliver'],team:'Producer · Editor · VFX · Colorist',deliver:'Master, vertical versions'}};
 const SCENARIOS=[
 ['New client inquiry','A brand or channel asks for work',[['Account manager','Logs the inquiry, creates the client contact and a project in “Brief & quotation”'],['Owner','Prices it in the Cashflow (pitching)'],['Portal','Client gets a login and sees the brief and quotation']],'Owner, account manager'],
-['Quotation approved & advance paid','Client signs and pays the advance',[['Owner','Records the payment in the Cashflow'],['Owner','Publishes figures — client’s paid/remaining updates'],['Producer','Builds the crew; everyone added is notified']],'Client, producer, crew'],
+['Quotation approved & advance paid','Client signs and pays the advance',[['Owner','Records the payment in the Cashflow'],['Owner','Publishes figures — client’s paid/remaining updates'],['Post producer','Builds the crew; everyone added is notified']],'Client, producer, crew'],
 ['Drive arrives','A client drive or card lands at the studio',[['Runner / DIT','Logs it: serial number, capacity, owner client, project'],['DIT','Scans the folder — files, size, formats and camera are detected'],['Portal','Producer is notified; drive shows “Received”']],'Producer, DIT'],
 ['Ingest & backup','Footage copied and protected',[['DIT','Copies to NAS, verifies checksum, makes a second copy'],['DIT','Updates ingest % and marks proxies done'],['Portal','Drive becomes “Ready to return”; editors are notified']],'Producer, editors'],
-['Offline editing','Editors cut scenes and episodes',[['Editor','Updates scene status / durations or imports an EDL'],['Portal','Episode and show progress roll up automatically'],['Producer','Moves the episode to client review']],'Producer, manager'],
-['Client review','A version is ready to watch',[['Producer','Adds a Frame.io preview with a watermark'],['Client','Comments in the client thread'],['Producer','Turns notes into tasks with spec sheets']],'Client, crew'],
-['Handoff to a partner studio','Sound mix or VFX done with a buddy studio',[['Producer','Assigns a handoff task to the partner with the spec sheet'],['Partner','Works from its collab hub and chats with the crew'],['Partner','Delivers via OneDrive / Frame.io link']],'Partner, producer'],
-['Delivery','Final export to the client',[['Online editor','Exports to the delivery spec and QCs'],['Producer','Shares the delivery link; drive returned and logged'],['Portal','Project marked delivered; client notified']],'Client, owner'],
+['Offline editing','Editors cut scenes and episodes',[['Editor','Updates scene status / durations or imports an EDL'],['Portal','Episode and show progress roll up automatically'],['Post producer','Moves the episode to client review']],'Producer, manager'],
+['Client review','A version is ready to watch',[['Post producer','Adds a Frame.io preview with a watermark'],['Client','Comments in the client thread'],['Post producer','Turns notes into tasks with spec sheets']],'Client, crew'],
+['Handoff to a partner studio','Sound mix or VFX done with a buddy studio',[['Post producer','Assigns a handoff task to the partner with the spec sheet'],['Partner','Works from its collab hub and chats with the crew'],['Partner','Delivers via OneDrive / Frame.io link']],'Partner, producer'],
+['Delivery','Final export to the client',[['Online editor','Exports to the delivery spec and QCs'],['Post producer','Shares the delivery link; drive returned and logged'],['Portal','Project marked delivered; client notified']],'Client, owner'],
 ['Payment received','Client pays an installment',[['Owner','Logs it in the Cashflow'],['Owner','Publishes figures — client’s remaining and loyalty tier update'],['Finance officer','Reconciles']],'Client, finance'],
 ['Project closed → marketing','Delivered work becomes reach',[['Portal','Creates marketing tasks: case study, BTS, testimonial request, showreel'],['Marketing lead','Asks the client’s approval before showing work'],['Marketing lead','Schedules and publishes']],'Marketing, owner'],
 ['Leave request','Someone needs time off',[['Team member','Requests leave from their dashboard'],['Manager / HR','Approves or declines; balance updates'],['Portal','Producers see who is away']],'Manager, producer'],
-['New hire or freelancer','Someone joins the studio',[['Owner','Adds the user with a job title — access defaults apply'],['Owner','Adjusts access for that person only'],['Producer','Adds them to projects']],'Owner, producer'],
+['New hire or freelancer','Someone joins the studio',[['Owner','Adds the user with a job title — access defaults apply'],['Owner','Adjusts access for that person only'],['Post producer','Adds them to projects']],'Owner, producer'],
 ['Studio device lent out','A laptop, camera or drive leaves the studio',[['IT / DIT','Logs who has it, for which project, and when it is due back'],['Portal','Custody log keeps every handover'],['IT / DIT','Logs the return and condition']],'IT, owner'],
-['Project expense','A producer spends on a project',[['Producer','Sends an expense request with amount and note'],['Owner / finance','Adds it to the Cashflow and marks it done'],['Portal','Producer sees it was recorded']],'Owner, finance'],
+['Project expense','A producer spends on a project',[['Post producer','Sends an expense request with amount and note'],['Owner / finance','Adds it to the Cashflow and marks it done'],['Portal','Producer sees it was recorded']],'Owner, finance'],
 ['Monthly evaluation & overtime','End of the month',[['Manager','Evaluates people and logs overtime'],['Owner','Pays salaries and overtime in the Cashflow'],['Portal','Each person sees their evaluation']],'Owner, team']];
 const MKT_CH=['Instagram','LinkedIn','Behance','Vimeo','Website','Google Business','Newsletter','Showreel','Awards & festivals','Client care'];
 const MKT_ST=[['idea','Ideas'],['draft','In progress'],['approval','Needs approval'],['scheduled','Scheduled'],['published','Published']];
@@ -1665,6 +1665,9 @@ function unread(){return S.notifs.filter(n=>n.to===meId&&!n.read).length}
 const jobOf=u=>{const j=JOBS[u.job]||JOBS.freelancer;return u.jobDesc?Object.assign({},j,{sum:u.jobDesc.sum!=null?u.jobDesc.sum:j.sum,duties:u.jobDesc.duties||j.duties}):j};
 const gmU=u=>{u=u||me();return !!u&&!isExt(u)&&jobsOf(u).includes('genmgr')};
 const jobsOf=u=>{const l=[...new Set([u.job,...(u.jobs||[])])].filter(k=>JOBS[k]);return l.length>1?l.filter(k=>k!=='none'):l};
+/* the studio's own account (owner + founder job) is not a follower or reviewer; the review team is the CEO, the General Manager, managers and the post producer */
+const isStudioAcc=u=>!!u&&u.role==='owner'&&u.job==='founder';
+const reviewTeam=()=>S.users.filter(u=>!u.suspended&&!isStudioAcc(u)&&(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')||jobsOf(u).includes('postprod'))).map(u=>u.id);
 const jobAccess=u=>[...new Set(jobsOf(u).flatMap(k=>JOBS[k].access||[]))].filter(k=>!k.startsWith('fin.')||k==='fin.expenses');
 const jobTitles=u=>{const k=(u.job&&u.job!=='none'&&JOBS[u.job])?u.job:jobsOf(u)[0];return k&&JOBS[k]?JOBS[k].t:''};
 const DASH_RANK={owner:4,lead:3,producer:2,artist:1,partner:0,client:0};
@@ -1818,7 +1821,7 @@ const names={overview:'Overview',breakdown:TYPES[p.type].episodic?EPL(p)+' & '+T
 return`<div class="card phead">${p.poster?`<img class="pposter" src="${esc(p.poster)}" alt="" loading="lazy" decoding="async">`:''}<span class="chip pstag ${p.status==='done'?'ok':p.status==='pitching'?'lilac':p.status==='cancelled'?'bad':p.status==='onhold'?'warn':'gold'}">${esc({active:'In production',onhold:'On hold',pitching:'Pitching',done:'Delivered',cancelled:'Cancelled'}[p.status||'active']||'In production')}</span>${ring(projProg(p),66)}<div class="grow"><div class="eyebrow">${[TYPES[p.type].label,p.genre,p.format].filter((x,i,a)=>x&&a.indexOf(x)===i).map(esc).join(' · ')}</div><h1 style="margin:4px 0">${esc(p.name)}</h1><div class="faint tiny">${[prodName(p),p.status==='done'?'Delivered':((String(pDue(p)[0]).match(/\d{1,2} [A-Za-z]{3,9}/)||[])[0]||pDue(p)[0])].filter(x=>x&&x!=='—').map(esc).join(' · ')}</div></div><!--PHR--></div>
 <div class="tabs">${tabs.map(t=>`<a class="${V.tab===t?'on':''}" data-act="tab" data-arg="${t}">${names[t]}</a>`).join('')}</div>${TABS[V.tab](p)}`};
 const TABS={};
-TABS.overview=p=>{const u=me();const ppl=[[p.producer,'Producer'],...p.team.map(i=>[i,(PROJ_ROLES[pRole(p,i)]?PROJ_ROLES[pRole(p,i)]+' · ':'')+((U(i)||{}).title||'')])].filter(x=>U(x[0]));const rem=p.quote-p.paid;const showMoney=(u.role==='client'&&p.client===u.id)||finRowsFor().some(r=>r.link===p.id);const row=S.fin.rows.find(r=>r.link===p.id);
+TABS.overview=p=>{const u=me();const ppl=[[p.producer,'Post producer'],...p.team.map(i=>[i,(PROJ_ROLES[pRole(p,i)]?PROJ_ROLES[pRole(p,i)]+' · ':'')+((U(i)||{}).title||'')])].filter(x=>U(x[0]));const rem=p.quote-p.paid;const showMoney=(u.role==='client'&&p.client===u.id)||finRowsFor().some(r=>r.link===p.id);const row=S.fin.rows.find(r=>r.link===p.id);
 const crewEdit=canDo('proj.crew',p)&&(u.role==='owner'||p.producer===u.id||can('proj.all'));
 return`<div class="grid g3"><div class="card span2"><h3>Flow</h3>${p.episodes&&!(p.type==='doc'&&p.docStyle==='film')?seriesMini(p):stagesBar(p,p.stage,p.status==='done')}<div style="margin-top:18px"><div class="eyebrow" style="margin-bottom:6px">Brief</div><div>${esc(p.brief)}</div></div>
 ${projSpecsHTML(p)}</div>
@@ -2081,7 +2084,7 @@ modal(d.id?'Edit '+esc(d.code):'Log a drive or device',`<form data-form="dev" da
 <label>Client<select name="client"><option value="">—</option>${S.users.filter(u=>u.role==='client').map(c=>`<option value="${c.id}" ${(d.client||pre.client)===c.id?'selected':''}>${esc(c.company||c.name)}</option>`).join('')}</select></label><label>Project<select name="project"><option value="">— internal —</option>${projs.map(p=>`<option value="${p.id}" ${(d.project||pre.project)===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
 <label>Capacity (GB)<input type="number" name="capGB" value="${v('capGB',0)}"></label><label>Used (GB)<input type="number" step="0.1" name="usedGB" value="${v('usedGB',0)}"></label><label>Location<input name="location" value="${v('location','DIT desk')}"></label><label>Due back<input type="date" name="dueBack" value="${d.dueBack?new Date(d.dueBack).toISOString().slice(0,10):''}"></label>
 <label class="full">Content<textarea name="content" rows="2">${v('content')}</textarea></label><label>Files<input type="number" name="files" value="${v('files',0)}"></label><label>Camera / format hint<input name="camera" value="${v('camera')}"></label><input type="hidden" name="formats" value="${esc((d.formats||pre.formats||[]).join(','))}"><input type="hidden" name="video" value="${v('video',0)}">
-<div class="full row"><button class="btn pri right" type="submit">${d.id?'Save':'Log it & notify the producer'}</button></div></form>`)}
+<div class="full row"><button class="btn pri right" type="submit">${d.id?'Save':'Log it & notify the post producer'}</button></div></form>`)}
 async function scanFolder(list){const files=Array.from(list);if(!files.length)return;const ext={};let total=0,video=0,minT=Infinity,maxT=0;const VID=/\.(mov|mxf|mp4|r3d|braw|ari|arx|crm|mts|m2ts|avi|dng|cine)$/i;const AUD=/\.(wav|aif|aiff|mp3|bwf)$/i;
 for(const f of files){total+=f.size;const m=f.name.match(/\.([^.]+)$/);const e=m?m[1].toUpperCase():'—';ext[e]=(ext[e]||0)+1;if(VID.test(f.name))video++;if(f.lastModified){minT=Math.min(minT,f.lastModified);maxT=Math.max(maxT,f.lastModified)}}
 const paths=files.map(f=>f.webkitRelativePath||f.name).join('\n');let camera='Unknown';
@@ -2265,7 +2268,7 @@ reactDo:a=>{closeModal();ACT.react(a)},
 unpend:i=>{pending.splice(+i,1);renderPending()},
 taskOpen:id=>{const t=S.tasks.find(x=>x.id===id);if(t)taskModal(t)},
 taskMove:(a,el,e)=>{const[id,d]=a.split('|');const t=S.tasks.find(x=>x.id===id);const order=['todo','doing','review','done'];const prev=t.status;t.status=order[Math.max(0,Math.min(3,order.indexOf(t.status)+(+d)))];if(prev===t.status)return;
-const p=P(t.project);const lbl={todo:'To do',doing:'In progress',review:'In review',done:'Done'}[t.status];notify([p.producer,t.assignee],`${me().name} moved "${t.title}" to ${lbl}`,{v:'project',p:p.id,tab:'tasks',k:t.id});save();closeModal();render();
+const p=P(t.project);const lbl={todo:'To do',doing:'In progress',review:'In review',done:'Done'}[t.status];notify([t.follow,t.assignee],`${me().name} moved "${t.title}" to ${lbl}`,{v:'project',p:p.id,tab:'tasks',k:t.id});save();closeModal();render();
 if(t.status==='done'){confetti(e.clientX||innerWidth/2,e.clientY||innerHeight/2);toast('Nice one! 🎉 '+t.title+' is done','ok')}else toast(`Moved to ${lbl}`)},
 newTask:pid=>taskForm(pid),
 toggleEp:n=>{const k=V.p+'-'+n;V.open[k]=!V.open[k];render()},
@@ -2287,7 +2290,7 @@ jobRemove:a=>{const[id,k]=a.split('|');const x=U(id);if(!x||!can('admin.users'))
 jobDescReset:id=>{const x=U(id);if(!x||!can('admin.users'))return;delete x.jobDesc;save();render();toast('Back to the standard description')},
 resetDemo:()=>{try{localStorage.removeItem(KEY)}catch(e){}S=seed();save();render();toast('Demo data reset','ok')},
 again:id=>{const p=P(id);const what=p?`another project like “${p.name}”`:id==='ai'?'the AI VFX offer':'a new project';modal('Let’s make something',`<form data-form="again" data-arg="${esc(id)}" class="col"><p class="muted" style="margin:0">Tell us a little about ${esc(what)} — your producer will get back to you.</p><label>What do you have in mind?<textarea name="msg" rows="4" required placeholder="Format, timing, budget range…"></textarea></label><button class="btn pri" type="submit">Send to SCENEDROME</button></form>`)},
-newProject:()=>modal('New project',`<form data-form="project" class="formgrid"><label class="full">Name<input name="name" required></label><label>Type<select name="type" data-change="npType">${Object.entries(TYPES).filter(([k])=>k!=='design').map(([k,T])=>`<option value="${k}">${esc(T.label)}</option>`).join('')}</select></label><label>Genre<input name="genre" list="np-genres" placeholder="Genre"><datalist id="np-genres">${GENRES.map(g=>`<option value="${g}">`).join('')}</datalist></label><div class="full formgrid" id="np-units" style="padding:0">${npUnitsH(Object.keys(TYPES)[0])}</div><label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts('')}</select></label>${pcBox(false)}<label>Producer / manager<select name="producer">${S.users.filter(u=>u.role==='producer'||u.role==='manager'||isOwner(u)).map(c=>`<option value="${c.id}" ${c.id===meId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Final due<input type="date" name="due" required value="${new Date(Date.now()+60*D).toISOString().slice(0,10)}"></label><label class="jp full privbox"><input type="checkbox" name="footage" checked><span><b>Include Footage</b><i>Add the Footage cell and workflow from the moment this project is created</i></span></label>${isOwner()?`<label class="jp full privbox"><input type="checkbox" name="private" data-change="npPriv"><span><b>Private project</b><i>Only owners and the people you add to it can see it — no one else, whatever their access. Private projects have no description.</i></span></label>`:''}<label class="full" id="np-brief">Brief<textarea name="brief" rows="2"></textarea></label><div class="full tiny faint">Quotation and money come from the owner’s Cashflow once it is linked.</div><div class="full row"><button class="btn pri right" type="submit">Create project</button></div></form>`),
+newProject:()=>modal('New project',`<form data-form="project" class="formgrid"><label class="full">Name<input name="name" required></label><label>Type<select name="type" data-change="npType">${Object.entries(TYPES).filter(([k])=>k!=='design').map(([k,T])=>`<option value="${k}">${esc(T.label)}</option>`).join('')}</select></label><label>Genre<input name="genre" list="np-genres" placeholder="Genre"><datalist id="np-genres">${GENRES.map(g=>`<option value="${g}">`).join('')}</datalist></label><div class="full formgrid" id="np-units" style="padding:0">${npUnitsH(Object.keys(TYPES)[0])}</div><label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts('')}</select></label>${pcBox(false)}<label>Post producer / manager<select name="producer">${S.users.filter(u=>u.role==='producer'||u.role==='manager'||isOwner(u)).map(c=>`<option value="${c.id}" ${c.id===meId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Final due<input type="date" name="due" required value="${new Date(Date.now()+60*D).toISOString().slice(0,10)}"></label><label class="jp full privbox"><input type="checkbox" name="footage" checked><span><b>Include Footage</b><i>Add the Footage cell and workflow from the moment this project is created</i></span></label>${isOwner()?`<label class="jp full privbox"><input type="checkbox" name="private" data-change="npPriv"><span><b>Private project</b><i>Only owners and the people you add to it can see it — no one else, whatever their access. Private projects have no description.</i></span></label>`:''}<label class="full" id="np-brief">Brief<textarea name="brief" rows="2"></textarea></label><div class="full tiny faint">Quotation and money come from the owner’s Cashflow once it is linked.</div><div class="full row"><button class="btn pri right" type="submit">Create project</button></div></form>`),
 addLink:a=>{const[pid,kind]=a.split('|');modal(kind==='preview'?'Add preview link':'Add a link',`<form data-form="link" data-arg="${pid}|${kind}" class="formgrid"><label class="full">Label<input name="label" required placeholder="${kind==='preview'?'EP05 fine cut v1':'Masters folder'}"></label><label>Where<select name="via"><option>Frame.io</option><option>OneDrive</option><option>WhatsApp</option><option>NAS</option></select></label><label>Link<input type="url" name="url" required placeholder="https://"></label>${kind==='preview'?'<label class="full">Watermark on this preview<input name="wm" placeholder="CLIENT · REVIEW ONLY"></label>':''}<label class="full">Who can see it<select name="share"><option value="team">Team only</option><option value="both" ${kind==='preview'?'selected':''}>Team + client</option></select></label><div class="full row"><button class="btn pri right" type="submit">Add</button></div></form>`)},
 delFile:id=>{S.files=S.files.filter(f=>f.id!==id);save();render();toast('Removed')},
 editUser:id=>{const x=U(id);if(!x||id===meId||(isOwner(x)&&!isOwner())||!can('admin.users'))return;const ext=isExt(x),own=isOwner(x);const staffJobs=Object.entries(JOBS).filter(([,jj])=>!['owner','client','partner'].includes(jj.dash));const js=jobsOf(x);const j=jobOf(x);
@@ -2998,7 +3001,7 @@ ACT.projEdit=pid=>{const p=P(pid);if(!canEditProj(p))return;const T=TYPES[p.type
  <label>Type<select name="type" data-change="peType">${Object.entries(TYPES).filter(([k])=>k!=='design'||p.type==='design').map(([k,X])=>`<option value="${k}" ${p.type===k?'selected':''}>${esc(X.label)}</option>`).join('')}</select></label>
  <label>Genre<input name="genre" list="pe-genres" value="${esc(p.genre||'')}" placeholder="Genre"><datalist id="pe-genres">${GENRES.map(g=>`<option value="${g}">`).join('')}</datalist></label>
  <label>Start date<input type="date" name="start" value="${dIn(p.start)}"></label><label>End / delivery date<input type="date" name="due" value="${dIn(p.due)}" required></label>
- <label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts(p.client||(p.prodCo?'co:'+p.prodCo:''))}</select></label>${pcBox(!(p.client||p.prodCo))}<label class="full">Producer<select name="producer">${prods.map(c=>`<option value="${c.id}" ${c.id===p.producer?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+ <label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts(p.client||(p.prodCo?'co:'+p.prodCo:''))}</select></label>${pcBox(!(p.client||p.prodCo))}<label class="full">Post producer<select name="producer">${prods.map(c=>`<option value="${c.id}" ${c.id===p.producer?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
  ${isOwner()?`<label class="jp full privbox"><input type="checkbox" name="private" ${p.private?'checked':''}><span><b>Private project</b><i>Only owners and the people added to this project can see it</i></span></label>`:''}</div>`)}
  ${peSec('Size','',`<div id="pe-cp" style="${T.copies?'':'display:none'}">${cpBoxH((p.episodes||[]).map(e=>({name:e.name,dur:e.target,cutdowns:e.cutdowns})),T.copies||'Copies').replace('class="cpbox full"','class="cpbox full" data-label="'+esc(T.copies||'Copies')+'"')}</div><div class="formgrid" style="${T.copies?'display:none':''}" id="pe-sz"><label id="pe-ds" style="${p.type==='doc'?'':'display:none'}">Documentary format<select name="dstyle">${DOC_STY.map(([k,l])=>`<option value="${k}" ${((p.docStyle==='film')?(k==='film'):(k==='series'))?'selected':''}>${l}</option>`).join('')}</select></label><label id="pe-eps" style="${T.episodic&&p.type!=='film'?'':'display:none'}">${esc(T.copies||'Episodes')} count<input type="number" name="eps" min="1" max="200" value="${nEp||10}"></label><label>${T.episodic?'Episode duration':'Running time'} (hh:mm:ss)<input name="dur" value="${dur?mmss(dur):''}" placeholder="00:42:00"></label></div><div class="tiny faint" style="margin-top:6px;${T.copies?'display:none':''}">Episodes can only be removed from the end while they’re still empty. Episodes you’ve timed individually keep their own length.</div>`)}
  ${peSec('Poster / logo','',`<div class="row" style="gap:12px"><div class="pe-poster">${p.poster?`<img id="pe-pimg" src="${esc(p.poster)}" alt="">`:`<img id="pe-pimg" alt="" style="display:none">`}<span id="pe-pnone" class="tiny faint" style="${p.poster?'display:none':''}">No poster</span></div><label class="btn sm">${ic('img',14)}Upload<input type="file" hidden accept="image/*" data-change="pePoster"></label><a class="btn sm" data-act="pePosterDel">${ic('trash',13)}Remove</a><input type="hidden" name="poster" value="keep"></div>`)}
@@ -3041,7 +3044,7 @@ FORM.projEdit=(fd,pid)=>{const p=P(pid);if(!canEditProj(p))return;const g=k=>Str
  const added=[...p.team.filter(i=>!was.team.includes(i)),...p.partners.filter(i=>!was.partners.includes(i))];
  if(added.length)notify(added,`${me().name} added you to ${p.name} 🎬`,{v:'project',p:p.id});
  const crewNew=crewIds(p).filter(i=>!was.crew.includes(i));if(crewNew.length)notify(crewNew,`You now have access to ${p.name}`,{v:'project',p:p.id});
- if(p.producer!==was.producer)notify([p.producer],`You're now the producer on ${p.name}`,{v:'project',p:p.id});
+ if(p.producer!==was.producer)notify([p.producer],`You're now the post producer on ${p.name}`,{v:'project',p:p.id});
  if(p.client&&p.client!==was.client)notify([p.client],`New project: ${p.name}`,{v:'project',p:p.id});
  save();closeModal();render();toast('Project updated','ok')};
 /* access for credited people */
@@ -3392,7 +3395,7 @@ const _vCl19=VIEWS.clients;VIEWS.clients=()=>{const u=me();if(!(isOwner()||seesC
 const _eu19=ACT.editUser;ACT.editUser=id=>{_eu19(id);const x=U(id);if(!x||x.role!=='client')return;const f=document.querySelector('form[data-form="userEdit"] input[name="title"]');if(!f)return;f.placeholder='Type their title';f.removeAttribute('list');const l=f.closest('label');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='Role on the client side'};
 
 /* ================= project roles carry their allowances (editable per project) ================= */
-Object.assign(PROJ_ROLES,{prod:'Producer',aprod:'Asst. Producer'});
+Object.assign(PROJ_ROLES,{prod:'Post producer',aprod:'Asst. post producer'});
 const ALLOW=[['manage','Manage project','Crew, details, statuses, delivery'],['tasks','Tasks','Create and assign tasks'],['breakdown','Episodes & scenes','Scenes, versions, VFX shots, sound'],['storage','Storage & drives','Drives, folders, in & out log'],['approve','Approve VFX','Approve or reject VFX shots'],['previews','Previews','Share previews'],['client','Client thread','Talk with the client'],['money','Project money','Fill in money — only for people on the finance list']];
 const ROLE_ALLOW={prod:['manage','tasks','breakdown','storage','approve','previews','client','money'],aprod:['tasks','breakdown','storage','previews','client'],main:['tasks','breakdown','storage','previews'],sr:['breakdown','storage'],a1:['tasks','breakdown','storage'],asst:['breakdown','storage'],dit:['breakdown','storage'],vfx:['breakdown','approve'],color:[],sound:[],crew:[]};
 function roleAllow(p,r){if(!r)return[];const o=p&&p.roleAllow&&p.roleAllow[r];return Array.isArray(o)?o:(ROLE_ALLOW[r]||[])}
@@ -4195,7 +4198,7 @@ function pencils(){if(!['team','clients','partners'].includes(V.v)||!can('admin.
 const _rd39=render;render=function(){_rd39();try{pencils()}catch(e){}};
 const _nav39=navItems;navItems=function(){const N=_nav39().filter(x=>x[0]!=='admin');return N.filter((x,i)=>!(x[0]==='__'&&(!N[i+1]||N[i+1][0]==='__')))};
 /* owner decides who can delete */
-ACT.delRole=k=>{if(!isOwner())return;const d=DELR();d[k]=!d[k];BRAND=Object.assign({},BRAND,{delRoles:d});save();render();toast(`${k==='manager'?'Managers':'Producers'} ${d[k]?'can':'can’t'} delete records now`,'ok')};
+ACT.delRole=k=>{if(!isOwner())return;const d=DELR();d[k]=!d[k];BRAND=Object.assign({},BRAND,{delRoles:d});save();render();toast(`${k==='manager'?'Managers':'Post producers'} ${d[k]?'can':'can’t'} delete records now`,'ok')};
 const _vt39=VIEWS.team;VIEWS.team=()=>{const h=_vt39();if(!isOwner())return h;const d=DELR();return h+`<div class="card prefrow delcard" style="margin-top:16px"><div class="row wrap" style="gap:8px"><div class="grow"><b style="font-weight:500">Who can delete records</b><div class="tiny faint">Tasks, projects, drives and file links. The owner always can; everyone confirms with a two-digit code.</div></div>${[['manager','Managers'],['producer','Producers (their projects)']].map(([k,l])=>`<label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" ${d[k]?'checked':''} data-act="delRole" data-arg="${k}"> ${l}</label>`).join('')}</div></div>`};
 /* Studio handbook: owner and management only */
 const _hb39=VIEWS.handbook;if(_hb39)VIEWS.handbook=()=>isMgmt()?_hb39():deny();
@@ -4286,7 +4289,7 @@ document.addEventListener('click',e=>{const mi=e.target.closest('#dotspanel .mi:
 const _ov46=TABS.overview;TABS.overview=p=>{let h=_ov46(p);const ed=isStaff()&&canManage(p);
  h=h.replace(/<div class="card"><h3>Roles on this project<\/h3>[\s\S]*?<\/select><\/div>`?\)?[\s\S]*?<\/div><\/div><\/div>/,m=>'');
  h=h.replace(/(<div class="item click" data-act="profile" data-arg="([^"]+)">[\s\S]*?<div class="grow"><b style="font-weight:500">[^<]*<\/b><div class="tiny faint">)([^<]*)(<\/div><\/div>)<span class="chip[^"]*"><span class="dot"><\/span>[^<]*<\/span>/g,(m,pre,id,sub,mid)=>{const x=U(id);const t=x?(isExt(x)?(x.company||x.title||''):jobTitles(x)||x.title||''):sub;
-  let r;if(id===p.producer)r='<span class="chip">Producer</span>';
+  let r;if(id===p.producer)r='<span class="chip">Post producer</span>';
   else if(ed&&(p.team||[]).includes(id))r=`<span data-act="stop" class="crewrole"><select data-change="projRole" data-arg="${p.id}|${id}" aria-label="Role on this project"><option value="">Set role…</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${pRole(p,id)===k?'selected':''}>${esc(l)}</option>`).join('')}<option value="__add">＋ Add new…</option></select></span>`;
   else r=pRole(p,id)&&PROJ_ROLES[pRole(p,id)]?`<span class="chip">${esc(PROJ_ROLES[pRole(p,id)])}</span>`:'';
   return pre+esc(t)+mid+r});
@@ -5153,7 +5156,7 @@ VIEWS.rooms=()=>{if(!rmView())return deny();const R=rs();if(V.p&&/^\d{9,}$/.test
  const conf=BK().filter(b=>b.status==='confirmed'),inUse=conf.filter(b=>b.start<=now&&now<b.end&&b.room),today=conf.filter(b=>day0(b.start)===t0&&!b.block);
  const pend=BK().filter(b=>b.status==='requested'&&(mgr||b.by===meId)).sort((a,b)=>((P(a.project)||{}).due||9e15)-((P(b.project)||{}).due||9e15)||a.start-b.start);
  const mine=conf.filter(b=>b.end>now&&(b.by===meId||b.op===meId)&&!b.block).sort((a,b)=>a.start-b.start)[0];
- const head=`<div class="hello"><div class="grow"><h1>Rooms & booking</h1><div class="muted">Edit suites and grading rooms. Producers and editors request a slot for their project; the studio confirms, so nothing double-books.</div></div><div class="col" style="align-items:flex-end;gap:6px"><div class="row" style="gap:8px">${req?`<a class="btn pri" data-act="rmNew">${ic('plus')}${mgr?'Book a room':'Request a room'}</a>`:''}${mgr?`<a class="btn" data-act="rmRooms">Rooms</a>`:''}</div></div></div>`;
+ const head=`<div class="hello"><div class="grow"><h1>Rooms & booking</h1><div class="muted">Edit suites and grading rooms. Post producers and editors request a slot for their project; the studio confirms, so nothing double-books.</div></div><div class="col" style="align-items:flex-end;gap:6px"><div class="row" style="gap:8px">${req?`<a class="btn pri" data-act="rmNew">${ic('plus')}${mgr?'Book a room':'Request a room'}</a>`:''}${mgr?`<a class="btn" data-act="rmRooms">Rooms</a>`:''}</div></div></div>`;
  if(!RM().length)return head+`<div class="card empty">${mgr?`<b style="font-weight:500">No rooms are set up yet.</b><div class="muted" style="margin:6px 0 12px">Add your edit suites and grading rooms — you can rename or change them any time.</div><div class="row" style="justify-content:center;gap:8px"><a class="btn pri" data-act="rmPreset">Add 2 edit suites + 1 grading room</a><a class="btn" data-act="rmRooms">Add my own</a></div>`:'The studio hasn’t set up the rooms yet.'}</div>`;
  const kindRooms=rooms.filter(r=>R.kind==='all'||r.kind===R.kind);
  let cols=[];if(R.mode==='week'){if(!kindRooms.some(r=>r.id===R.room))R.room=(kindRooms[0]||{}).id||'';const w=new Date(R.date);w.setHours(0,0,0,0);w.setDate(w.getDate()-w.getDay());for(let i=0;i<7;i++){const d=new Date(w);d.setDate(w.getDate()+i);cols.push({title:d.toLocaleDateString('en-GB',{weekday:'short'}),sub:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}),room:R.room,day:d.getTime()})}}
@@ -7567,8 +7570,8 @@ const _rvo=ACT.rvOpen;ACT.rvOpen=async function(a){const[pid,vid]=String(a).spli
 
 /* editing or deleting a library review is for the producer, the General Manager and the owner — deleting also removes the OneDrive files */
 const _pvE=ACT.pvEdit,_pvD=ACT.pvDel;const isLibPv=(p,vid)=>{const v=(p&&p.previews||[]).find(x=>x.id===vid);return v&&(v.vers||[]).some(x=>x.fid)?v:null};
-ACT.pvEdit=function(a){const[pid,vid]=String(a).split('|');const p=P(pid);if(isLibPv(p,vid)&&!mgr(p)){toast('Only the producer, General Manager or owner can edit this','bad');return}return _pvE.apply(this,arguments)};
-ACT.pvDel=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=isLibPv(p,vid);if(!v)return _pvD.apply(this,arguments);if(!mgr(p)){toast('Only the producer, General Manager or owner can delete this','bad');return}
+ACT.pvEdit=function(a){const[pid,vid]=String(a).split('|');const p=P(pid);if(isLibPv(p,vid)&&!mgr(p)){toast('Only the post producer, General Manager or owner can edit this','bad');return}return _pvE.apply(this,arguments)};
+ACT.pvDel=async function(a){const[pid,vid]=String(a).split('|');const p=P(pid);const v=isLibPv(p,vid);if(!v)return _pvD.apply(this,arguments);if(!mgr(p)){toast('Only the post producer, General Manager or owner can delete this','bad');return}
  const ids=(v.vers||[]).map(x=>x.fid).filter(Boolean);try{for(const id of ids)await call({action:'file_delete',id})}catch(e){toast(String((e&&e.message)||e),'bad');return}const s=S_(pid);s.files=s.files.filter(f=>!ids.includes(f.id));return _pvD.apply(this,arguments)};
 /* client Review: same folder structure as the studio library (Review / Hany Kamal / clips), read-only */
 const CLO={};window.CLO=CLO; /* the client page (outside this block) reads it too */
@@ -7892,7 +7895,7 @@ Object.assign(ACT,{
  mlSel:(a,el)=>{const[t,id]=String(a).split('|');const st=MLSEL[t];if(!st)return;const on=!st.has(id);on?st.add(id):st.delete(id);const card=el.closest('.mlfc,.mlac');if(card)card.classList.toggle('sel',on);el.setAttribute('aria-checked',on);document.querySelectorAll('.mllib').forEach(c=>c.classList.toggle('hasel',!!(MLSEL.f.size+MLSEL.a.size)));mlSelBar()},
  mlSelAll:()=>{document.querySelectorAll('.mllib .mlck').forEach(el=>{const[t,id]=String(el.dataset.arg).split('|');MLSEL[t].add(id);el.setAttribute('aria-checked','true');const c=el.closest('.mlfc,.mlac');if(c)c.classList.add('sel')});mlSelBar()},
  mlSelClear:()=>{MLSEL.f.clear();MLSEL.a.clear();document.querySelectorAll('.mllib .sel').forEach(c=>{c.classList.remove('sel');const k=c.querySelector('.mlck');if(k)k.setAttribute('aria-checked','false')});document.querySelectorAll('.mllib.hasel').forEach(c=>c.classList.remove('hasel'));mlSelBar()},
- mlSelAcc:()=>{const pid=MLSEL.pid;const p=P(pid);const n=MLSEL.f.size+MLSEL.a.size;if(!n||!p||!mgr(p)||!pvCtl(p)){if(n)toast('Only the producer, General Manager or owner can change access','bad');return}
+ mlSelAcc:()=>{const pid=MLSEL.pid;const p=P(pid);const n=MLSEL.f.size+MLSEL.a.size;if(!n||!p||!mgr(p)||!pvCtl(p)){if(n)toast('Only the post producer, General Manager or owner can change access','bad');return}
   const s=S_(pid);const lists=[...[...MLSEL.f].map(id=>{const f=s.folders.find(x=>x.id===id);return f?((f.access||{}).users||[]):null}),...[...MLSEL.a].map(g=>{const pv=pvOf(p,g);return Array.isArray(pv&&pv.to)?pv.to:[]})].filter(Boolean);const tot=lists.length;if(!tot)return;
   const nf=MLSEL.f.size,na=MLSEL.a.size;const what=[nf?nf+' folder'+(nf>1?'s':''):'',na?na+' clip'+(na>1?'s':''):''].filter(Boolean).join(' + ');
   const ids=[...new Set([p.producer,...(p.team||[]),p.client,...(p.partners||[]),...crewIds(p)])].filter(i=>{const x=i&&U(i);return x&&!x.suspended});const rl=x=>x.role==='client'?'Client':x.role==='partner'?'Partner':(x.title||'');
@@ -8296,11 +8299,11 @@ function tlReportHTML(){
  return svcTabBar(cur)+_vS()}}
 
 /* ===== Tasking flow: approval, arrival, delay, check points, management review, handoff, reminders, Needs me ===== */
-const tkApprover=t=>{const p=P(t.project);return !!me()&&(isOwner()||gmU()||isMgmt()||(p&&p.producer===meId))};
+const tkApprover=t=>!!me()&&(isOwner()||gmU()||isMgmt()||jobsOf(me()).includes('postprod'));
 const tkPending=t=>t.appr&&t.appr.state==='pending';
 const tkLive=t=>!t.closed&&!(t.cancelled)&&t.status!=='done';
-const tkSay=(ids,text,t)=>[...new Set(ids)].filter(i=>i&&U(i)).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text:(t.prio==='high'?'🔴 Urgent · ':'')+text,link:{v:'project',p:t.project,tab:'tasks',k:t.id},ts:Date.now(),read:false}));
-const tkApprovers=t=>{const p=P(t.project);return [p&&p.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id)].filter(Boolean)};
+const tkSay=(ids,text,t)=>[...new Set(ids)].filter(i=>i&&U(i)&&!isStudioAcc(U(i))).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text:(t.prio==='high'?'🔴 Urgent · ':'')+text,link:{v:'project',p:t.project,tab:'tasks',k:t.id},ts:Date.now(),read:false}));
+const tkApprovers=t=>reviewTeam();
 const tkReopen=t=>{render();taskModal(t)};
 const tkHour=ts=>new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 
@@ -8338,7 +8341,7 @@ ACT.tkDelayNo=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!t.delay)return;if(
 ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.project);const ppl=S.users.filter(u=>u.role!=='client'&&u.id!==meId);
  modal('Quick check',`<form data-form="tkChk" data-arg="${esc(id)}" class="formgrid"><label class="full">Link (online or offline path)<input name="link" required maxlength="300"></label><label class="full">Ask<select name="to">${ppl.map(u=>`<option value="${u.id}" ${p&&u.id===p.producer?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Send</button></div></form>`)};
 FORM.tkChk=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const link=String(fd.get('link')||'').trim(),to=String(fd.get('to')||'');if(!t||!link||!to)return;
- t.chk=(t.chk||[]).concat({id:uid('c'),link,to,by:meId,at:Date.now(),state:'open'});tlLog(t,'checkpoint',null,'Quick check to '+tlName(to));const p=P(t.project);tkSay([to,p&&p.producer],`${me().name} asks you to check "${t.title}"`,t);save();closeModal();render();toast('Check requested','ok')};
+ t.chk=(t.chk||[]).concat({id:uid('c'),link,to,by:meId,at:Date.now(),state:'open'});tlLog(t,'checkpoint',null,'Quick check to '+tlName(to));tkSay([to,...(t.follow?[t.follow]:reviewTeam())],`${me().name} asks you to check "${t.title}"`,t);save();closeModal();render();toast('Check requested','ok')};
 ACT.tkChkOk=a=>{const[id,cid,v]=a.split('|');const t=S.tasks.find(x=>x.id===id);const c=t&&(t.chk||[]).find(x=>x.id===cid);if(!c)return;c.state=v;c.at2=Date.now();tlLog(t,'checkpoint','Open',v==='ok'?'Checked OK':'Changes asked');tkSay([c.by],`"${t.title}": ${v==='ok'?'checked OK':'changes asked'} by ${me().name}`,t);save();tkReopen(t)};
 
 /* management review of a Done task: Comment, Approve, Next step, Checkpoint */
@@ -8404,7 +8407,7 @@ function tkTimingBody(){const c=tkT(),row='class="row" style="gap:12px;align-ite
  ${num('dueH','Heads-up before the deadline (hours)','The assignee is told once this long before the due time. 0 = off',168)}
  ${num('todayH','“Due today” reminder (hours before due)','A second reminder close to the due time. 0 = off',48)}
  ${chk('overdue','Daily overdue reminder','The assignee is reminded every day once a task is late')}
- ${num('prodD','Tell the producer after (days overdue)','0 = off',30)}
+ ${num('prodD','Tell the post producer after (days overdue)','0 = off',30)}
  ${num('topD','Daily digest to owner and general manager after (days overdue)','0 = off',30)}
  ${num('apprH','Approval queue reminder every (hours)','Owner and general manager are reminded while a task waits for approval. 0 = off',72)}
  ${num('mailH','Email an unread Urgent notification after (hours)','Needs the email service switched on. 0 = off',72)}
@@ -8521,12 +8524,17 @@ ACT.tkFileOpen=a=>{const[id,fid]=String(a).split('|');const t=S.tasks.find(x=>x.
 /* ===== Task flow by turn: the artist and the follow-up person own their steps; owner and management can take over one step ===== */
 const TK_ORDER=['todo','doing','review','done'],TK_LB={todo:'To do',doing:'In progress',review:'In review',done:'Done'},TK_ASK={todo:'Start work',doing:'Send for review',review:'Approve'};
 NEXT_ACT.review=['Approve','check'];
-const tkFollow=t=>{const p=P(t.project);const f=t.follow&&U(t.follow)?t.follow:null;return f||(p&&p.producer)||null};
-const tkIsA=t=>tAs(t,meId),tkIsF=t=>tkFollow(t)===meId,tkMgr=()=>!!me()&&(isOwner()||isMgmt()||gmU());
+const tkMg=u=>!!u&&!u.suspended&&!isStudioAcc(u)&&(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')||jobsOf(u).includes('postprod'));
+const tkMgIds=()=>reviewTeam();
+/* follow-up: only the person chosen on the task; otherwise the review team (management and the post producer) reviews it together. Nothing goes to the project's producer on its own */
+const tkFollow=t=>{const f=t.follow&&U(t.follow)&&!isStudioAcc(U(t.follow))?t.follow:null;return f};
+const tkIsA=t=>tAs(t,meId),tkIsF=t=>tkFollow(t)===meId,tkMgr=()=>!!me()&&(isOwner()||isMgmt()||gmU()),tkRv=()=>tkMgr()||(!!me()&&jobsOf(me()).includes('postprod'));
 const tkTurnId=t=>t.status==='done'?null:t.status==='review'?tkFollow(t):(t.assignee||tkFollow(t));
-function tkCan(t,to){const from=t.status;if(from===to)return false;const a=tkIsA(t),f=tkIsF(t);
+const tkTurnIds=t=>t.status==='done'?[]:t.status==='review'?(tkFollow(t)?[tkFollow(t)]:tkMgIds()):[tkTurnId(t)].filter(Boolean);
+const tkWho=ids=>ids.length>1?'Review team':(ids[0]&&U(ids[0])?tlName(ids[0]):'Management');
+function tkCan(t,to){const from=t.status;if(from===to)return false;const a=tkIsA(t),f=tkIsF(t),m=tkRv();
  if(a&&((from==='todo'&&to==='doing')||(from==='doing'&&(to==='review'||to==='todo'))))return true;
- if(f&&((from==='review'&&(to==='done'||to==='doing'))||(from==='done'&&to==='review')))return true;
+ if((f||m)&&((from==='review'&&(to==='done'||to==='doing'))||(from==='done'&&to==='review')))return true;
  if(f&&!t.assignee&&(from==='todo'||from==='doing')&&to!=='done')return true;return false}
 const tkMoveAny=t=>TK_ORDER.some(x=>tkCan(t,x));
 {const _cf=confetti;confetti=function(x,y){if(window.__noConf)return;return _cf(x,y)}}
@@ -8539,20 +8547,20 @@ const tkMoveAny=t=>TK_ORDER.some(x=>tkCan(t,x));
  if(t.status!==prev){
   if(take){tlLog(t,'took over · on behalf of '+tlName(turn),null,'',why);tkSay([turn,tkFollow(t)].filter(i=>i&&i!==meId),`${me().name} took over "${t.title}" → ${TK_LB[t.status]}`,t)}
   if(t.status==='done')t.celeb=[...tPeople(t),tkFollow(t)].filter((i,k,A)=>i&&i!==meId&&A.indexOf(i)===k);
-  if(t.status==='review'||t.status==='done'){const P0=P(t.project);const known=new Set([meId,P0&&P0.producer,...tPeople(t)]);
-   tkSay(S.users.filter(u=>(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr'))&&!known.has(u.id)).map(u=>u.id),`"${t.title}" is ${TK_LB[t.status].toLowerCase()}`,t)}
+  if(t.status==='review'||t.status==='done'){const P0=P(t.project);const known=new Set([meId,...tPeople(t)]);
+   tkSay((tkFollow(t)?[tkFollow(t)]:tkMgIds()).filter(i=>!known.has(i)),`"${t.title}" is ${TK_LB[t.status].toLowerCase()}`,t)}
   save()}
  return r}}
-ACT.tkNudge=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const w=tkTurnId(t);if(!w||w===meId)return;
- if(t.nudge&&Date.now()-t.nudge<4*H)return toast('Already reminded '+first(U(w)),'ok');
- tkSay([w],`${me().name} is waiting on you · "${t.title}" (${TK_ASK[t.status]||TK_LB[t.status]})`,t);t.nudge=Date.now();tlLog(t,'reminder',null,'Reminded '+tlName(w));save();toast('Reminder sent to '+first(U(w)),'ok')};
+ACT.tkNudge=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const ws=tkTurnIds(t).filter(i=>i&&i!==meId);if(!ws.length)return;const nm=ws.length>1?'the review team':first(U(ws[0]));
+ if(t.nudge&&Date.now()-t.nudge<4*H)return toast('Already reminded '+nm,'ok');
+ tkSay(ws,`${me().name} is waiting on you · "${t.title}" (${TK_ASK[t.status]||TK_LB[t.status]})`,t);t.nudge=Date.now();tlLog(t,'reminder',null,'Reminded '+(ws.length>1?'the review team':tlName(ws[0])));save();toast('Reminder sent to '+nm,'ok')};
 ACT.tkTakeAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkMgr())return;const w=tkTurnId(t);
  const opts=TK_ORDER.filter(x=>x!==t.status).map(x=>`<label class="tkopt"><input type="radio" name="to" value="${x}" required><span>${ic(x==='done'?'check':x==='review'?'send':x==='doing'?'arrow':'clock',14)}${TK_LB[x]}</span></label>`).join('');
  modal('Take over',`<form data-form="tkTake" data-arg="${esc(id)}" class="formgrid"><div class="full tiny faint">${w?esc(tlName(w))+' is on this step. ':''}You move it one step; after that the team carries on.</div><div class="full tkopts">${opts}</div><label class="full">Reason (optional)<input name="why" maxlength="200"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Take over</button></div></form>`)};
 FORM.tkTake=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const to=String(fd.get('to')||'');if(!t||!tkMgr()||!TK_ORDER.includes(to)||to===t.status)return;
  closeModal();window.__tkTake=true;window.__tkWhy=String(fd.get('why')||'').trim();ACT.taskMove(id+'|'+(TK_ORDER.indexOf(to)-TK_ORDER.indexOf(t.status)),null,{})};
 CHG.tkFollow=(tid,el)=>{const t=S.tasks.find(x=>x.id===tid);if(!t||!(tkMgr()||tkIsF(t)||t.by===meId))return;const v=el.value||null;if(v===(t.follow||null))return;t.follow=v;
- tlLog(t,'follow-up',null,v?tlName(v):'Producer');if(v)tkSay([v],`${me().name} made you the follow-up on "${t.title}"`,t);save();taskModal(t)};
+ tlLog(t,'follow-up',null,v?tlName(v):'Review team');if(v)tkSay([v],`${me().name} made you the follow-up on "${t.title}"`,t);save();taskModal(t)};
 /* checkpoint: send the work to a chosen person (CEO, management, team, client); the follow-up is always in the loop */
 ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.project);const fw=tkFollow(t);
  const grp=(l,a)=>a.length?`<optgroup label="${l}">${a.map(u=>`<option value="${u.id}" ${u.id===fw&&u.id!==meId?'selected':''}>${esc(u.name)}${u.role==='owner'?' · CEO':''}</option>`).join('')}</optgroup>`:'';
@@ -8570,21 +8578,23 @@ ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.pr
   const prev=TK_ORDER[idx-1],next=TK_ORDER[idx+1];
   if(chk){chk.classList.add('quiet');const sp=chk.querySelector('span');if(sp)sp.textContent='Create checkpoint';
    if(!(tkIsA(t)||tkIsF(t)||tkMgr()))chk.remove()}
-  if(tkMoveAny(t)){if(back&&prev&&!tkCan(t,prev))back.remove()}
-  else{const w=tkTurnId(t),wu=w&&U(w),can=tkMgr(),known=tkIsA(t)||tkIsF(t)||can;
+  if(tkMoveAny(t)){if(back&&prev&&!tkCan(t,prev))back.remove();
+   if(acts&&next&&tkCan(t,next)&&!acts.querySelector('.tkcta')&&t.status!=='done')acts.insertAdjacentHTML('afterbegin',`<a class="tkcta" data-act="taskMove" data-arg="${esc(t.id)}|1">${ic('check',20)}<span>${esc(TK_ASK[t.status]||TK_LB[next])}</span></a>`);
+   if(!back&&prev&&tkCan(t,prev)&&t.status!=='done')prog.insertAdjacentHTML('beforeend',`<a class="tkback" data-act="taskMove" data-arg="${esc(t.id)}|-1">${t.status==='review'?'Return to artist':'Back to '+esc(TK_LB[prev])}</a>`)}
+  else{const ws=tkTurnIds(t).filter(i=>i&&U(i)),w=ws.filter(i=>i!==meId)[0],wu=ws.length===1?U(ws[0]):null,can=tkMgr(),known=tkIsA(t)||tkIsF(t)||can;
    if(back)back.remove();
-   if(acts){const nudge=w&&w!==meId&&known?`<a class="tkcta" data-act="tkNudge" data-arg="${esc(t.id)}">${ic('bell',18)}<span>Remind ${esc(wu?first(wu):'')}</span></a>`:'';
+   if(acts){const nudge=w&&known?`<a class="tkcta" data-act="tkNudge" data-arg="${esc(t.id)}">${ic('bell',18)}<span>Remind ${esc(ws.length>1?'review team':first(U(w)))}</span></a>`:'';
     const take=can?`<a class="tkchk quiet" data-act="tkTakeAsk" data-arg="${esc(t.id)}">${ic('arrow',14)}<span>Take over</span></a>`:'';
     if(t.status==='done'){if(take)acts.insertAdjacentHTML('beforeend',take)}
-    else{acts.insertAdjacentHTML('beforebegin',`<div class="tkturn">${wu?av(wu,26):''}<div class="grow"><small>Waiting on</small><b>${esc(wu?wu.name:'—')}</b><span> · ${esc(TK_ASK[t.status]||'')}</span></div></div>`);
+    else{acts.insertAdjacentHTML('beforebegin',`<div class="tkturn">${wu?av(wu,26):ic('users',22)}<div class="grow"><small>Waiting on</small><b>${esc(wu?wu.name:'Review team')}</b><span> · ${esc(TK_ASK[t.status]||'')}</span></div></div>`);
      acts.innerHTML=nudge+take;if(!nudge&&!take)acts.remove()}}}}
  /* facts: specs tile and follow-up */
  const facts=box.querySelector('.tkfacts');
  const sp=[...box.querySelectorAll('.tiny')].find(x=>/^Specs:/.test(x.textContent.trim()));
  const spv=sp?sp.textContent.trim().replace(/^Specs:\s*/,''):'';if(sp)sp.remove();
  const canF=tkMgr()||tkIsF(t)||t.by===meId;const fw=tkFollow(t);const p0=P(t.project);
- let ftile='';if(fw){const cand=[...new Set([p0&&p0.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id),...((p0&&p0.team)||[])])].filter(i=>i&&U(i)&&!U(i).suspended);
-  ftile=`<div class="wide"><small>Follow-up</small>${canF&&!t.closed&&t.status!=='done'?`<select class="tkfsel" data-change="tkFollow" data-arg="${esc(t.id)}" aria-label="Follow-up">${cand.map(i=>`<option value="${i}" ${i===fw?'selected':''}>${esc(tlName(i))}</option>`).join('')}</select>`:`<b>${esc(tlName(fw))}</b>`}</div>`}
+ let ftile='';{const cand=[...new Set([...tkMgIds(),...((p0&&p0.team)||[])])].filter(i=>i&&U(i)&&!U(i).suspended&&!isStudioAcc(U(i)));
+  ftile=`<div class="wide"><small>Follow-up</small>${canF&&!t.closed&&t.status!=='done'?`<select class="tkfsel" data-change="tkFollow" data-arg="${esc(t.id)}" aria-label="Follow-up"><option value="" ${!fw?'selected':''}>Review team</option>${cand.map(i=>`<option value="${i}" ${i===fw?'selected':''}>${esc(tlName(i))}</option>`).join('')}</select>`:`<b>${esc(fw?tlName(fw):'Review team')}</b>`}</div>`}
  const stile=spv?`<div class="wide"><small>Specs</small><b>${esc(spv)}</b></div>`:'';
  if(facts)facts.insertAdjacentHTML('beforeend',stile+ftile);
  /* history folds away */
