@@ -6776,7 +6776,7 @@ const CINE_CSS=`
 @keyframes cnSw{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @keyframes cnDr{from{transform:translate3d(calc(-6% * var(--cmv)),0,0) scale(1)}to{transform:translate3d(calc(8% * var(--cmv)),calc(6% * var(--cmv)),0) scale(1.12)}}
 @keyframes cnUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(max-width:700px){.cn-hero{padding:22px;min-height:280px}.cinehome[data-cl=cinematic] .cn-hero{min-height:320px}}
+@media(max-width:700px){.cn-hero{padding:20px 22px;min-height:230px}.cinehome[data-cl=cinematic] .cn-hero{min-height:250px}.cinehome[data-cl=aurora] .cn-hero{min-height:230px}.cinehome[data-cl=sleek] .cn-hero{min-height:180px}.cn-av{display:none!important}.cn-hero h1{font-size:clamp(24px,7vw,30px)}.cn-sub{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.cinehome *{animation:none!important}}
 .cnmini .cn-hero{min-height:96px;padding:12px;border-radius:12px;pointer-events:none}.cnmini .cn-hero h1{font-size:15px!important;margin:0!important;line-height:1.1}.cnmini .cn-eye{font-size:8px;margin-bottom:3px}.cnmini .cn-sub,.cnmini .cn-av{display:none}.cnmini[data-cl=cinematic] .cn-hero,.cnmini[data-cl=sleek] .cn-hero{min-height:96px}.cnmini[data-cl=aurora] .cn-hero{min-height:96px}
 .cnpick{cursor:pointer;display:block}.cnpick.on .cnmini{outline:2px solid var(--gold2,#DE9D1A);outline-offset:2px;border-radius:14px}.cnpick b{display:block;text-align:center;font-size:12px;margin-top:6px}
@@ -6784,6 +6784,9 @@ const CINE_CSS=`
 function cineApply(){try{if(!document.getElementById('sd-cine')){const e=document.createElement('style');e.id='sd-cine';e.textContent=CINE_CSS;document.head.appendChild(e)}}catch(e){}}
 const cineHero=(u,sub,lead)=>{const c=cNow();const a=lead&&lead.poster?`--cp:url('${esc(lead.poster)}')`:'';return`<div class="cn-hero" ${lead?`data-act="openProject" data-arg="${lead.id}"`:''} style="${a}"><div class="cn-bg"></div><div class="cn-glow"><i></i><i></i><i></i></div><div class="cn-sweep"></div><i class="cn-bar2"></i><div class="cn-txt"><span class="cn-av">${av(u,44)}</span><div class="cn-eye">${esc(u.company||u.title||'')}</div><h1>${greet()}, <em>${esc(first(u))}</em></h1><div class="cn-sub">${sub}</div></div></div>`};
 try{matchMedia('(max-width:700px)').addEventListener('change',()=>{try{if(me()&&me().role==='client'&&V.v==='home')render()}catch(e){}})}catch(e){}
+/* keep the hero close under the top bar (the page's own top gap is larger on phones with a notch) */
+function cineTidy(){try{const h=document.querySelector('.cinehome:not(.cnmini)'),t=document.querySelector('.top');if(!h||!t)return;h.style.marginTop='';const gap=h.getBoundingClientRect().top-t.getBoundingClientRect().bottom;if(gap>20)h.style.marginTop=-(gap-14)+'px'}catch(e){}}
+window.addEventListener('resize',cineTidy);
 function cineDesignBody(){if(!isOwner())return'';cineApply();const mobOn=b=>V.mob&&V.mob['cine|'+b];const K=b=>MOBK('cine',b);const val=b=>cv(mobOn(b)?b+'@m':b,false);const L=val('look'),M=val('move');
  const tile=(k,l)=>`<div class="cnpick${L===k?' on':''}" data-act="cnPick" data-arg="${K('look')}|${k}" role="button" tabindex="0" aria-label="${l}"><div class="cinehome cnmini" data-cl="${k}" data-cm="${M}"><div class="cn-hero"><div class="cn-bg"></div><div class="cn-glow"><i></i><i></i><i></i></div><div class="cn-sweep"></div><i class="cn-bar2"></i><div class="cn-txt"><div class="cn-eye">Studio</div><h1>Good morning, <em>You</em></h1></div></div></div><b>${l}</b></div>`;
  const mv=CM_LIST.map(([k,l])=>`<a class="chip${M===k?' gold':''}" style="cursor:pointer;padding:6px 14px" data-act="cnPick" data-arg="${K('move')}|${k}">${l}</a>`).join('');
@@ -9304,7 +9307,7 @@ homeClient=function(){const u=me();if(!u||u.role!=='client')return _hcOld();
  const sec=t=>`<div class="cn-sec">${t}</div>`;const asks=(u.asks||[]).filter(a=>!a.answer);
  const top=asks.map(a=>`<div class="card" style="border-color:var(--gold);margin-bottom:12px"><div class="eyebrow" style="color:var(--gold2)">From your studio</div><h3 style="margin:6px 0">${esc(a.q)}</h3><form data-form="askReply" data-arg="${a.id}" class="formgrid mini"><label class="full">Your answer<textarea name="answer" rows="2" required placeholder="A new season, a campaign, an idea…"></textarea></label><label>Roughly when<select name="when"><option>Not sure yet</option><option>This month</option><option>Next 3 months</option><option>Later this year</option></select></label><div class="row" style="align-items:flex-end"><button class="btn pri right" type="submit">Send</button></div></form></div>`).join('');
  const lead=cur.find(p=>p.poster)||cur[0]||past.find(p=>p.poster)||null;
- return`<div class="cinehome" data-cl="${c.look}" data-cm="${c.move}">`+top+cineHero(u,cur.length?`Here’s where things stand with ${cur.length} project${cur.length>1?'s':''} in production.`:'Ready when you are for the next one.',lead)+
+ setTimeout(cineTidy,0);setTimeout(cineTidy,250);return`<div class="cinehome" data-cl="${c.look}" data-cm="${c.move}">`+top+cineHero(u,cur.length?`Here’s where things stand with ${cur.length} project${cur.length>1?'s':''} in production.`:'Ready when you are for the next one.',lead)+
  (cur.length?sec('Now in production')+`<div class="pgrid">${cur.map(cliCard).join('')}</div>`:'')+
  (past.length?sec('Done together')+`<div class="pgrid">${past.map(cliCard).join('')}</div>`:'')+
  (off?sec('Just for you')+off:'')+
