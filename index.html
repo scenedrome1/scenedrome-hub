@@ -8521,12 +8521,17 @@ ACT.tkFileOpen=a=>{const[id,fid]=String(a).split('|');const t=S.tasks.find(x=>x.
 /* ===== Task flow by turn: the artist and the follow-up person own their steps; owner and management can take over one step ===== */
 const TK_ORDER=['todo','doing','review','done'],TK_LB={todo:'To do',doing:'In progress',review:'In review',done:'Done'},TK_ASK={todo:'Start work',doing:'Send for review',review:'Approve'};
 NEXT_ACT.review=['Approve','check'];
-const tkFollow=t=>{const p=P(t.project);const f=t.follow&&U(t.follow)?t.follow:null;return f||(p&&p.producer)||null};
+const tkMg=u=>!!u&&!u.suspended&&(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr'));
+const tkMgIds=()=>S.users.filter(tkMg).map(u=>u.id);
+/* follow-up: the person picked on the task, else the project producer when the producer is not management; otherwise management as a group reviews */
+const tkFollow=t=>{const p=P(t.project);const f=t.follow&&U(t.follow)?t.follow:null;if(f)return f;const pr=p&&p.producer?U(p.producer):null;return pr&&!tkMg(pr)?pr.id:null};
 const tkIsA=t=>tAs(t,meId),tkIsF=t=>tkFollow(t)===meId,tkMgr=()=>!!me()&&(isOwner()||isMgmt()||gmU());
 const tkTurnId=t=>t.status==='done'?null:t.status==='review'?tkFollow(t):(t.assignee||tkFollow(t));
-function tkCan(t,to){const from=t.status;if(from===to)return false;const a=tkIsA(t),f=tkIsF(t);
+const tkTurnIds=t=>t.status==='done'?[]:t.status==='review'?(tkFollow(t)?[tkFollow(t)]:tkMgIds()):[tkTurnId(t)].filter(Boolean);
+const tkWho=ids=>ids.length>1?'Management':(ids[0]&&U(ids[0])?tlName(ids[0]):'Management');
+function tkCan(t,to){const from=t.status;if(from===to)return false;const a=tkIsA(t),f=tkIsF(t),m=tkMgr();
  if(a&&((from==='todo'&&to==='doing')||(from==='doing'&&(to==='review'||to==='todo'))))return true;
- if(f&&((from==='review'&&(to==='done'||to==='doing'))||(from==='done'&&to==='review')))return true;
+ if((f||m)&&((from==='review'&&(to==='done'||to==='doing'))||(from==='done'&&to==='review')))return true;
  if(f&&!t.assignee&&(from==='todo'||from==='doing')&&to!=='done')return true;return false}
 const tkMoveAny=t=>TK_ORDER.some(x=>tkCan(t,x));
 {const _cf=confetti;confetti=function(x,y){if(window.__noConf)return;return _cf(x,y)}}
@@ -8539,20 +8544,20 @@ const tkMoveAny=t=>TK_ORDER.some(x=>tkCan(t,x));
  if(t.status!==prev){
   if(take){tlLog(t,'took over · on behalf of '+tlName(turn),null,'',why);tkSay([turn,tkFollow(t)].filter(i=>i&&i!==meId),`${me().name} took over "${t.title}" → ${TK_LB[t.status]}`,t)}
   if(t.status==='done')t.celeb=[...tPeople(t),tkFollow(t)].filter((i,k,A)=>i&&i!==meId&&A.indexOf(i)===k);
-  if(t.status==='review'||t.status==='done'){const P0=P(t.project);const known=new Set([meId,P0&&P0.producer,...tPeople(t)]);
+  if(t.status==='review'||t.status==='done'){const P0=P(t.project);const known=new Set([meId,tkFollow(t),...tPeople(t)]);
    tkSay(S.users.filter(u=>(u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr'))&&!known.has(u.id)).map(u=>u.id),`"${t.title}" is ${TK_LB[t.status].toLowerCase()}`,t)}
   save()}
  return r}}
-ACT.tkNudge=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const w=tkTurnId(t);if(!w||w===meId)return;
- if(t.nudge&&Date.now()-t.nudge<4*H)return toast('Already reminded '+first(U(w)),'ok');
- tkSay([w],`${me().name} is waiting on you · "${t.title}" (${TK_ASK[t.status]||TK_LB[t.status]})`,t);t.nudge=Date.now();tlLog(t,'reminder',null,'Reminded '+tlName(w));save();toast('Reminder sent to '+first(U(w)),'ok')};
+ACT.tkNudge=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const ws=tkTurnIds(t).filter(i=>i&&i!==meId);if(!ws.length)return;const nm=ws.length>1?'management':first(U(ws[0]));
+ if(t.nudge&&Date.now()-t.nudge<4*H)return toast('Already reminded '+nm,'ok');
+ tkSay(ws,`${me().name} is waiting on you · "${t.title}" (${TK_ASK[t.status]||TK_LB[t.status]})`,t);t.nudge=Date.now();tlLog(t,'reminder',null,'Reminded '+(ws.length>1?'management':tlName(ws[0])));save();toast('Reminder sent to '+nm,'ok')};
 ACT.tkTakeAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||!tkMgr())return;const w=tkTurnId(t);
  const opts=TK_ORDER.filter(x=>x!==t.status).map(x=>`<label class="tkopt"><input type="radio" name="to" value="${x}" required><span>${ic(x==='done'?'check':x==='review'?'send':x==='doing'?'arrow':'clock',14)}${TK_LB[x]}</span></label>`).join('');
  modal('Take over',`<form data-form="tkTake" data-arg="${esc(id)}" class="formgrid"><div class="full tiny faint">${w?esc(tlName(w))+' is on this step. ':''}You move it one step; after that the team carries on.</div><div class="full tkopts">${opts}</div><label class="full">Reason (optional)<input name="why" maxlength="200"></label><div class="full row"><a class="btn ghost" data-act="closeModal">Back</a><button class="btn pri right" type="submit">Take over</button></div></form>`)};
 FORM.tkTake=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const to=String(fd.get('to')||'');if(!t||!tkMgr()||!TK_ORDER.includes(to)||to===t.status)return;
  closeModal();window.__tkTake=true;window.__tkWhy=String(fd.get('why')||'').trim();ACT.taskMove(id+'|'+(TK_ORDER.indexOf(to)-TK_ORDER.indexOf(t.status)),null,{})};
 CHG.tkFollow=(tid,el)=>{const t=S.tasks.find(x=>x.id===tid);if(!t||!(tkMgr()||tkIsF(t)||t.by===meId))return;const v=el.value||null;if(v===(t.follow||null))return;t.follow=v;
- tlLog(t,'follow-up',null,v?tlName(v):'Producer');if(v)tkSay([v],`${me().name} made you the follow-up on "${t.title}"`,t);save();taskModal(t)};
+ tlLog(t,'follow-up',null,v?tlName(v):'Management');if(v)tkSay([v],`${me().name} made you the follow-up on "${t.title}"`,t);save();taskModal(t)};
 /* checkpoint: send the work to a chosen person (CEO, management, team, client); the follow-up is always in the loop */
 ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.project);const fw=tkFollow(t);
  const grp=(l,a)=>a.length?`<optgroup label="${l}">${a.map(u=>`<option value="${u.id}" ${u.id===fw&&u.id!==meId?'selected':''}>${esc(u.name)}${u.role==='owner'?' · CEO':''}</option>`).join('')}</optgroup>`:'';
@@ -8571,20 +8576,20 @@ ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.pr
   if(chk){chk.classList.add('quiet');const sp=chk.querySelector('span');if(sp)sp.textContent='Create checkpoint';
    if(!(tkIsA(t)||tkIsF(t)||tkMgr()))chk.remove()}
   if(tkMoveAny(t)){if(back&&prev&&!tkCan(t,prev))back.remove()}
-  else{const w=tkTurnId(t),wu=w&&U(w),can=tkMgr(),known=tkIsA(t)||tkIsF(t)||can;
+  else{const ws=tkTurnIds(t).filter(i=>i&&U(i)),w=ws.filter(i=>i!==meId)[0],wu=ws.length===1?U(ws[0]):null,can=tkMgr(),known=tkIsA(t)||tkIsF(t)||can;
    if(back)back.remove();
-   if(acts){const nudge=w&&w!==meId&&known?`<a class="tkcta" data-act="tkNudge" data-arg="${esc(t.id)}">${ic('bell',18)}<span>Remind ${esc(wu?first(wu):'')}</span></a>`:'';
+   if(acts){const nudge=w&&known?`<a class="tkcta" data-act="tkNudge" data-arg="${esc(t.id)}">${ic('bell',18)}<span>Remind ${esc(ws.length>1?'management':first(U(w)))}</span></a>`:'';
     const take=can?`<a class="tkchk quiet" data-act="tkTakeAsk" data-arg="${esc(t.id)}">${ic('arrow',14)}<span>Take over</span></a>`:'';
     if(t.status==='done'){if(take)acts.insertAdjacentHTML('beforeend',take)}
-    else{acts.insertAdjacentHTML('beforebegin',`<div class="tkturn">${wu?av(wu,26):''}<div class="grow"><small>Waiting on</small><b>${esc(wu?wu.name:'—')}</b><span> · ${esc(TK_ASK[t.status]||'')}</span></div></div>`);
+    else{acts.insertAdjacentHTML('beforebegin',`<div class="tkturn">${wu?av(wu,26):ic('users',22)}<div class="grow"><small>Waiting on</small><b>${esc(wu?wu.name:'Management')}</b><span> · ${esc(TK_ASK[t.status]||'')}</span></div></div>`);
      acts.innerHTML=nudge+take;if(!nudge&&!take)acts.remove()}}}}
  /* facts: specs tile and follow-up */
  const facts=box.querySelector('.tkfacts');
  const sp=[...box.querySelectorAll('.tiny')].find(x=>/^Specs:/.test(x.textContent.trim()));
  const spv=sp?sp.textContent.trim().replace(/^Specs:\s*/,''):'';if(sp)sp.remove();
  const canF=tkMgr()||tkIsF(t)||t.by===meId;const fw=tkFollow(t);const p0=P(t.project);
- let ftile='';if(fw){const cand=[...new Set([p0&&p0.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager'||jobsOf(u).includes('genmgr')).map(u=>u.id),...((p0&&p0.team)||[])])].filter(i=>i&&U(i)&&!U(i).suspended);
-  ftile=`<div class="wide"><small>Follow-up</small>${canF&&!t.closed&&t.status!=='done'?`<select class="tkfsel" data-change="tkFollow" data-arg="${esc(t.id)}" aria-label="Follow-up">${cand.map(i=>`<option value="${i}" ${i===fw?'selected':''}>${esc(tlName(i))}</option>`).join('')}</select>`:`<b>${esc(tlName(fw))}</b>`}</div>`}
+ let ftile='';{const cand=[...new Set([p0&&p0.producer,...tkMgIds(),...((p0&&p0.team)||[])])].filter(i=>i&&U(i)&&!U(i).suspended);
+  ftile=`<div class="wide"><small>Follow-up</small>${canF&&!t.closed&&t.status!=='done'?`<select class="tkfsel" data-change="tkFollow" data-arg="${esc(t.id)}" aria-label="Follow-up"><option value="" ${!fw?'selected':''}>Management</option>${cand.map(i=>`<option value="${i}" ${i===fw?'selected':''}>${esc(tlName(i))}</option>`).join('')}</select>`:`<b>${esc(fw?tlName(fw):'Management')}</b>`}</div>`}
  const stile=spv?`<div class="wide"><small>Specs</small><b>${esc(spv)}</b></div>`:'';
  if(facts)facts.insertAdjacentHTML('beforeend',stile+ftile);
  /* history folds away */
