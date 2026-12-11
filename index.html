@@ -9483,6 +9483,9 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .dbc .dbh .rvuall+*{margin:0}.rvumore{display:block;text-align:center;margin-top:8px;padding:8px;border-radius:12px;border:1px dashed currentColor;font-weight:600;cursor:pointer;opacity:.85}
 @media(prefers-reduced-motion:reduce){.rvur,.rvun.nw::after{animation:none}}
 .chb{flex-wrap:wrap}
+.dwg .dbc{max-height:min(440px,68dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.dwg .dbc .dbh{position:sticky;top:0;z-index:3}
+.cq .list{max-height:min(280px,40dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .cgrid{max-height:max(380px,calc(100dvh - 290px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
 @media(max-width:700px){.cgrid{max-height:max(340px,calc(100dvh - 360px))}}
 .rvuok{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);flex:none;cursor:pointer}.rvuok:hover{background:var(--gold,#d6a03d);color:#111}
@@ -9831,13 +9834,13 @@ DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length;
 DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u);RU.n=L.length;if(!L.length)return'';
  const G=new Map();L.forEach(i=>{const k=i.p.id+'|'+i.v.id;(G.get(k)||G.set(k,{k,p:i.p,v:i.v,L:[]}).get(k)).L.push(i)});
  const P_=new Map();[...G.values()].forEach(g=>(P_.get(g.p.id)||P_.set(g.p.id,{p:g.p,G:[]}).get(g.p.id)).G.push(g));
- let n=0;const cap=V.rvuX?1e9:5,col=q=>{try{return pcol(q.id)}catch(e){return'var(--gold,#d6a03d)'}};
+ let n=0;const cap=1e9,col=q=>{try{return pcol(q.id)}catch(e){return'var(--gold,#d6a03d)'}};
  const rows=[...P_.values()].map(pp=>{if(n>=cap)return'';const gs=pp.G.slice(0,Math.max(0,cap-n));n+=gs.length;
   return`<div class="rvup"><i style="background:${col(pp.p)}"></i><b>${esc(pp.p.name)}</b><span>${pp.G.reduce((a,g)=>a+g.L.length,0)}</span></div>`+gs.map(g=>{const a=g.L[0],x=U(a.user),nm=x?first(x):'Someone',ch=g.L.some(i=>!i.c&&!i.ok),ok=!ch&&g.L.every(i=>!i.c&&i.ok),fresh=Date.now()-a.ts<36e5;
    const sub=(a.c?`${nm}${a.t!=null?' @'+T(a.t):''}: ${a.text}`:`${nm} ${a.ok?'approved':'asked for changes'}${a.text?': '+a.text:''}`).slice(0,90)+' · '+ago(a.ts);
    return dRow('rvuGo',esc(g.k),`<span class="rvun ${fresh?'nw':''}" style="--rc:${ch?'#e0704f':ok?'#3fcf9b':'var(--gold,#d6a03d)'}">${x?av(x,30):''}</span>`,g.v.label+(g.L.length>1?' · '+g.L.length:''),sub,`<span class="rvuac"><span class="rvuok" data-act="rvuReply" data-arg="${esc(g.k)}" title="Reply" aria-label="Reply">${ic('chat',15)}</span><span class="rvuok" data-act="rvuAcc" data-arg="${esc(g.k)}" title="Who can see this video" aria-label="Who can see this video">${ic('lock',15)}</span><span class="rvuok lk" data-act="rvuOk" data-arg="${esc(g.k)}" title="Like and hide" aria-label="Like and hide">${ic('heart',15)}</span></span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')}).join('');
  const gn=G.size;
- return`<div class="card dbc c-sun"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><a class="rvuall" data-act="rvuAll" title="Mark all noticed">${ic('check',14)}All</a></div>${rows}${gn>5?`<a class="rvumore" data-act="rvuX">${V.rvuX?'Show less':'Show all '+gn+' videos'}</a>`:''}</div>`};
+ return`<div class="card dbc c-sun"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><a class="rvuall" data-act="rvuAll" title="Mark all noticed">${ic('check',14)}All</a></div>${rows}</div>`};
 Object.assign(ACT,{
  rvuGo:k=>{const g=items(me()).filter(i=>i.p.id+'|'+i.v.id===k);if(!g.length)return;const i=g[0];mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
  rvuOk:k=>{mark(me(),grp(k).map(x=>x.id));render()},
