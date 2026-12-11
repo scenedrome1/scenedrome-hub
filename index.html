@@ -2878,7 +2878,7 @@ svcNew:()=>modal('Show a new service to clients',`<form data-form="svcSave" clas
 svcDel:id=>{if(!isOwner())return;BRAND.services=(BRAND.services||[]).filter(x=>x.id!==id);save();render()}});
 /* staff: client relationship page */
 VIEWS.client=()=>{if(!can('clients.view')&&!isMgmt())return deny();const x=U(V.p);if(!x||x.role!=='client')return'<div class="card empty">Pick a client</div>';const c=CRM(x.id);const ed=canClients();const ps=S.projects.filter(p=>p.client===x.id||ccOf(p,x.id));const mine=ps.filter(p=>p.client===x.id);const paid=mine.reduce((a,p)=>a+(+p.paid||0),0),q=mine.reduce((a,p)=>a+(+p.quote||0),0);const R=clientRank(x);const lastMsg=S.msgs.filter(m=>ps.some(p=>p.id===m.project)&&m.user===x.id).slice(-1)[0];
- return`<div class="hello">${av(x,58)}<div class="grow"><div class="eyebrow">${esc(x.company||'Independent')}${x.title?' · '+esc(x.title):''}</div><h1>${esc(x.name)}</h1><div class="muted">Client since ${x.joined?new Date(x.joined).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'—'}${lastMsg?' · last message '+ago(lastMsg.ts):''}</div></div><div class="col" style="align-items:flex-end;gap:6px"><span class="chip ${R.rank[1]}" style="font-size:13px">${R.rank[0]} · ${R.score}</span>${ed?`<div class="row" style="gap:6px"><a class="btn sm" data-act="editUser" data-arg="${x.id}">${ic('edit',13)}Edit</a><a class="btn sm" data-act="viewAs" data-arg="${x.id}">👁 Preview their portal</a></div><label class="row" style="gap:8px;cursor:pointer"><span class="switch ${x.hold?'on':''}" data-act="crmHold" data-arg="${x.id}"></span><span class="tiny">Pause their portal access</span></label>`:''}</div></div>
+ return`<div class="hello">${av(x,58)}<div class="grow"><div class="eyebrow">${esc(coText(x)||'Independent')}${x.title?' · '+esc(x.title):''}</div><h1>${esc(x.name)}</h1><div class="muted">Client since ${x.joined?new Date(x.joined).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'—'}${lastMsg?' · last message '+ago(lastMsg.ts):''}</div></div><div class="col" style="align-items:flex-end;gap:6px"><span class="chip ${R.rank[1]}" style="font-size:13px">${R.rank[0]} · ${R.score}</span>${ed?`<div class="row" style="gap:6px"><a class="btn sm" data-act="editUser" data-arg="${x.id}">${ic('edit',13)}Edit</a><a class="btn sm" data-act="viewAs" data-arg="${x.id}">👁 Preview their portal</a></div><label class="row" style="gap:8px;cursor:pointer"><span class="switch ${x.hold?'on':''}" data-act="crmHold" data-arg="${x.id}"></span><span class="tiny">Pause their portal access</span></label>`:''}</div></div>
  ${kpis([['Projects',ps.length,ps.filter(p=>p.status==='active').length+' active','hero'],...(can('fin.receivables')||isMgmt()?[['Created together',money(paid),'of '+money(q)+' quoted']]:[]),['Loyalty points',nf.format(clientPoints(x)),(x.offers||[]).filter(o=>!o.closed).length+' open offers'],['Client feedback',(x.voice||[]).length,(x.voice||[]).filter(v=>v.status==='new').length+' new']])}
  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Internal evaluation <span class="tiny faint" style="font-weight:400;text-transform:none;letter-spacing:0">— never shown to the client</span></h3>${RATE_K.map(([k,l])=>`<div class="row" style="margin:6px 0"><span class="grow tiny">${l}</span><span class="starsel">${[1,2,3,4,5].map(n=>`<a class="${(+c.rate[k]||0)>=n?'on':''}" ${ed?`data-act="crmRate" data-arg="${x.id}|${k}|${n}"`:''}>★</a>`).join('')}</span></div>`).join('')}<div class="tiny faint" style="margin-top:8px">Rank combines these with the money created together.</div>
  <div class="eyebrow" style="margin:14px 0 6px">Internal notes</div>${ed?`<form data-form="crmNote" data-arg="${x.id}" class="row" style="flex-wrap:nowrap"><input name="text" required placeholder="e.g. Prefers WhatsApp updates, budget season is Q1"><button class="btn sm" type="submit">Add</button></form>`:''}<div class="list" style="margin-top:8px">${c.notes.map(n=>`<div class="item"><div class="grow tiny">${esc(n.text)}<div class="faint">${esc((U(n.by)||{}).name||'')} · ${ago(n.ts)}</div></div></div>`).join('')||'<div class="tiny faint">No notes yet</div>'}</div></div>
@@ -3003,7 +3003,7 @@ ACT.projEdit=pid=>{const p=P(pid);if(!canEditProj(p))return;const T=TYPES[p.type
  <label>Type<select name="type" data-change="peType">${Object.entries(TYPES).filter(([k])=>k!=='design'||p.type==='design').map(([k,X])=>`<option value="${k}" ${p.type===k?'selected':''}>${esc(X.label)}</option>`).join('')}</select></label>
  <label>Genre<input name="genre" list="pe-genres" value="${esc(p.genre||'')}" placeholder="Genre"><datalist id="pe-genres">${GENRES.map(g=>`<option value="${g}">`).join('')}</datalist></label>
  <label>Start date<input type="date" name="start" value="${dIn(p.start)}"></label><label>End / delivery date<input type="date" name="due" value="${dIn(p.due)}" required></label>
- <label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts(p.client||(p.prodCo?'co:'+p.prodCo:''))}</select></label>${pcBox(!(p.client||p.prodCo))}<label class="full">Post producer<select name="producer">${prods.map(c=>`<option value="${c.id}" ${c.id===p.producer?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+ <label class="full">Production company<select name="client"><option value="">— pick a company —</option>${prodOpts(p.prodCo?'co:'+p.prodCo:(p.client||''))}</select></label>${pcBox(!(p.client||p.prodCo))}<label class="full">Post producer<select name="producer">${prods.map(c=>`<option value="${c.id}" ${c.id===p.producer?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
  ${isOwner()?`<label class="jp full privbox"><input type="checkbox" name="private" ${p.private?'checked':''}><span><b>Private project</b><i>Only owners and the people added to this project can see it</i></span></label>`:''}</div>`)}
  ${peSec('Size','',`<div id="pe-cp" style="${T.copies?'':'display:none'}">${cpBoxH((p.episodes||[]).map(e=>({name:e.name,dur:e.target,cutdowns:e.cutdowns})),T.copies||'Copies').replace('class="cpbox full"','class="cpbox full" data-label="'+esc(T.copies||'Copies')+'"')}</div><div class="formgrid" style="${T.copies?'display:none':''}" id="pe-sz"><label id="pe-ds" style="${p.type==='doc'?'':'display:none'}">Documentary format<select name="dstyle">${DOC_STY.map(([k,l])=>`<option value="${k}" ${((p.docStyle==='film')?(k==='film'):(k==='series'))?'selected':''}>${l}</option>`).join('')}</select></label><label id="pe-eps" style="${T.episodic&&p.type!=='film'?'':'display:none'}">${esc(T.copies||'Episodes')} count<input type="number" name="eps" min="1" max="200" value="${nEp||10}"></label><label>${T.episodic?'Episode duration':'Running time'} (hh:mm:ss)<input name="dur" value="${dur?mmss(dur):''}" placeholder="00:42:00"></label></div><div class="tiny faint" style="margin-top:6px;${T.copies?'display:none':''}">Episodes can only be removed from the end while they’re still empty. Episodes you’ve timed individually keep their own length.</div>`)}
  ${peSec('Poster / logo','',`<div class="row" style="gap:12px"><div class="pe-poster">${p.poster?`<img id="pe-pimg" src="${esc(p.poster)}" alt="">`:`<img id="pe-pimg" alt="" style="display:none">`}<span id="pe-pnone" class="tiny faint" style="${p.poster?'display:none':''}">No poster</span></div><label class="btn sm">${ic('img',14)}Upload<input type="file" hidden accept="image/*" data-change="pePoster"></label><a class="btn sm" data-act="pePosterDel">${ic('trash',13)}Remove</a><input type="hidden" name="poster" value="keep"></div>`)}
@@ -7114,7 +7114,7 @@ const CLST=[['new','New client','info'],['pot','Potential client','gold'],['cur'
 const clProjs=x=>S.projects.filter(p=>p.client===x.id||crewList(p).some(k=>k.id===x.id));
 const clSt=x=>x.cstatus||(S.projects.some(p=>p.client===x.id&&p.status==='active')?'cur':'new');
 const clIdNo=x=>x.empNo||String(S.users.filter(u=>u.role==='client'&&!u.removed).indexOf(x)+1).padStart(2,'0');
-const clCo=x=>x.company||'Independent';
+const clCo=x=>coText(x)||'Independent';
 const clMembers=n=>S.users.filter(u=>u.role==='client'&&!u.removed&&clCo(u)===n);
 const clFin=()=>can('fin.receivables');
 function clStBtn(x,ed){const c=clSt(x),m=CLST.find(s=>s[0]===c)||CLST[0];const chip=`<span class="chip ${m[2]}"><span class="dot"></span>${m[1]}</span>`;
@@ -9117,14 +9117,38 @@ ACT.sndTog=()=>{const on=!SNDON();try{localStorage.setItem('sd-snd',on?'1':'0')}
  new MutationObserver(pin).observe(H,{attributes:true,attributeFilter:Object.keys(DEF).map(k=>'data-ui-'+k)});})();
 
 /* production companies: pick a client company or an extra one, or mark the project in-house; add new ones on the spot */
-function prodList(){const set=new Set();(S.prodCos||[]).forEach(n=>n&&set.add(String(n).trim()));(S.projects||[]).forEach(p=>p.prodCo&&set.add(String(p.prodCo).trim()));return[...set].filter(Boolean).sort((a,b)=>a.localeCompare(b))}
-function prodOpts(sel){sel=String(sel||'');const cs=S.users.filter(u=>u.role==='client'&&!u.removed).map(c=>`<option value="${c.id}" ${sel===c.id?'selected':''}>${esc(c.company||c.name)}</option>`).join('');const xs=prodList().filter(n=>!S.users.some(u=>u.role==='client'&&(u.company||u.name)===n)).map(n=>`<option value="co:${esc(n)}" ${sel==='co:'+n?'selected':''}>${esc(n)} · extra</option>`).join('');return cs+xs}
+/* ===== Companies: one record per name; people and projects link to it (11 Dec 2026) =====
+   The list is built from what is already saved (people and projects), so a name can never appear twice. */
+function coKey(n){return String(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}
+function coClean(n){return String(n||'').replace(/\s+/g,' ').trim().slice(0,60)}
+function cosOf(u,keepSelf){if(!u)return[];const own=coKey(u.name);const a=Array.isArray(u.cos)?u.cos:(u.company?[u.company]:[]);const seen=new Set();return a.map(coClean).filter(n=>{const k=coKey(n);if(!k||seen.has(k)||(!keepSelf&&!Array.isArray(u.cos)&&k===own))return false;seen.add(k);return true})}
+function coText(u){return cosOf(u,true).join(' · ')||(u&&u.company)||''}
+function coAll(){const m=new Map();
+ const add=(n,fn)=>{n=coClean(n);const k=coKey(n);if(!k)return;let r=m.get(k);if(!r){r={key:k,name:n,seen:{},people:[],projects:[]};m.set(k,r)}r.seen[n]=(r.seen[n]||0)+1;if(fn)fn(r)};
+ const ppl=(r,id)=>{if(!r.people.includes(id))r.people.push(id)},prj=(r,id)=>{if(!r.projects.includes(id))r.projects.push(id)};
+ (S.users||[]).forEach(u=>{if(u.removed||(u.role!=='client'&&u.role!=='partner'))return;cosOf(u).forEach(n=>add(n,r=>{ppl(r,u.id);r.kinds=r.kinds||{};r.kinds[u.role]=1}))});
+ (S.prodCos||[]).forEach(n=>add(n));
+ (S.projects||[]).forEach(p=>{[p.prodCo,...(p.coProds||[])].forEach(n=>add(n,r=>prj(r,p.id)));const c=U(p.client);if(c&&!p.prodCo)cosOf(c,true).forEach(n=>add(n,r=>{prj(r,p.id);ppl(r,c.id)}))});
+ m.forEach(r=>{r.kinds=r.kinds||{};r.name=Object.keys(r.seen).sort((a,b)=>r.seen[b]-r.seen[a]||a.localeCompare(b))[0]});return m}
+function coList(){return[...coAll().values()].sort((a,b)=>a.name.localeCompare(b.name))}
+function coKind(r){return r.kinds.client&&r.kinds.partner?'Client · Partner':r.kinds.partner?'Partner studio':r.kinds.client?'Client':''}
+function coProdList(){return coList().filter(r=>!(r.kinds.partner&&!r.kinds.client&&!r.projects.length))}
+function coFind(n){const r=coAll().get(coKey(n));return r?r.name:null}
+function coAdd(n){n=coClean(n);if(!n)return null;const f=coFind(n);if(f)return{name:f,existed:true};S.prodCos=S.prodCos||[];S.prodCos.push(n);return{name:n,existed:false}}
+function prodList(){return coProdList().map(r=>r.name)}
+function prodOpts(sel){sel=String(sel||'');let k='';if(sel.startsWith('co:'))k=coKey(sel.slice(3));else if(sel){const u=U(sel);if(u)k=coKey(cosOf(u,true)[0]||u.name)}
+ return coProdList().map(r=>`<option value="co:${esc(r.name)}" ${r.key===k?'selected':''}>${esc(r.name)}</option>`).join('')}
 function pcBox(inh){return`<div class="full pcrow"><label class="pcin"><input type="checkbox" name="inhouse" ${inh?'checked':''}> Made in-house (SCENEDROME)</label><input name="newco" placeholder="+ Add another production company — type its name" style="flex:1;min-width:200px"></div>`}
 function prodName(p){if(!p)return'';if(p.prodCo)return p.prodCo;const cl=U(p.client);return cl?(cl.company||cl.name):B().studio}
-function prodPick(fd){const inh=fd.get('inhouse')==='on';let v=String(fd.get('client')||'');const nc=String(fd.get('newco')||'').trim();
- if(nc){S.prodCos=S.prodCos||[];if(!S.prodCos.some(n=>n.toLowerCase()===nc.toLowerCase()))S.prodCos.push(nc);v='co:'+nc}
- if(inh&&!v)return{client:'',prodCo:''};if(v.startsWith('co:'))return{client:'',prodCo:v.slice(3)};return{client:v,prodCo:''}}
-{const _fpE=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);const pick=prodPick(fd);fd.set('client',pick.client);const r=_fpE(fd,pid);if(p&&canEditProj(p)){p.client=pick.client;p.prodCo=pick.prodCo;save();render()}return r}}
+function prodPick(fd,p){const inh=fd.get('inhouse')==='on';let v=String(fd.get('client')||'');const nc=coClean(fd.get('newco'));
+ if(nc)v='co:'+nc;else if(v&&!v.startsWith('co:')){const u=U(v);const n=u&&u.role==='client'?cosOf(u,true)[0]:'';if(n)v='co:'+n}
+ if(inh&&!v)return{client:'',prodCo:''};if(!v.startsWith('co:'))return{client:'',prodCo:''};
+ const name=coAdd(v.slice(3)).name;const k=coKey(name);
+ const belongs=id=>{const u=id&&U(id);return!!u&&u.role==='client'&&cosOf(u,true).some(n=>coKey(n)===k)};
+ let cl=String(fd.get('cl_att_id')||'');if(!belongs(cl))cl=(p&&belongs(p.client))?p.client:'';
+ if(!cl&&!p){const r=coAll().get(k);const ids=r?r.people.filter(belongs):[];if(ids.length===1)cl=ids[0]}
+ return{client:cl,prodCo:name}}
+{const _fpE=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);const pick=prodPick(fd,p);fd.set('client',pick.client);const r=_fpE(fd,pid);if(p&&canEditProj(p)){p.client=pick.client;p.prodCo=pick.prodCo;save();render()}return r}}
 {const _fpP=FORM.project;FORM.project=(fd)=>{const pick=prodPick(fd);fd.set('client',pick.client);const before=new Set((S.projects||[]).map(x=>x.id));const r=_fpP(fd);const np=(S.projects||[]).find(x=>!before.has(x.id));if(np){np.prodCo=pick.prodCo;save();render()}return r}}
 /* ===== Project Details: shorter, tag based (28 Nov 2026) =====
    Runs inside the app's own scope. It only rearranges the form after every
@@ -9184,7 +9208,7 @@ function pdClients(p,form,after){
 /* production companies: a + beside the first one adds more underneath */
 function pdProduction(p,form){
  const sel=form.querySelector('select[name=client]');const label=sel&&sel.closest('label');if(!label||form.querySelector('.pd-prod'))return null;
- const names=[...new Set([...S.users.filter(u=>u.role==='client'&&u.company&&!u.removed).map(u=>u.company.trim()),...(S.prodCos||[])])].sort((a,b)=>a.localeCompare(b));
+ const names=prodList();
  const wrap=pdEl('div','full pd-prod');const row=pdEl('div','pd-row');const plus=pdEl('button','pd-plus','+');plus.type='button';plus.setAttribute('aria-label','Add another production company');
  label.before(wrap);row.append(label,plus);wrap.appendChild(row);
  const list=document.createElement('datalist');list.id='pd-cos';names.forEach(n=>list.appendChild(pdOption(n,n)));wrap.appendChild(list);
@@ -9267,8 +9291,8 @@ function pdSmart(pid){
 }
 const _pdSm=ACT.projEdit;ACT.projEdit=pid=>{_pdSm(pid);try{pdSmart(pid)}catch(e){console.warn('[hub] project details',e)}};
 const _pdSmF=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);
- if(p&&canEditProj(p)&&fd.has('coprod_marker')){const list=[...new Set(fd.getAll('coprod').map(v=>String(v).replace(/\s+/g,' ').trim()).filter(Boolean))];
-  list.forEach(n=>{const known=S.users.some(u=>u.role==='client'&&String(u.company||'').toLowerCase()===n.toLowerCase());S.prodCos=S.prodCos||[];if(!known&&!S.prodCos.some(x=>x.toLowerCase()===n.toLowerCase()))S.prodCos.push(n)});
+ if(p&&canEditProj(p)&&fd.has('coprod_marker')){const mv=String(fd.get('client')||'');const seen=new Set([mv.startsWith('co:')?coKey(mv.slice(3)):'']);
+  const list=fd.getAll('coprod').map(coClean).filter(Boolean).map(n=>coAdd(n).name).filter(n=>{const k=coKey(n);if(seen.has(k))return false;seen.add(k);return true});
   if(list.length)p.coProds=list;else delete p.coProds}
  return _pdSmF(fd,pid)};
 /* the cost agreed list now lives on the Deal page, next to the quotation */
@@ -9332,6 +9356,78 @@ homeClient=function(){const u=me();if(!u||u.role!=='client')return _hcOld();
  (past.length?sec('Done together')+`<div class="pgrid">${past.map(cliCard).join('')}</div>`:'')+
  (off?sec('Just for you')+off:'')+
  sec('Your voice shapes the studio')+`<div class="cn-voice"><a class="btn pri" data-act="voiceOpen">${ic('send',14)}Tell us anything</a><a class="btn" data-act="rateOpen">★ Rate your experience</a></div></div>`}}
+/* ===== Companies UI: multi-company picker on client profiles, company list and company page ===== */
+{
+const coCss=document.createElement('style');coCss.textContent=`
+.copick{display:flex;flex-direction:column;gap:6px}
+.copick .pd-label,.copick .colab{font-size:12px;color:var(--muted);margin:0}
+.cotags{display:flex;flex-direction:column;gap:6px}
+.cotag{display:flex;align-items:center;gap:10px;min-height:38px;padding:4px 6px 4px 10px;border:1px solid var(--line2);border-left:3px solid var(--gold,#DE9D1A);border-radius:10px;background:var(--panel2)}
+.cotag b{flex:1;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cotag .cost,.cotag .cox{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:99px;cursor:pointer;color:var(--muted);font-size:13px}
+.cotag .cost.on{color:var(--gold,#DE9D1A);cursor:default}
+.cotag .cox{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font-size:11px}
+.copick select.coadd{width:100%;border-style:dashed}
+.copick .conew{display:flex;gap:10px;align-items:center}.copick .conew .coin{flex:1}
+.corow{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.corow:last-child{border-bottom:0}.corow b{font-weight:500}.corow .grow{min-width:0}
+.corow .cox2{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:99px;background:color-mix(in srgb,var(--text) 10%,transparent);font-size:11px}
+.cobtn{display:inline-flex;align-items:center;gap:6px}
+`;document.head.appendChild(coCss);
+const coEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const coRead=root=>{try{const a=JSON.parse(root.querySelector('input[name=cos]').value);return Array.isArray(a)?a:[]}catch(e){return[]}};
+function coPickHTML(list){return`<div class="full copick" data-co><div class="pd-label">Companies</div><div class="cotags"></div><select class="coadd" data-change="coPickAdd" data-nolock="1" aria-label="Add a company"></select><div class="conew" hidden><input class="coin" data-nolock="1" maxlength="60" placeholder="New company name"><a class="btn sm pri" data-act="coNewOk">Add</a></div><input type="hidden" name="cos" value="${esc(JSON.stringify(list))}"><input type="hidden" name="company" value="${esc(list[0]||'')}"></div>`}
+function coPaint(root){const list=coRead(root);const tags=root.querySelector('.cotags');tags.textContent='';
+ list.forEach((n,i)=>{const t=coEl('div','cotag'+(i===0?' main':''));t.appendChild(coEl('b',null,n));
+  if(list.length>1){const s=coEl(i===0?'span':'a','cost'+(i===0?' on':''),i===0?'★':'☆');s.title=i===0?'Main company':'Make main';if(i>0){s.setAttribute('data-act','coMain');s.setAttribute('data-arg',String(i))}t.appendChild(s)}
+  const x=coEl('a','cox','✕');x.setAttribute('data-act','coDel');x.setAttribute('data-arg',String(i));x.setAttribute('aria-label','Remove '+n);t.appendChild(x);tags.appendChild(t)});
+ const sel=root.querySelector('select.coadd');const have=new Set(list.map(coKey));sel.textContent='';
+ const o0=coEl('option',null,list.length?'＋ Add another company':'＋ Pick a company');o0.value='';sel.appendChild(o0);
+ coList().filter(r=>!have.has(r.key)).forEach(r=>{const o=coEl('option',null,r.name);o.value=r.name;sel.appendChild(o)});
+ const on=coEl('option',null,'＋ New company…');on.value='__new';sel.appendChild(on);
+ root.querySelector('input[name=company]').value=list[0]||''}
+function coSet(root,list){root.querySelector('input[name=cos]').value=JSON.stringify(list);coPaint(root)}
+function coPush(root,name){name=coClean(name);if(!name)return;const f=coFind(name);const nm=f||name;const list=coRead(root);
+ if(list.some(n=>coKey(n)===coKey(nm))){toast('Already added','ok');return}
+ if(f&&f!==name)toast('“'+f+'” already exists — linked to it','ok');list.push(nm);coSet(root,list)}
+function coNewDo(root){if(!root)return;const i=root.querySelector('.coin');coPush(root,i.value);i.value='';root.querySelector('.conew').hidden=true}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('coin')){e.preventDefault();e.stopPropagation();coNewDo(e.target.closest('[data-co]'))}},true);
+Object.assign(CHG,{coPickAdd:(a,el)=>{const root=el.closest('[data-co]');if(!root)return;const v=el.value;if(v==='__new'){const n=root.querySelector('.conew');n.hidden=false;n.querySelector('.coin').focus();el.value='';return}if(v)coPush(root,v);el.value=''},
+ coLinkPerson:(key,el)=>{const id=el.value;el.value='';if(id)ACT.coLink(key+'|'+id)}});
+Object.assign(ACT,{
+ coNewOk:(a,el)=>coNewDo(el.closest('[data-co]')),
+ coDel:(a,el)=>{const root=el.closest('[data-co]');const l=coRead(root);l.splice(+a,1);coSet(root,l)},
+ coMain:(a,el)=>{const root=el.closest('[data-co]');const l=coRead(root);const[m]=l.splice(+a,1);l.unshift(m);coSet(root,l)},
+ coList:()=>{if(!canClients())return;const cs=coList();modal('Companies · '+cs.length,cs.length?`<div>${cs.map(r=>`<div class="corow" data-act="coOpen" data-arg="${esc(r.key)}"><div class="grow"><b>${esc(r.name)}</b>${coKind(r)?`<div class="tiny faint">${coKind(r)}</div>`:''}</div><span class="tiny faint">${r.people.length} ${r.people.length===1?'person':'people'} · ${r.projects.length} ${r.projects.length===1?'project':'projects'}</span></div>`).join('')}</div>`:'<div class="empty">No companies yet.</div>')},
+ coOpen:key=>{const r=coAll().get(key);if(!r||!canClients())return;const ppl=r.people.map(U).filter(Boolean),prs=r.projects.map(P).filter(Boolean);
+  const cand=S.users.filter(u=>(u.role==='client'||u.role==='partner')&&!u.removed&&!r.people.includes(u.id)).sort((a,b)=>String(a.name).localeCompare(b.name));
+  modal(esc(r.name)+(coKind(r)?' · '+coKind(r):''),`<div class="col" style="gap:14px"><form data-form="coRename" data-arg="${esc(key)}" class="row" style="gap:10px"><input name="name" value="${esc(r.name)}" maxlength="60" required style="flex:1"><button class="btn sm pri" type="submit">Rename</button></form>
+<div><div class="pd-label">People · ${ppl.length}</div>${ppl.map(u=>`<div class="corow" data-act="coGoPerson" data-arg="${esc(u.id)}">${av(u,28)}<div class="grow"><b>${esc(u.name)}</b>${u.title?`<div class="tiny faint">${esc(u.title)}</div>`:''}</div><a class="cox2" data-act="coUnlink" data-arg="${esc(key)}|${esc(u.id)}" title="Remove from this company" aria-label="Remove ${esc(u.name)}">✕</a></div>`).join('')||'<div class="tiny faint">No one yet</div>'}
+${cand.length?`<select data-change="coLinkPerson" data-arg="${esc(key)}" style="width:100%;margin-top:6px;border-style:dashed"><option value="">＋ Add a person</option>${cand.map(u=>`<option value="${esc(u.id)}">${esc(u.name)}${coText(u)&&coKey(coText(u))!==coKey(u.name)?' · '+esc(coText(u)):''}</option>`).join('')}</select>`:''}</div>
+<div><div class="pd-label">Projects · ${prs.length}</div>${prs.map(p=>`<div class="corow" data-act="coGoProj" data-arg="${esc(p.id)}"><div class="grow"><b>${esc(p.name)}</b></div><span class="chip ${p.status==='done'?'ok':'gold'}">${p.status==='done'?'Delivered':'Active'}</span></div>`).join('')||'<div class="tiny faint">No projects yet</div>'}</div></div>`)},
+ coGoPerson:id=>{closeModal();go('client',id)},
+ coGoProj:id=>{closeModal();ACT.openProject(id)},
+ coLink:a=>{const[key,id]=a.split('|');const r=coAll().get(key);const u=U(id);if(!r||!u||!canClients())return;const l=cosOf(u).concat(r.name);u.cos=l.filter((n,i)=>l.findIndex(m=>coKey(m)===coKey(n))===i);u.company=u.cos[0];save();ACT.coOpen(key)},
+ coUnlink:a=>{const[key,id]=a.split('|');const u=U(id);if(!u||!canClients())return;const l=cosOf(u,true).filter(n=>coKey(n)!==key);u.cos=l;u.company=l[0]||u.name;save();render();ACT.coOpen(key)}});
+FORM.coRename=(fd,key)=>{if(!canClients())return;const r=coAll().get(key);const nn=coClean(fd.get('name'));if(!r||!nn)return;const nk=coKey(nn);const hit=nk!==key&&coAll().get(nk);const name=hit?hit.name:nn;
+ const swap=n=>coKey(n)===key?name:n;
+ S.users.forEach(u=>{if(u.role!=='client'&&u.role!=='partner')return;const l=cosOf(u,true);if(l.some(n=>coKey(n)===key)){const m=l.map(swap);u.cos=m.filter((n,i)=>m.findIndex(q=>coKey(q)===coKey(n))===i);u.company=u.cos[0]}});
+ S.projects.forEach(p=>{if(p.prodCo&&coKey(p.prodCo)===key)p.prodCo=name;if(p.coProds){const m=p.coProds.map(swap).filter((n,i,a)=>a.findIndex(q=>coKey(q)===coKey(n))===i&&coKey(n)!==coKey(p.prodCo||''));m.length?p.coProds=m:delete p.coProds}});
+ S.prodCos=(S.prodCos||[]).map(swap);save();render();toast(hit?'Merged into “'+name+'”':'Renamed','ok');ACT.coOpen(coKey(name))};
+/* profile: Companies picker for clients */
+const _eu70=ACT.editUser;ACT.editUser=id=>{_eu70(id);try{const x=U(id);if(!x||(x.role!=='client'&&x.role!=='partner'))return;const f=document.querySelector('#modal form[data-form=userEdit]');const inp=f&&f.querySelector('input[name=company]');if(!inp||f.querySelector('[data-co]'))return;const lab=inp.closest('label');const w=document.createElement('div');w.innerHTML=coPickHTML(cosOf(x));const box=w.firstChild;lab.replaceWith(box);coPaint(box)}catch(e){console.warn('[hub] companies',e)}};
+const _fue70=FORM.userEdit;FORM.userEdit=(fd,id)=>{const x=U(id);let list=null;if(fd.has('cos')){try{list=JSON.parse(String(fd.get('cos')));if(!Array.isArray(list))list=null}catch(e){list=null}}
+ if(list)fd.set('company',list[0]||'');const r=_fue70(fd,id);
+ if(x&&(x.role==='client'||x.role==='partner')&&list){let n=0;const t=setInterval(()=>{n++;if(!document.querySelector('#modal form[data-form=userEdit]')){clearInterval(t);const l=list.map(coClean).filter((q,i,a)=>q&&a.findIndex(m=>coKey(m)===coKey(q))===i);x.cos=l;x.company=l[0]||x.name;save();render()}else if(n>40)clearInterval(t)},150)}
+ return r};
+/* new person: same picker */
+const _nu70=ACT.newUser;ACT.newUser=()=>{_nu70();try{const f=document.querySelector('#modal form[data-form=user]');const inp=f&&f.querySelector('input[name=company]');if(!inp||f.querySelector('[data-co]'))return;const lab=inp.closest('label');const w=document.createElement('div');w.innerHTML=coPickHTML([]);const box=w.firstChild;lab.replaceWith(box);coPaint(box)}catch(e){console.warn('[hub] companies',e)}};
+const _fu70=FORM.user;FORM.user=fd=>{let list=null;if(fd.has('cos')){try{list=JSON.parse(String(fd.get('cos')));if(!Array.isArray(list))list=null}catch(e){list=null}}
+ if(!list)return _fu70(fd);fd.set('company',list[0]||'');const m=mkUser;mkUser=o=>{const u=m(o);if(u&&(u.role==='client'||u.role==='partner')&&list.length)u.cos=list.map(coClean).filter((q,i,a)=>q&&a.findIndex(z=>coKey(z)===coKey(q))===i);return u};try{return _fu70(fd)}finally{mkUser=m}};
+/* Clients page: Companies button */
+const _vcl70=VIEWS.clients;VIEWS.clients=()=>{const h=_vcl70();if(!h||typeof h!=='string'||/This page isn|You don/.test(h.slice(0,300))||!canClients())return h;return`<div class="row" style="margin-bottom:10px;justify-content:flex-end"><a class="btn sm cobtn" data-act="coList">${ic('users',14)}Companies · ${coList().length}</a></div>`+h};
+}
+
 Object.assign(ACT,{
  voiceOpen:()=>{const u=me();modal('Tell us anything',`<form data-form="voice" class="col" style="gap:10px"><label>What is it?<select name="kind"><option value="suggestion">A suggestion</option><option value="comment">A comment</option><option value="wish">A service I’d love to see</option></select></label><label>Message<textarea name="text" rows="4" required></textarea></label><button class="btn pri" type="submit">${ic('send',14)}Send to the studio</button></form>${(u.voice||[]).length?`<div class="eyebrow" style="margin:14px 0 6px">What you told us</div><div class="list">${u.voice.slice(0,5).map(v=>`<div class="item"><div class="grow tiny">${v.stars?'★'.repeat(v.stars)+' · ':''}${esc(v.text||'')}</div><span class="chip ${v.status==='done'?'ok':v.status==='on'?'gold':''}" style="font-size:10.5px">${v.status==='done'?'Done ✓':v.status==='on'?'We’re on it':'Received'}</span></div>`).join('')}</div>`:''}`)},
  rateOpen:()=>{const u=me();const todo=visibleProjects().filter(p=>p.status==='done'&&!(u.voice||[]).some(v=>v.kind==='rating'&&v.project===p.id)).slice(0,3);
