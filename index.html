@@ -9463,11 +9463,17 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .mnk{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:rgba(255,255,255,.1)}a.mention{cursor:pointer}
 .tl{position:relative;padding-left:22px}.tl::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}.tle{position:relative;padding:0 0 14px}.tle::before{content:"";position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--tc,var(--gold));box-shadow:0 0 0 3px var(--bg)}.tle b{display:block}.tle i{font-style:normal;color:var(--faint);font-size:12px}
 .evd .copick,#evpp{flex-direction:row;flex-wrap:wrap}
+.rvup{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;font-size:12px;font-weight:700;letter-spacing:.02em}.rvup i{width:8px;height:8px;border-radius:50%;flex:none}.rvup b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvup span{margin-inline-start:auto;font-size:11px;opacity:.7}
+.rvun{position:relative;display:grid;place-items:center;flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--rc)}.rvun.nw::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--rc);animation:rvuPing 1.8s ease-out infinite}
+@keyframes rvuPing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.rvur{animation:rvuIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);transition:transform .18s,box-shadow .18s}.rvur:active{transform:scale(.98)}.rvur:hover{transform:translateX(3px)}
+@keyframes rvuIn{from{opacity:0;transform:translateX(-18px) scale(.97)}to{opacity:1;transform:none}}
+.rvuall{margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;border:1px solid currentColor;font-size:12px;font-weight:700;cursor:pointer;opacity:.9}.rvuall:hover{background:var(--gold,#d6a03d);color:#111;border-color:transparent}
+.dbc .dbh .rvuall+*{margin:0}.rvumore{display:block;text-align:center;margin-top:8px;padding:8px;border-radius:12px;border:1px dashed currentColor;font-weight:600;cursor:pointer;opacity:.85}
+@media(prefers-reduced-motion:reduce){.rvur,.rvun.nw::after{animation:none}}
 .chb{flex-wrap:wrap}
 .cgrid{max-height:max(380px,calc(100dvh - 290px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
 @media(max-width:700px){.cgrid{max-height:max(340px,calc(100dvh - 360px))}}
-.dwg .dbc{max-height:min(460px,72dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.dwg .dbc .dbh{position:sticky;top:0;z-index:2;background:inherit}
 .rvuok{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);flex:none;cursor:pointer}.rvuok:hover{background:var(--gold,#d6a03d);color:#111}
 #rvw .rv-c.sel{animation:rvFlash 1.8s ease-out 1}@keyframes rvFlash{0%,35%{box-shadow:0 0 0 3px var(--gold,#d6a03d),0 0 22px rgba(214,160,61,.55)}100%{box-shadow:none}}
 @media(prefers-reduced-motion:reduce){#rvw .rv-c.sel{animation:none}}
@@ -9801,14 +9807,20 @@ const find=id=>items(me()).find(i=>i.id===id);
 window.__RU={RU,items};DWDEF.rvu='overview';WID.push('rvu');
 DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length;
 DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u);RU.n=L.length;if(!L.length)return'';
- return`<div class="card dbc c-gold">${dhd('Comments &amp; reviews','chat',L.length)}${L.slice(0,6).map(i=>{const x=U(i.user),nm=x?first(x):'Someone';
-  const t=i.c?`${nm} · ${i.v.label}${i.t!=null?' @'+T(i.t):''}`:`${nm} ${i.ok?'approved':'asked for changes'} · ${i.v.label}`;
-  return dRow('rvuGo',i.id,`<span class="dot${i.c||i.ok?'':' late'}"></span>`,t,`${i.p.name} · ${ago(i.ts)}${i.text?' · '+i.text.slice(0,70):''}`,`<span class="rvuok" data-act="rvuOk" data-arg="${esc(i.id)}" title="Mark noticed" aria-label="Mark noticed">${ic('check',15)}</span>`)}).join('')}
-  <div class="dwbtn"><a data-act="rvuAll">${ic('check',16)}Mark all noticed${L.length>6?' ('+L.length+')':''}</a></div></div>`};
+ const G=new Map();L.forEach(i=>{const k=i.p.id+'|'+i.v.id;(G.get(k)||G.set(k,{k,p:i.p,v:i.v,L:[]}).get(k)).L.push(i)});
+ const P_=new Map();[...G.values()].forEach(g=>(P_.get(g.p.id)||P_.set(g.p.id,{p:g.p,G:[]}).get(g.p.id)).G.push(g));
+ let n=0;const cap=V.rvuX?1e9:5,col=q=>{try{return pcol(q.id)}catch(e){return'var(--gold,#d6a03d)'}};
+ const rows=[...P_.values()].map(pp=>{if(n>=cap)return'';const gs=pp.G.slice(0,Math.max(0,cap-n));n+=gs.length;
+  return`<div class="rvup"><i style="background:${col(pp.p)}"></i><b>${esc(pp.p.name)}</b><span>${pp.G.reduce((a,g)=>a+g.L.length,0)}</span></div>`+gs.map(g=>{const a=g.L[0],x=U(a.user),nm=x?first(x):'Someone',ch=g.L.some(i=>!i.c&&!i.ok),ok=!ch&&g.L.every(i=>!i.c&&i.ok),fresh=Date.now()-a.ts<36e5;
+   const sub=(a.c?`${nm}${a.t!=null?' @'+T(a.t):''}: ${a.text}`:`${nm} ${a.ok?'approved':'asked for changes'}${a.text?': '+a.text:''}`).slice(0,90)+' · '+ago(a.ts);
+   return dRow('rvuGo',esc(g.k),`<span class="rvun ${fresh?'nw':''}" style="--rc:${ch?'#e0704f':ok?'#3fcf9b':'var(--gold,#d6a03d)'}">${x?av(x,30):''}</span>`,g.v.label+(g.L.length>1?' · '+g.L.length:''),sub,`<span class="rvuok" data-act="rvuOk" data-arg="${esc(g.k)}" title="Mark noticed" aria-label="Mark noticed">${ic('check',15)}</span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')}).join('');
+ const gn=G.size;
+ return`<div class="card dbc c-sun"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><a class="rvuall" data-act="rvuAll" title="Mark all noticed">${ic('check',14)}All</a></div>${rows}${gn>5?`<a class="rvumore" data-act="rvuX">${V.rvuX?'Show less':'Show all '+gn+' videos'}</a>`:''}</div>`};
 Object.assign(ACT,{
- rvuGo:id=>{const i=find(id);if(!i)return;mark(me(),[id]);goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
- rvuOk:id=>{mark(me(),[id]);render()},
- rvuAll:()=>{mark(me(),items(me()).map(i=>i.id));render();toast('Marked noticed','ok')}});
+ rvuGo:k=>{const g=items(me()).filter(i=>i.p.id+'|'+i.v.id===k);if(!g.length)return;const i=g[0];mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
+ rvuOk:k=>{mark(me(),items(me()).filter(i=>i.p.id+'|'+i.v.id===k).map(x=>x.id));render()},
+ rvuAll:()=>{mark(me(),items(me()).map(i=>i.id));render();toast('Marked noticed','ok')},
+ rvuX:()=>{V.rvuX=!V.rvuX;render()}});
 }
 /* profile: timeline + motion */
 const tlEd=x=>x.id===meId||isMgmt(me())||isOwner(me());
@@ -10002,7 +10014,7 @@ window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,
 
 
 /* keep the bottom menu glued to the visible bottom edge when the phone browser toolbar moves (ignored while typing) */
-(function(){const vv=window.visualViewport;if(!vv)return;let q=0;const fit=()=>{q=0;const n=document.getElementById('sd-bnav');if(!n)return;const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);let d=innerHeight-(vv.height+vv.offsetTop);d=(typing||innerWidth>860||d<=0||d>120)?0:-d;document.documentElement.style.setProperty('--sd-bn',d+'px')};const sch=()=>{if(!q)q=requestAnimationFrame(fit)};vv.addEventListener('resize',sch);vv.addEventListener('scroll',sch);addEventListener('scroll',sch,{passive:true});addEventListener('orientationchange',sch);sch()})();
+(function(){const vv=window.visualViewport;if(!vv)return;let q=0;const fit=()=>{q=0;const n=document.getElementById('sd-bnav');if(!n)return;const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);let d=innerHeight-(vv.height+vv.offsetTop);d=(typing||innerWidth>860||d<=0||d>120||navigator.standalone||matchMedia('(display-mode:standalone)').matches)?0:-d;document.documentElement.style.setProperty('--sd-bn',d+'px')};const sch=()=>{if(!q)q=requestAnimationFrame(fit)};vv.addEventListener('resize',sch);vv.addEventListener('scroll',sch);addEventListener('scroll',sch,{passive:true});addEventListener('orientationchange',sch);sch()})();
 
 /* phone background: copy the page's computed background onto a fixed layer, refreshed on route, theme and size changes */
 (function(){const mq=matchMedia('(max-width:860px)');let q=0;const H=document.documentElement;
