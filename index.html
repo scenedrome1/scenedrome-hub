@@ -4828,6 +4828,8 @@ const CPERM=[['status','Status & progress','Flow, episodes and the status report
 const CPERM_DEF={status:false,previews:false,approve:false,thread:false,files:false,workflow:false,wf:[]};
 const ccAcc=pm=>pm.approve?'approve':(pm.previews||pm.thread||pm.files)?'review':pm.status?'report':'credit';
 const ccOf=(p,id)=>((p&&p.clientCrew)||[]).find(x=>x.id===id);
+/* Main contact is a role; the title is separate: "Main contact · Producer" */
+const mcT=(p,x)=>{const t=(p&&p.mainTitle)||(x&&x.title&&x.title!=='Client contact'?x.title:'');return t?'Main contact · '+t:'Main contact'};window.mcT=mcT;
 const ccEditor=p=>!!p&&isStaff()&&canManage(p);
 /* client people on a project count as project crew: they see the project, its members list carries them */
 const _crl61=crewList;crewList=function(p){return[..._crl61(p),...((p&&p.clientCrew)||[]).map(x=>Object.assign({k:'client'},x))]};
@@ -4868,7 +4870,7 @@ function ccContact(x){const em=x.email&&!String(x.email).startsWith('mockup.')?x
 function clientsCard61(p){const u=me();if(!isStaff(u)||!(canManage(p)||seesClients(u)))return'';const ed=ccEditor(p);const k='cli'+p.id;const open=V.open[k]===true;
  const main=U(p.client);const list=(p.clientCrew||[]).filter(x=>U(x.id));const n=list.length+(main?1:0);
  const row=(x,title,sub,acts)=>`<div class="item clirow">${av(x,32)}<div class="grow" style="min-width:0"><div class="row wrap" style="gap:6px"><b style="font-weight:500;cursor:pointer" data-act="profile" data-arg="${x.id}">${esc(x.name)}</b><span class="chip gold" style="font-size:11px">${esc(title||'Title not set')}</span>${x.company?`<span class="tiny faint">${esc(x.company)}</span>`:''}</div><div class="tiny" style="margin-top:2px">${ccContact(x)}</div><div style="margin-top:6px">${sub}</div></div>${acts||''}</div>`;
- const rows=[main?row(main,'Main contact',`<span class="tiny faint">Sees the full client view, quotation and payments</span>`):'',
+ const rows=[main?row(main,mcT(p,main),`<span class="tiny faint">Sees the full client view, quotation and payments</span>`):'',
   ...list.map(c=>{const x=U(c.id);return row(x,c.title||x.title,permChips(c.perms||{}),ed?`<a class="iconbtn sm" data-act="ccEdit" data-arg="${p.id}|${x.id}" title="Title and what they see" aria-label="Edit ${esc(x.name)}">${ic('edit',14)}</a><a class="iconbtn sm" data-act="ccDel" data-arg="${p.id}|${x.id}" title="Remove from this project" aria-label="Remove ${esc(x.name)}">${ic('x',14)}</a>`:'')})].join('');
  const add=ed?`<div class="row wrap" style="gap:8px;margin-top:12px"><a class="btn sm" data-act="ccAdd" data-arg="${p.id}">${ic('plus',14)}Add client person</a></div>`:'';
  const cf=p.clientFacing||[];const team=[...new Set(members(p,'team'))].filter(i=>i&&U(i)&&isStaff(U(i))).map(i=>({id:i}));
@@ -4883,7 +4885,9 @@ const _ov61=TABS.overview;TABS.overview=p=>{let h=_ov61(p);const u=me();if(!u)re
  return h+card};
 Object.assign(ACT,{
  cfTog:a=>{const[pid,id]=a.split('|');const p=P(pid);if(!ccEditor(p)||!U(id))return;const l=p.clientFacing||[];p.clientFacing=l.includes(id)?l.filter(x=>x!==id):[...l,id];V.open['cli'+pid]=true;save();render()},
- ccEdit:a=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);const x=U(id);if(!ccEditor(p)||!c||!x)return;
+ ccEdit:a=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);const x=U(id);if(!ccEditor(p)||!x)return;
+  if(!c&&p.client===id){modal(esc(x.name)+' · '+esc(p.name),`<form data-form="ccEdit" data-arg="${pid}|${id}" class="formgrid">${ctPick(p.mainTitle||x.title,'Title next to Main contact')}<div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`);return}
+  if(!c)return;
   modal(esc(x.name)+' · '+esc(p.name),`<form data-form="ccEdit" data-arg="${pid}|${id}" class="formgrid">${ctPick(c.title||x.title,'Title on this project')}${permBoxes(c.perms||{})}<div class="full row"><button class="btn pri right" type="submit">Save</button></div></form>`)},
  ccDel:a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!ccEditor(p)||!x)return;if(!confirm(`Remove ${x.name} from ${p.name}? They stop seeing this project.`))return;p.clientCrew=(p.clientCrew||[]).filter(c=>c.id!==id);save();render();toast(`${x.name} removed from ${p.name}`,'ok')},
  ccAdd:pid=>{const p=P(pid);if(!ccEditor(p))return;
@@ -4911,7 +4915,7 @@ FORM.ccAdd=(fd,pid)=>{const p=P(pid);if(!ccEditor(p))return;const t=ctRead(fd);c
    notify([ex.id],`${me().name} added you to ${p.name}`,{v:'project',p:p.id});save();closeModal();render();toast(`${ex.name} already had an account — added to ${p.name}`,'ok');return}}
  const f2=new FormData();f2.set('name',nm);['email','company','pwd','phone'].forEach(k=>f2.set(k,String(fd.get(k)||'').trim()));f2.set('job','client');f2.set('ctitle',t);
  CCPEND={pid,email:String(fd.get('email')||'').trim().toLowerCase(),title:t,perms,until:Date.now()+120000};FORM.user(f2);ccPoll()};
-FORM.ccEdit=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);if(!ccEditor(p)||!c)return;const t=ctRead(fd);if(t)c.title=t;
+FORM.ccEdit=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const c=ccOf(p,id);if(!ccEditor(p))return;if(!c){if(p.client!==id)return;const t0=ctRead(fd);if(t0){p.mainTitle=t0;save();closeModal();render();toast('Title saved','ok')}return}const t=ctRead(fd);if(t)c.title=t;
  const perms=permsRead(fd);c.perms=perms;c.access=ccAcc(perms);
  const x=U(id);if(x&&t&&!x.title)x.title=t;save();closeModal();render();toast('Saved','ok')};
 /* creating a client person: the standard account, then straight onto the project */
@@ -4934,7 +4938,7 @@ const _nu61=ACT.newUser;ACT.newUser=()=>{_nu61();const f=document.querySelector(
 const _vcl61=VIEWS.clients;VIEWS.clients=()=>{const h=_vcl61();if(!h||/This page isn|You don/.test(h.slice(0,300)))return h;const t=document.createElement('template');t.innerHTML=h;
  t.content.querySelectorAll('.item[data-act=profile]').forEach(it=>{const x=U(it.dataset.arg);if(!x||x.role!=='client')return;const sub=it.querySelector('.grow .tiny');if(!sub)return;
   const ps=S.projects.filter(p=>p.client===x.id||(p.partners||[]).includes(x.id)||(p.team||[]).includes(x.id)||crewList(p).some(k=>k.id===x.id));
-  const tags=ps.map(p=>{const c=ccOf(p,x.id);const tl=p.client===x.id?'Main contact':(c&&c.title)||x.title||'';return`<a class="chip ptag61" data-act="openProject" data-arg="${p.id}">${esc(p.name)}${tl?`<i> · ${esc(tl)}</i>`:''}</a>`}).join('');
+  const tags=ps.map(p=>{const c=ccOf(p,x.id);const tl=p.client===x.id?mcT(p,x):(c&&c.title)||x.title||'';return`<a class="chip ptag61" data-act="openProject" data-arg="${p.id}">${esc(p.name)}${tl?`<i> · ${esc(tl)}</i>`:''}</a>`}).join('');
   sub.innerHTML=`<div class="row wrap" style="gap:6px;margin-top:4px">${tags||'<span class="faint">No project yet</span>'}</div><div style="margin-top:4px">${ccContact(x)}</div>`});
  t.content.querySelectorAll('b').forEach(b=>{if(b.textContent==='No company yet')b.textContent='Independent'});return t.innerHTML};
 /* client companies: one tidy card per company — labelled stats, a projects list, clear header */
@@ -5005,7 +5009,7 @@ const _rw65=rewardsBlock;rewardsBlock=function(){const h=_rw65();const u=me();if
 const clientEditable=x=>S.projects.filter(p=>(p.client===x.id||ccOf(p,x.id))&&ccEditor(p));
 const _va65=VIEWS.access;VIEWS.access=()=>{const x=U(V.p);if(!x||x.role!=='client')return _va65();if(!isStaff()||!(canSetDeal()||clientEditable(x).length||seesClients(me())))return deny();
  const ps=S.projects.filter(p=>p.client===x.id||ccOf(p,x.id)).sort((a,b)=>(a.status==='done')-(b.status==='done'));
- const proj=p=>{const ed=ccEditor(p);const main=p.client===x.id;const c=ccOf(p,x.id);const pm=cpOf(p,x);const title=main?'Main contact':(c&&c.title)||x.title||'';
+ const proj=p=>{const ed=ccEditor(p);const main=p.client===x.id;const c=ccOf(p,x.id);const pm=cpOf(p,x);const title=main?mcT(p,x):(c&&c.title)||x.title||'';
   return`<div class="card cpacc"><div class="row wrap" style="gap:10px;margin-bottom:12px"><b style="font-weight:500;font-size:16px;cursor:pointer" data-act="openProject" data-arg="${p.id}">${esc(p.name)}</b><span class="chip gold" style="font-size:11px">${esc(title)}</span>${p.status==='done'?'<span class="chip" style="font-size:11px">Delivered</span>':''}${dealOn(p,x)?dealChip:''}${!main&&ed?`<a class="btn sm ghost right" data-act="ccDel" data-arg="${p.id}|${x.id}">${ic('x',14)}Remove from project</a>`:''}</div>
   <div class="jobpick" style="max-height:none">${CPERM.map(([k,l,d])=>`<label class="jp ${ed?'':'dis'}"><input type="checkbox" data-change="cpSet" data-arg="${p.id}|${x.id}|${k}" ${pm[k]?'checked':''} ${ed?'':'disabled'}><span><b>${esc(l)}</b><i>${esc(d)}</i></span></label>`).join('')}</div>${ed?'':'<div class="tiny faint" style="margin-top:8px">Only the owner, a manager or this project’s producer can change these.</div>'}</div>`};
  const addable=S.projects.filter(p=>ccEditor(p)&&p.status!=='done'&&p.client!==x.id&&!ccOf(p,x.id));
@@ -5030,11 +5034,11 @@ const _cc65=clientsCard61;clientsCard61=function(p){const h=_cc65(p);if(!h)retur
 /* one client, many projects: a title per project, set when they're added */
 const _pc66=projCard;projCard=function(p,opts){const u=me();if(u&&u.role==='client')opts=Object.assign({},opts||{},{next:false});let h=_pc66(p,opts);
  const c=u&&u.role==='client'&&ccOf(p,u.id);if(c&&c.title)h=h.replace(/(<h3[^>]*>)/,`<span class="chip roleme66">You · ${esc(c.title)}</span>$1`);return h};
-const _cpc66=clientProjCard;clientProjCard=function(p){let h=_cpc66(p);const u=me();const c=u&&ccOf(p,u.id);const tl=c?c.title:(p.client===u.id?'Main contact':'');
+const _cpc66=clientProjCard;clientProjCard=function(p){let h=_cpc66(p);const u=me();const c=u&&ccOf(p,u.id);const tl=c?c.title:(p.client===u.id?mcT(p,u):'');
  if(!tl)return h;const t=document.createElement('template');t.innerHTML=h;const e=t.content.querySelector('.eyebrow');if(e)e.insertAdjacentHTML('afterend',`<span class="chip roleme66">You · ${esc(tl)}</span>`);return t.innerHTML};
 const _cpa66=CHG.cpAddProj;CHG.cpAddProj=(uid,el)=>{const pid=el.value;_cpa66(uid,el);if(ccOf(P(pid),uid))ACT.ccEdit(pid+'|'+uid)};
 const _va66=VIEWS.access;VIEWS.access=()=>{const h=_va66();const x=U(V.p);if(!x||x.role!=='client')return h;const t=document.createElement('template');t.innerHTML=h;
- t.content.querySelectorAll('.cpacc').forEach(card=>{const b=card.querySelector('[data-act=openProject]');const p=b&&P(b.dataset.arg);if(!p||p.client===x.id||!ccEditor(p))return;const chip=card.querySelector('.chip.gold');
+ t.content.querySelectorAll('.cpacc').forEach(card=>{const b=card.querySelector('[data-act=openProject]');const p=b&&P(b.dataset.arg);if(!p||!ccEditor(p))return;const chip=card.querySelector('.chip.gold');
   if(chip)chip.insertAdjacentHTML('afterend',`<a class="iconbtn sm" data-act="ccEdit" data-arg="${p.id}|${x.id}" title="Change title on this project" aria-label="Change title on ${esc(p.name)}">${ic('edit',13)}</a>`)});return t.innerHTML};
 /* client messages: delete one, clear a project's client thread, or (owner) clear every client thread */
 const _att63=attHTML;attHTML=function(att,mid){return(mid?`<i class="mid63" data-mid="${mid}" hidden></i>`:'')+_att63(att,mid)};
@@ -7163,7 +7167,7 @@ CHG.crewAdd=(pid,el)=>{const id=el.value;if(!id)return;addMember(pid,id)};
 function clPeopleRow(x,u){const ed=canEditUser(x),on=ed&&CL.edit.has(x.id),open=CL.open.has(x.id),ps=clProjs(x),show=typeof canSeeContact==='function'?canSeeContact(x,u):true;
  const mgr=can('admin.users')&&x.id!==meId&&!(isOwner(x)&&!isOwner());const uv=!!u&&isStaff(u)&&(isMgmt(u)||can('admin.users')||can('people.add')||can('clients.manage'))&&x.id!==meId&&!x.suspended&&!(isOwner(x)&&!isOwner());
  const acts=`${ed?`<a class="iconbtn sm${on?' on':''}" data-act="clEdit" data-arg="${x.id}" title="Edit" aria-label="Edit">${ic('edit',14)}</a>`:''}${mgr?`<a class="iconbtn sm" data-act="access" data-arg="${x.id}" title="Access" aria-label="Access">${ic('key',14)}</a>`:''}${uv?`<a class="iconbtn sm" data-act="userView" data-arg="${x.id}" title="View as this person" aria-label="View as this person">${tmSvg(TMI.eye,14)}</a>`:''}`;
- const tags=ps.map(p=>{const c=typeof ccOf==='function'?ccOf(p,x.id):null;const tl=p.client===x.id?'Main contact':(c&&c.title)||'';return`<a class="chip" style="cursor:pointer" data-act="openProject" data-arg="${p.id}">${esc(p.name)}${tl?`<i style="opacity:.65;font-style:normal"> · ${esc(tl)}</i>`:''}</a>`}).join('');
+ const tags=ps.map(p=>{const c=typeof ccOf==='function'?ccOf(p,x.id):null;const tl=p.client===x.id?mcT(p,x):(c&&c.title)||'';return`<a class="chip" style="cursor:pointer" data-act="openProject" data-arg="${p.id}">${esc(p.name)}${tl?`<i style="opacity:.65;font-style:normal"> · ${esc(tl)}</i>`:''}</a>`}).join('');
  const det=`<div class="tmgrid">${clF(x,'empNo','ID no.','text',on)}${clF(x,'name','Name','text',on)}${clF(x,'username','Username · sign-in','text',on)}${clF(x,'title','Role','text',on)}${clF(x,'company','Company','text',on)}${show?clF(x,'email','Email','email',on)+clF(x,'phone','Phone','tel',on)+clF(x,'birthday','Birthday','date',on):''}${clF(x,'address','Address','text',on)}<div class="tmf tm-mo"><span class="tiny faint">Status</span>${clStBtn(x,ed)}</div></div>
  <div class="row wrap" style="gap:4px;margin-top:8px;align-items:center"><span class="tiny faint" style="margin-right:4px">Projects</span>${tags||'<span class="tiny faint">No project yet</span>'}${plAddSel(x)}</div>
  ${clExtra(x,on)}
@@ -9161,7 +9165,7 @@ FORM.cliAddProj=(fd,id)=>{const x=U(id);const p=P(String(fd.get('project')||''))
  const ps=S.projects.filter(p=>p.client===x.id||ccOf(p,x.id));
  const ACCL={approve:['Approves previews','ok'],review:['Reviews & talks','gold'],report:['Sees progress','info'],credit:['Credit only','']};
  const rows=ps.map(p=>{const main=p.client===x.id;const cc=ccOf(p,x.id);const pm=cpOf(p,x)||{};const a=main?['Main contact','gold']:(ACCL[cc&&cc.access||ccAcc(pm)]||ACCL.credit);const see=CPERM.filter(([k])=>pm[k]).map(([k,l])=>l).join(' · ')||'Name in credits only';
-  return`<div class="item click" data-act="openProject" data-arg="${p.id}"><div class="grow"><b style="font-weight:500">${esc(p.name)}</b><div class="tiny faint">${esc(main?'Main contact':(cc&&cc.title)||x.title||'')} · sees: ${esc(see)}</div></div><span class="chip ${a[1]}" style="font-size:10.5px">${esc(a[0])}</span>${p.status==='done'?'<span class="chip" style="font-size:10.5px">Delivered</span>':''}</div>`}).join('');
+  return`<div class="item click" data-act="openProject" data-arg="${p.id}"><div class="grow"><b style="font-weight:500">${esc(p.name)}</b><div class="tiny faint">${esc(main?mcT(p,x):(cc&&cc.title)||x.title||'')} · sees: ${esc(see)}</div></div><span class="chip ${a[1]}" style="font-size:10.5px">${esc(a[0])}</span>${p.status==='done'?'<span class="chip" style="font-size:10.5px">Delivered</span>':''}</div>`}).join('');
  const roles=`<div class="sec-title"><h2>Role & access on projects</h2>${canClients()||isOwner()?`<a class="btn sm" data-act="access" data-arg="${x.id}">${ic('key',13)}Manage access</a>`:''}</div><div class="card" style="margin-bottom:14px"><div class="tiny faint" style="margin-bottom:8px">Each project the studio linked them to, the title they hold there, and what that lets them see.</div>${rows?`<div class="list">${rows}</div>`:'<div class="tiny faint">Not linked to any project yet — use “+ Add to project” below.</div>'}</div>`;
  const k='prof'+x.id;
  const t=document.createElement('template');t.innerHTML=c;const pj=[...t.content.querySelectorAll('.sec-title')].find(e=>/Projects/.test(e.textContent));if(pj)pj.insertAdjacentHTML('beforebegin',roles);else t.innerHTML+=roles;
@@ -10021,7 +10025,7 @@ const teamTitle=x=>isExt(x)?(x.company||x.title||''):(jobTitles(x)||x.title||'')
 const accPerms=acc=>({status:acc!=='credit',previews:acc==='review'||acc==='approve',approve:acc==='approve',thread:acc==='review'||acc==='approve',files:acc==='review'||acc==='approve'});
 const attnOf=(p,id)=>[...(p.director||[]),...(p.showProducers||[]),...(p.attn||[])].find(z=>z.id===id);
 ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x)return;const ed=isStaff()&&canManage(p);const c=(p.clientCrew||[]).find(z=>z.id===id);const isMain=id===p.client;const asC=!!(p.asCrew&&p.asCrew[id]);const isCl=(isMain&&!asC)||!!c;const r=pRole(p,id);
- const ttl=isMain?'Main contact':c?((c&&c.title)||x.title||''):teamTitle(x);
+ const ttl=isMain?mcT(p,x):c?((c&&c.title)||x.title||''):teamTitle(x);
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
  const roleSel=(!isCl&&id!==p.producer&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
@@ -10055,7 +10059,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  cards.forEach(c=>{if(/^Roles on this project/.test(hd(c)))c.remove()});
  const crewC=cards.find(c=>/^Crew\b/.test(hd(c))&&!c.classList.contains('clic'));const cliC=cards.find(c=>/^Clients\b/.test(hd(c)));
  if(crewC){const cl=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)))];const cr=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!cl.includes(i)))];
-  const row=(id,isCl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=isCl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${isCl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,32)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${statusChip(x)}</div>`};
+  const row=(id,isCl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=isCl?(id===p.client?mcT(p,x):(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${isCl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,32)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${statusChip(x)}</div>`};
   const addCl=cliC&&ccEditor(p)?(cliC.querySelector('[data-act=ccAdd]')||{outerHTML:''}).outerHTML:'';
   const list=`<div class="list tmlist">${cl.length?'<div class="eyebrow tmgh">Clients</div>'+cl.map(i=>row(i,true)).join(''):''}${cr.length?'<div class="eyebrow tmgh">Crew</div>'+cr.map(i=>row(i,false)).join(''):''}${(!cl.length&&!cr.length)?'<div class="empty tiny">No one on this project yet</div>':''}</div>${addCl?`<div class="row wrap" style="gap:8px;margin:10px 0 4px">${addCl}</div>`:''}`;
   const old=crewC.querySelector(':scope>.list');if(old){const tp=document.createElement('template');tp.innerHTML=list;old.replaceWith(tp.content)}}
@@ -10065,7 +10069,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
 /* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
 function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
  const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)&&!(p.asCrew&&p.asCrew[i])))];
- const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?'Main contact':(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
+ const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?mcT(p,x):(c&&c.title)||x.title||''):teamTitle(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
  const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
   [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
  const teamIds=[...new Set([p.producer,...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
