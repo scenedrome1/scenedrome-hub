@@ -9820,11 +9820,11 @@ const items=u=>{const now=Date.now(),seen=seenOf(u),vp=visibleProjects(u),vis=ne
  return out.sort((a,b)=>b.ts-a.ts)};
 const load=async()=>{if(RU.busy||Date.now()-RU.at<45000)return;RU.busy=1;try{if(LIVE){const r=await sb.from('review_comments').select('*').gte('created_at',new Date(Date.now()-4*WK).toISOString()).order('created_at',{ascending:false}).limit(400);if(!r.error)RU.cm=(r.data||[]).map(rowOf)}else RU.cm=(S.rvc||[]).slice()}catch(e){}backfill(me());RU.busy=0;RU.at=Date.now();const n=items(me()).length;if(n!==RU.n&&V.v==='home'){RU.n=n;render()}};
 const mark=(u,ids)=>{const s=seenOf(u),now=Date.now();ids.forEach(i=>{s[i]=now});Object.keys(s).forEach(k=>{if(now-s[k]>WK+864e5)delete s[k]});save()};
-const backfill=u=>{if(!u||u.rvBf||!isStaff(u)||['client','partner'].includes(u.role))return;if(!RU.cm.length)return;const seen=seenOf(u),now=Date.now();let add=0;
+const backfill=u=>{if(u){const k=new Set();S.notifs=S.notifs.filter(n=>{if(!(n.to===u.id&&n.link&&n.link.rv&&n.link.rv.c))return true;const q=n.to+'|'+n.link.rv.c;if(k.has(q))return false;k.add(q);return true})}if(!u||u.rvBf||!isStaff(u)||['client','partner'].includes(u.role))return;if(!RU.cm.length)return;const seen=seenOf(u),now=Date.now();let add=0;
  RU.cm.forEach(c=>{if(c.user===u.id||c.like||seen['c'+c.id])return;const p=P(c.pid);if(!p||!(isMgmt(u)||p.producer===u.id))return;const v=(p.previews||[]).find(x=>x.id===c.vid);if(!v)return;
   if(S.notifs.some(n=>n.to===u.id&&n.link&&n.link.rv&&n.link.rv.c===c.id))return;
   const x=U(c.user),vl=((v.vers||[]).find(y=>y.id===c.ver)||{}).label||'';
-  S.notifs.push({id:uid('n'),to:u.id,text:`${x?x.name:'Someone'} commented on “${v.label}${vl?' '+vl:''}”${c.t!=null?' at '+T(c.t):''} · ${p.name}: “${String(c.text||'').slice(0,60)}”`,link:{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}},ts:c.ts,read:now-c.ts>WK});add++});
+  S.notifs.push({id:'nrv_'+u.id+'_'+c.id,to:u.id,text:`${x?x.name:'Someone'} commented on “${v.label}${vl?' '+vl:''}”${c.t!=null?' at '+T(c.t):''} · ${p.name}: “${String(c.text||'').slice(0,60)}”`,link:{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}},ts:c.ts,read:now-c.ts>WK});add++});
  u.rvBf=now;save()};
 const grp=k=>items(me()).filter(i=>i.p.id+'|'+i.v.id===k);
 IC.heart='<path d="M12 20.5s-7.5-4.7-9.5-9.4C1.2 7.9 3.2 4.5 6.7 4.5c2 0 3.6 1.1 5.3 3.3 1.7-2.2 3.3-3.3 5.3-3.3 3.5 0 5.5 3.4 4.2 6.6-2 4.7-9.5 9.4-9.5 9.4z"/>';
