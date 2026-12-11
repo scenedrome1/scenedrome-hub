@@ -7324,7 +7324,7 @@ async function putCm(c){RVS.cm.push(c);paintSide();if(LIVE){const{error}=await s
 async function patchCm(c){paintSide();if(LIVE){const r=toRow(c);delete r.id;const{error}=await sb.from('review_comments').update(r).eq('id',c.id);if(error)toast('Couldn’t save: '+error.message,'bad')}else save()}
 async function delCm(id){const all=RVS.cm;const ids=all.filter(c=>c.id===id||c.re===id).map(c=>c.id);RVS.cm=all.filter(c=>!ids.includes(c.id));paintSide();paintCv();
  if(LIVE){const{error}=await sb.from('review_comments').delete().in('id',ids);if(error){RVS.cm=all;paintSide();toast('Couldn’t delete: '+error.message,'bad')}}else{S.rvc=(S.rvc||[]).filter(c=>!ids.includes(c.id));save()}}
-const rvNotify=(p,v,msg,c)=>{setTimeout(()=>{try{save()}catch(e){}},0);const ids=new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i))),...(v.to||[]),...RVS.cm.filter(x=>x.vid===v.id).map(x=>x.user)]);ids.delete(meId);const to=[...ids].filter(i=>i&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}})};
+const rvNotify=(p,v,msg,c)=>{setTimeout(()=>{try{save()}catch(e){}},0);const ids=new Set([p.producer,...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i))),...(v.to||[]),...RVS.cm.filter(x=>x.vid===v.id).map(x=>x.user)]);ids.delete(meId);const to=[...ids].filter(i=>i&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}})};
 const notifyTeam=(p,msg)=>{const to=[...new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i)))])].filter(i=>i&&i!==meId&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id})};
 
 /* ---- the overlay ---- */
@@ -7519,7 +7519,7 @@ window.__lkApi=(()=>{const C={};const lid=(vid,ver)=>'lk_'+vid+'_'+ver+'_'+meId;
 window.__rvApi={list:async(pid,vid)=>{if(LIVE){const{data,error}=await sb.from('review_comments').select('*').eq('project_id',pid).eq('preview_id',vid).order('created_at');if(error)return[];return(data||[]).map(fromRow).filter(c=>!c.like)}return(S.rvc||[]).filter(c=>c.pid===pid&&c.vid===vid&&!c.like)},
  add:(pid,vid,verId,t,text)=>{const c={id:uid('rc'),pid,vid,user:meId,ver:verId,t:t==null?null:Math.round(t*10)/10,text:String(text).slice(0,2000),draw:null,att:null,ts:Date.now()};if(LIVE)sb.from('review_comments').insert(toRow(c)).then(r=>{if(r.error)toast('Couldn’t save the comment: '+r.error.message,'bad')});else{(S.rvc=S.rvc||[]).push(c);save()}
   const p=P(pid),v=p&&(p.previews||[]).find(x=>x.id===vid);if(p&&v){const ver=vers(v).find(x=>x.id===verId)||{};rvNotify(p,v,`${me().name} commented on “${v.label} ${ver.label||''}”${c.t!=null?' at '+fmtT(c.t):''} · ${p.name}: “${c.text.slice(0,60)}”`,c)}return c}};
-window.__rvGo=async l=>{const r=l&&l.rv;const p=r&&P(l.p);if(!p)return;try{await ACT.rvOpen(l.p+'|'+r.v);const v=(p.previews||[]).find(x=>x.id===r.v);if(r.ver&&v&&vers(v).some(x=>x.id===r.ver)&&RVS.ver!==r.ver)ACT.rvVer(r.ver);for(let i=0;i<16;i++){if(RVS.cm.some(x=>x.id===r.c)){ACT.rvSeek(r.c);return}await new Promise(z=>setTimeout(z,300))}}catch(e){}};
+window.__rvGo=async l=>{const r=l&&l.rv;const p=r&&P(l.p);if(!p)return;try{await ACT.rvOpen(l.p+'|'+r.v);const v=(p.previews||[]).find(x=>x.id===r.v);if(r.ver&&v&&vers(v).some(x=>x.id===r.ver)&&RVS.ver!==r.ver)ACT.rvVer(r.ver);if(!r.c)return;for(let i=0;i<16;i++){if(RVS.cm.some(x=>x.id===r.c)){ACT.rvSeek(r.c);setTimeout(()=>{const e=document.querySelector('#rvw .rv-c.sel');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})},120);return}await new Promise(z=>setTimeout(z,300))}}catch(e){}};
 
 /* the Previews cards get an "Open review" button; the client's home button opens the review too */
 const _pvrv=previewsHTML;previewsHTML=function(p){let h=_pvrv(p);(p.previews||[]).forEach(v=>{const needle=`<a class="btn sm pri" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('film',14)}Open on ${esc(v.via)}</a>`;
@@ -8089,7 +8089,7 @@ function raTree(rows){const vg=new Map();raGroup(rows,raKey).forEach(o=>vg.set(o
  return head+prs.map(x=>{const p=P(x.pid),vw=raGroup(x.prows,r=>r.user_id);
   const chips=vw.length?'<div class="row wrap" style="gap:8px;margin:2px 0 4px">'+vw.slice(0,8).map(o=>{const u=U(o.k);return`<span class="chip" style="gap:6px;align-items:center">${u?av(u,18):''}${esc(u?u.name.split(' ')[0]:'Someone')} <b>${o.n}</b></span>`}).join('')+(vw.length>8?`<span class="tiny faint">+${vw.length-8} more</span>`:'')+'</div>':'';
   return raFold('p:'+x.pid,esc(p?p.name:'Project'),sub(x.n.st),()=>chips+body(x.n,x.pid)())}).join('<div style="height:10px"></div>')}
-function raVideoRow(o){const p=P(o.r.project_id);return`<div class="item" data-act="raVid" data-arg="${esc(o.k)}" style="gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer"><div style="flex:2 1 200px;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.r.name||'Video')}</b><span class="tiny faint">${esc(p?p.name:'')}</span></div><div class="tiny" style="flex:0 0 54px;text-align:center"><b style="font-size:15px">${o.n}</b><br><span class="faint">views</span></div><div class="tiny" style="flex:0 0 54px;text-align:center"><b style="font-size:15px">${o.u}</b><br><span class="faint">viewers</span></div><div class="tiny" style="flex:0 0 72px;text-align:center"><b style="font-size:15px">${raDur(o.sec)}</b><br><span class="faint">watched</span></div><div style="flex:1 1 110px"><div class="tiny faint">${o.avg}% avg · ${o.fin}% finish</div><div style="height:5px;border-radius:9px;background:var(--line);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${o.avg}%;background:var(--gold,#d6b25e)"></i></div></div></div>`}
+function raVideoRow(o){const p=P(o.r.project_id);return`<div class="item" data-act="raVid" data-arg="${esc(o.k)}" style="gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer"><div style="flex:2 1 200px;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.r.name||'Video')}</b><span class="tiny faint">${esc(p?p.name:'')}</span></div><div class="tiny" style="flex:0 0 54px;text-align:center"><b style="font-size:15px">${o.n}</b><br><span class="faint">views</span></div><div class="tiny" style="flex:0 0 54px;text-align:center"><b style="font-size:15px">${o.u}</b><br><span class="faint">viewers</span></div><div class="tiny" style="flex:0 0 62px;text-align:center"><b style="font-size:15px">${raCmRows().filter(c=>c.gid===o.k).length}</b><br><span class="faint">comments</span></div><div class="tiny" style="flex:0 0 72px;text-align:center"><b style="font-size:15px">${raDur(o.sec)}</b><br><span class="faint">watched</span></div><div style="flex:1 1 110px"><div class="tiny faint">${o.avg}% avg · ${o.fin}% finish</div><div style="height:5px;border-radius:9px;background:var(--line);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${o.avg}%;background:var(--gold,#d6b25e)"></i></div></div></div>`}
 function raVideoPage(rows){const rs=rows.filter(r=>raKey(r)===RA.vid);const cs=raCmRows().filter(c=>c.gid===RA.vid);const ls=raLkRows().filter(c=>c.gid===RA.vid);const bk=`<a class="btn sm ghost" data-act="raVid" data-arg="" style="margin-bottom:12px">← Back</a>`;
  const f=(RA.files||[]).find(x=>x.group_id===RA.vid),pid=rs[0]?rs[0].project_id:(f&&f.project_id),p=P(pid),nm=(rs[0]&&rs[0].name)||(f&&f.name)||'Video';
  const cm=raFold('vc:'+RA.vid,'Comments',cs.length+' comment'+(cs.length===1?'':'s'),()=>cs.length?raCmList(cs,100):'<div class="tiny faint" style="padding:8px">No comments in this period.</div>');
@@ -9463,6 +9463,14 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .mnk{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:rgba(255,255,255,.1)}a.mention{cursor:pointer}
 .tl{position:relative;padding-left:22px}.tl::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}.tle{position:relative;padding:0 0 14px}.tle::before{content:"";position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--tc,var(--gold));box-shadow:0 0 0 3px var(--bg)}.tle b{display:block}.tle i{font-style:normal;color:var(--faint);font-size:12px}
 .evd .copick,#evpp{flex-direction:row;flex-wrap:wrap}
+.chb{flex-wrap:wrap}
+.cgrid{max-height:max(380px,calc(100dvh - 290px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:700px){.cgrid{max-height:max(340px,calc(100dvh - 360px))}}
+.dwg .dbc{max-height:min(460px,72dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dwg .dbc .dbh{position:sticky;top:0;z-index:2;background:inherit}
+.rvuok{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);flex:none;cursor:pointer}.rvuok:hover{background:var(--gold,#d6a03d);color:#111}
+#rvw .rv-c.sel{animation:rvFlash 1.8s ease-out 1}@keyframes rvFlash{0%,35%{box-shadow:0 0 0 3px var(--gold,#d6a03d),0 0 22px rgba(214,160,61,.55)}100%{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){#rvw .rv-c.sel{animation:none}}
 /* calendar v2: studio call sheet */
 .calx{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}.calw{min-width:0}.cmob{display:none}
 .chx{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:2px 0 12px}.chd{display:flex;align-items:center;gap:12px;flex:1;min-width:0}.chd b{font:800 54px/1 var(--display);letter-spacing:-.03em;color:var(--gold)}.chd span{display:grid;font:700 20px/1.15 var(--display)}.chd span i{font:500 13px var(--body);color:var(--muted);font-style:normal}.chb{display:flex;align-items:center;gap:8px}.chb .nb{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);cursor:pointer;font-size:18px}
@@ -9686,9 +9694,9 @@ const cgPaint=()=>{const g=CG.g,a=Math.min(CG.a,CG.b),b=Math.max(CG.a,CG.b)+(CG.
 const cgEnd=e=>{if(!CG)return;clearTimeout(CG.t);const c=CG;CG=null;document.body.classList.remove('dgbody');if(c.x)c.x.remove();if(e&&e.type==='pointercancel')return;
  if(c.on){const a=Math.min(c.a,c.b),b=Math.max(c.a,c.b);window.__dgNo=Date.now();ACT.evNew(a+'|'+(b>a?b:a+HRMS))}else if(!c.touch||!c.moved){const t=cgT(c.g,c.y0);ACT.evNew(String(t))}};
 document.addEventListener('pointerdown',e=>{if(e.button>0||CG)return;const g=e.target.closest&&e.target.closest('.cgrid');if(!g||e.target.closest('.cev,.cpin,a,button'))return;
- const r=g.getBoundingClientRect(),y=e.clientY-r.top;CG={g,y0:y,a:cgT(g,y),b:cgT(g,y),touch:e.pointerType!=='mouse',on:false,moved:false,cy:e.clientY,cx:e.clientX};if(CG.touch)CG.t=setTimeout(()=>{if(CG){CG.on=true;document.body.classList.add('dgbody');cgPaint()}},320)},true);
+ const r=g.getBoundingClientRect(),y=e.clientY-r.top+g.scrollTop;CG={g,y0:y,a:cgT(g,y),b:cgT(g,y),touch:e.pointerType!=='mouse',on:false,moved:false,cy:e.clientY,cx:e.clientX};if(CG.touch)CG.t=setTimeout(()=>{if(CG){CG.on=true;document.body.classList.add('dgbody');cgPaint()}},320)},true);
 document.addEventListener('pointermove',e=>{if(!CG)return;const m=Math.hypot(e.clientX-CG.cx,e.clientY-CG.cy);if(!CG.on){if(m>8){CG.moved=true;if(CG.touch){clearTimeout(CG.t)}else{CG.on=true;document.body.classList.add('dgbody')}}if(!CG.on)return}
- e.preventDefault();const r=CG.g.getBoundingClientRect();CG.b=cgT(CG.g,Math.max(0,Math.min(r.height,e.clientY-r.top)));cgPaint()},true);
+ e.preventDefault();const r=CG.g.getBoundingClientRect();CG.b=cgT(CG.g,Math.max(0,Math.min(CG.g.scrollHeight,e.clientY-r.top+CG.g.scrollTop)));cgPaint()},true);
 document.addEventListener('pointerup',cgEnd,true);document.addEventListener('pointercancel',cgEnd,true);
 document.addEventListener('touchmove',e=>{if(CG&&CG.on)e.preventDefault()},{passive:false});
 /* client session requests */
@@ -9778,6 +9786,30 @@ function qaParse(q){let t=' '+String(q||'').toLowerCase()+' ',now=new Date(),day
  const st=day+h*HRMS+mi*6e4;return{title:title.charAt(0).toUpperCase()+title.slice(1),st,en:st+Math.max(15,dur)*6e4}}
 FORM.cqa=fd=>{const q=String(fd.get('q')||'').trim();if(!q)return;const r=qaParse(q);ACT.evNew(r.st+'|'+r.en);setTimeout(()=>{const i=document.querySelector('#modal .evt');if(i){i.value=r.title;CHG.evChk()}},120);const f=document.querySelector('form.cqa input');if(f)f.value=''};
 Object.assign(ACT,{sesCancel:async id=>{if(!confirm('Cancel this request?'))return;try{if(sesLive()){const{error}=await sb.rpc('cancel_session',{p_id:id});if(error)throw error}else{const i=dBK().findIndex(x=>x.id===id&&x.sess&&x.by===meId&&x.status==='request');if(i>=0)dBK().splice(i,1);save()}SES.mine=null;sesFetch('mine');toast('Cancelled','ok')}catch(e){toast('Couldn’t cancel','bad')}}});
+/* comments & reviews card: last 7 days, noticed per person */
+{const WK=6048e5,RU={cm:[],at:0,busy:0,n:-1};
+const seenOf=u=>u.rvSeen||(u.rvSeen={});
+const T=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const rowOf=r=>Object.assign({},r.data,{id:r.id,pid:r.project_id,vid:r.preview_id,user:r.user_id,ts:(r.data&&r.data.ts)||Date.parse(r.created_at)||0});
+const items=u=>{const now=Date.now(),seen=seenOf(u),vp=visibleProjects(u),vis=new Set(vp.map(p=>p.id)),out=[];
+ RU.cm.forEach(c=>{if(c.user===u.id||c.like||!vis.has(c.pid)||now-c.ts>WK||seen['c'+c.id])return;const p=P(c.pid),v=p&&(p.previews||[]).find(x=>x.id===c.vid);if(v)out.push({id:'c'+c.id,ts:c.ts,user:c.user,p,v,c,ver:c.ver,text:c.text,t:c.t})});
+ vp.forEach(p=>(p.previews||[]).forEach(v=>Object.entries(v.vv||{}).forEach(([ver,m])=>Object.entries(m||{}).forEach(([w,x])=>{const id='v'+v.id+ver+w+(x&&x.ts);if(w===u.id||!x||!x.ts||now-x.ts>WK||seen[id])return;out.push({id,ts:x.ts,user:w,p,v,ver,ok:x.ok,text:x.note})}))));
+ return out.sort((a,b)=>b.ts-a.ts)};
+const load=async()=>{if(RU.busy||Date.now()-RU.at<45000)return;RU.busy=1;try{if(LIVE){const r=await sb.from('review_comments').select('*').gte('created_at',new Date(Date.now()-WK).toISOString()).order('created_at',{ascending:false}).limit(400);if(!r.error)RU.cm=(r.data||[]).map(rowOf)}else RU.cm=(S.rvc||[]).slice()}catch(e){}RU.busy=0;RU.at=Date.now();const n=items(me()).length;if(n!==RU.n&&V.v==='home'){RU.n=n;render()}};
+const mark=(u,ids)=>{const s=seenOf(u),now=Date.now();ids.forEach(i=>{s[i]=now});Object.keys(s).forEach(k=>{if(now-s[k]>WK+864e5)delete s[k]});save()};
+const find=id=>items(me()).find(i=>i.id===id);
+window.__RU={RU,items};DWDEF.rvu='overview';WID.push('rvu');
+DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length;
+DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u);RU.n=L.length;if(!L.length)return'';
+ return`<div class="card dbc c-gold">${dhd('Comments &amp; reviews','chat',L.length)}${L.slice(0,6).map(i=>{const x=U(i.user),nm=x?first(x):'Someone';
+  const t=i.c?`${nm} · ${i.v.label}${i.t!=null?' @'+T(i.t):''}`:`${nm} ${i.ok?'approved':'asked for changes'} · ${i.v.label}`;
+  return dRow('rvuGo',i.id,`<span class="dot${i.c||i.ok?'':' late'}"></span>`,t,`${i.p.name} · ${ago(i.ts)}${i.text?' · '+i.text.slice(0,70):''}`,`<span class="rvuok" data-act="rvuOk" data-arg="${esc(i.id)}" title="Mark noticed" aria-label="Mark noticed">${ic('check',15)}</span>`)}).join('')}
+  <div class="dwbtn"><a data-act="rvuAll">${ic('check',16)}Mark all noticed${L.length>6?' ('+L.length+')':''}</a></div></div>`};
+Object.assign(ACT,{
+ rvuGo:id=>{const i=find(id);if(!i)return;mark(me(),[id]);goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
+ rvuOk:id=>{mark(me(),[id]);render()},
+ rvuAll:()=>{mark(me(),items(me()).map(i=>i.id));render();toast('Marked noticed','ok')}});
+}
 /* profile: timeline + motion */
 const tlEd=x=>x.id===meId||isMgmt(me())||isOwner(me());
 const tlKinds={role:['Role','#4aa3ff'],project:['Project','#3fcf9b'],milestone:['Milestone','#DE9D1A'],note:['Note','#8f98a6']};
