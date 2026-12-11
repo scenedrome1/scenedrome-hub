@@ -9470,7 +9470,12 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .dw .dbh{cursor:pointer;user-select:none;-webkit-user-select:none}.dw .dbh input{user-select:text;-webkit-user-select:text}
 .dw.dfold>*:not(.dbh):not(.mv):not(.rz){display:none!important}html body .dw.dfold .dbh::after{display:inline-block!important;content:"▸";margin-left:auto;opacity:.75}
 .dw .rz{position:absolute;left:10px;bottom:8px;width:18px;height:18px;border-radius:5px;cursor:nwse-resize;opacity:0;transition:opacity var(--m1);z-index:3;color:var(--text);background:linear-gradient(135deg,transparent 52%,currentColor 52%,currentColor 60%,transparent 60%,transparent 74%,currentColor 74%,currentColor 82%,transparent 82%)}
-.dw:hover .rz,.dw:focus-within .rz{opacity:.7}@media(hover:none){.dw .rz{opacity:.6}}
+.dw .rz,.dw .mv{opacity:0;pointer-events:none;transition:opacity var(--m1)}.dwg.arr .dw .rz,.dwg.arr .dw .mv{opacity:1;pointer-events:auto}.dwg.arr .dw{padding-bottom:36px;outline:1px dashed color-mix(in srgb,var(--gold,#E0A33A) 55%,transparent);outline-offset:3px}
+@media(hover:hover){.dw:hover .rz,.dw:hover .mv,.dw:focus-within .rz{opacity:.9;pointer-events:auto}}
+.dwg{align-items:start}.tdl{align-content:start}.dw .dbh,[data-oid]{-webkit-touch-callout:none}
+.dwtr{display:flex;align-items:center;gap:8px}.dwtr .tabs{flex:1;min-width:0}.dwarr{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line,#2a3a33);cursor:pointer;transition:background var(--m1),transform var(--m1) var(--ez)}.dwarr:hover{transform:rotate(30deg)}.dwarr.on{background:var(--gold,#E0A33A);color:#14110a}
+@media(max-width:700px){.chead{flex-wrap:wrap}.chead h2{flex:1 0 100%;order:-1;font-size:20px;white-space:nowrap}}
+.cpin{left:auto;width:min(46%,260px)}
 .dgging{position:relative;z-index:50;box-shadow:0 22px 50px -12px #000!important;transition:none!important;cursor:grabbing;opacity:.97}body.dgbody{user-select:none;-webkit-user-select:none;cursor:grabbing}[data-oid]{cursor:grab}
 @media(min-width:701px){html body .dbgrid>.dsz-s{grid-column:span 1!important}html body .dbgrid>.dsz-m{grid-column:span 2!important}html body .dbgrid>.dsz-l{grid-column:1/-1!important}}
 @media(max-width:700px){.dsz-s>.dbrow:nth-of-type(n+4){display:none}.dsz-m>.dbrow:nth-of-type(n+8){display:none}}
@@ -9591,7 +9596,7 @@ const dNorm=s=>{const t=document.createElement('template');t.innerHTML=s;return 
  const cards=ids.filter(id=>at(id)===tab).sort((a,b)=>oi(a)-oi(b)).map((id,i)=>{let x='';try{x=id.startsWith('td:')?tdCard(u.todos.find(l=>'td:'+l.id===id)):DWR[id](u)}catch(e){console.error(id,e)}return x?dwWrap(x,id,i,tab,u):''}).join('');
  const tabs=DT.map(([k,l])=>{const n=k===tab?0:WID.filter(id=>at(id)===k&&DWN[id]).reduce((a,id)=>{try{return a+DWN[id](u,u.dseen[k]||0)}catch(e){return a}},0);return`<a class="${k===tab?'on':''}" data-act="dtab" data-arg="${k}">${l}${n?`<b class="bub">${n>99?'99+':n}</b>`:''}</a>`}).join('');
  if(fresh)setTimeout(()=>{if(document.documentElement.dataset.motion==='off')return;document.querySelectorAll('.dwg [data-cnt]').forEach(el=>{const n=+el.dataset.cnt;if(!n)return;const t0=performance.now(),f=q=>{const k=Math.min(1,(q-t0)/500);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})},40);
- return DBP.hero+`<div class="tabs dwtabs">${tabs}</div>${tab==='overview'?ex:''}<div class="dbgrid dwg ${fresh?'dwa':''}">${cards}</div>${cards||(tab==='overview'&&ex)?'':'<div class="dbe" style="text-align:center">All clear</div>'}`}}
+ return DBP.hero+`<div class="dwtr"><div class="tabs dwtabs">${tabs}</div><a class="dwarr ${V.arr?'on':''}" data-act="dwArr" title="Arrange" aria-label="Arrange">${ic('edit',16)}</a></div>${tab==='overview'?ex:''}<div class="dbgrid dwg ${V.arr?'arr':''} ${fresh?'dwa':''}">${cards}</div>${cards||(tab==='overview'&&ex)?'':'<div class="dbe" style="text-align:center">All clear</div>'}`}}
 Object.assign(ACT,{
  dtab:t=>{const u=me();V.dt=t;u.dseen=u.dseen||{};u.dseen[t]=Date.now();save();render()},
  dmove:a=>{const[id,t]=String(a).split('|'),u=me();if(!(DWDEF[id]||id.startsWith('td:'))||!DT.some(x=>x[0]===t))return;const el=document.querySelector('[data-w="'+id+'"]');if(el)el.classList.add('dwout');setTimeout(()=>{(u.dash=u.dash||{})[id]=t;save();render()},el?200:0)},
@@ -9707,6 +9712,7 @@ const CST={t:'clients'},csBoth=()=>!!me()&&isStaff()&&(isOwner()||seesClients())
 {const _vc=VIEWS.clients;VIEWS.clients=function(){const u=me(),st=can('partners.view'),cl=isOwner()||seesClients(u);if(!st)return _vc.apply(this,arguments);
  const t=cl?CST.t:'studios',bar=cl?`<div class="seg" style="margin-bottom:12px">${[['clients','Clients'],['studios','Studios']].map(([k,l])=>`<a class="${t===k?'on':''}" data-act="csTab" data-arg="${k}">${l}</a>`).join('')}</div>`:'';
  return bar+(t==='studios'?VIEWS.partners():_vc.apply(this,arguments))}}
+ACT.dwArr=()=>{V.arr=!V.arr;const g=document.querySelector('.dwg'),b=document.querySelector('.dwarr');if(g)g.classList.toggle('arr',!!V.arr);if(b)b.classList.toggle('on',!!V.arr)};
 ACT.csTab=a=>{CST.t=a==='studios'?'studios':'clients';render()};
 {const _n=navItems;navItems=function(){let N=_n();const st=can('partners.view'),cl=isOwner()||seesClients();if(!st)return N;N=N.filter(x=>x[0]!=='partners');if(!N.some(x=>x[0]==='clients')){const i=N.findIndex(x=>x[0]==='team');N.splice(i>=0?i+1:1,0,['clients','Clients & Studios','brief'])}return N.map(x=>x[0]==='clients'?['clients',cl?'Clients & Studios':'Studios',x[2]]:x)}}
 /* profile: timeline + motion */
