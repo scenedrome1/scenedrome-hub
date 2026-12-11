@@ -4822,7 +4822,7 @@ const ccOf=(p,id)=>((p&&p.clientCrew)||[]).find(x=>x.id===id);
 const ccEditor=p=>!!p&&isStaff()&&canManage(p);
 /* client people on a project count as project crew: they see the project, its members list carries them */
 const _crl61=crewList;crewList=function(p){return[..._crl61(p),...((p&&p.clientCrew)||[]).map(x=>Object.assign({k:'client'},x))]};
-const _ctb61=crewTabs;crewTabs=function(p,u){const c=ccOf(p,u.id);if(!c)return _ctb61(p,u);const pm=c.perms||{};const ep=TYPES[p.type].episodic&&p.episodes;
+const _ctb61=crewTabs;crewTabs=function(p,u){const c=ccOf(p,u.id)||(p&&p.memberPerms&&p.memberPerms[u.id]&&!isStaff(u)?{perms:p.memberPerms[u.id]}:null);if(!c)return _ctb61(p,u);const pm=c.perms||{};const ep=TYPES[p.type].episodic&&p.episodes;
  return['overview',...(ep&&pm.status?['report']:[]),...(pm.thread?['thread']:[]),...(pm.files?['files']:[])]};
 const _pvh61=previewsHTML;previewsHTML=function(p){return _pvh61(p)};
 /* searchable fields: type to filter, pick with arrows/Enter, or add what isn't there */
@@ -4975,7 +4975,7 @@ const _cc64=clientsCard61;clientsCard61=function(p){let h=_cc64(p);if(!h)return 
   if(p.client===x.id&&sub)sub.innerHTML=`<span class="tiny faint">Main contact · ${dealOn(p,x)?'sees the client view with quotation and payments':'sees the client view — no money'}</span>`});return t.innerHTML};
 /* client access, per project, for main contacts too: what each client person sees is a set of switches */
 const MAIN_DEF={status:false,previews:false,approve:false,thread:false,files:false,workflow:false,wf:[]};
-const cpOf=(p,u)=>{if(!p||!u||u.role!=='client')return null;const c=ccOf(p,u.id);if(c)return c.perms||{};if(p.client===u.id)return Object.assign({},MAIN_DEF,p.mainPerms||{});return null};
+const cpOf=(p,u)=>{if(!p||!u||u.role!=='client')return null;const c=ccOf(p,u.id);if(c)return c.perms||{};if(p.client===u.id)return Object.assign({},MAIN_DEF,p.mainPerms||{});const mp=p.memberPerms&&p.memberPerms[u.id];if(mp)return Object.assign({},CPERM_DEF,mp);return null};
 const cpAllow=(p,k,u)=>{const pm=cpOf(p,u||me());return!pm||!!pm[k]};
 /* main contact: tabs, thread, previews and approvals follow the switches */
 const _ch65=channelsFor;channelsFor=function(p,u){u=u||me();const r=_ch65(p,u);return u&&u.role==='client'&&!cpAllow(p,'thread',u)?r.filter(c=>c!=='client'):r};
@@ -9907,7 +9907,10 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
  else{const perms=permsRead(fd);
   if(isMain){if(wantCl)delete p.asCrew[id];else p.asCrew[id]=true;p.mainPerms=perms}
   else if(wantCl){delete p.asCrew[id];const t=ctRead(fd)||(ex&&ex.title)||x.title||'';if(ex){ex.title=t;ex.perms=perms;ex.access=ccAcc(perms)}else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});p.partners=(p.partners||[]).filter(z=>z!==id)}
-  else if(ex){p.clientCrew=p.clientCrew.filter(z=>z.id!==id);p.partners=[...new Set([...(p.partners||[]),id])]}}
+  else{if(ex){p.clientCrew=p.clientCrew.filter(z=>z.id!==id);p.partners=[...new Set([...(p.partners||[]),id])]}
+   /* everyone else (partners, listed directors/producers…): their ticks are stored here, never dropped */
+   p.memberPerms=Object.assign({},p.memberPerms||{},{[id]:perms});[p.director,p.showProducers,p.attn].forEach(l=>(l||[]).forEach(z=>{if(z&&z.id===id)z.access=ccAcc(perms)}))}
+  if((isMain||wantCl)&&p.memberPerms&&p.memberPerms[id]){p.memberPerms=Object.assign({},p.memberPerms);delete p.memberPerms[id]}}
  if(staffM&&!(p.clientCrew||[]).some(z=>z.id===id)&&id!==p.producer){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
