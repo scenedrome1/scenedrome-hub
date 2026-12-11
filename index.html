@@ -492,6 +492,9 @@ html[data-theme] .tabs{scrollbar-width:thin;-webkit-mask-image:linear-gradient(9
 .dotswrap{position:relative}.acctpanel.dots{width:250px}.acctpanel .mi.on{background:var(--sel);font-weight:500}.dnav{display:none}
 /* desktop: sidebar stays put while the page scrolls */
 @media (min-width:1025px){html[data-theme] .side{position:fixed;top:0;left:0;bottom:0;width:232px;height:100vh;overflow-y:auto;z-index:25}html[data-theme] .shell>main{grid-column:2;min-width:0}}
+@media (min-width:1025px){.haspv .side,html[data-theme].haspv .side,html[data-theme] .haspv .side{top:var(--pvh,45px)!important;height:calc(100vh - var(--pvh,45px))!important}}
+html body.haspv .top{top:var(--pvh,45px)!important}
+.pvbar{position:fixed!important;top:0;left:0;right:0;z-index:200}.haspv{padding-top:var(--pvh,45px)}
 /* top bar clears the iPhone camera and speaker */
 html[data-theme] .top{position:sticky;top:0;z-index:20;padding-top:max(16px,calc(env(safe-area-inset-top) + 8px))}
 /* tablet + phone: bottom bar with Dashboard · Projects · Messages · you */
@@ -2827,7 +2830,7 @@ let PREVIEW=null;
 ACT.viewAs=id=>{const x=U(id);if(!x||!(isMgmt()||can('admin.users')||can('clients.manage')))return;PREVIEW={real:meId,v:JSON.parse(JSON.stringify(V))};closeModal();meId=id;V={v:'home',p:null,tab:'overview',ch:null,open:{}};render();toast('Previewing as '+x.name+' — read-only')};
 ACT.exitPreview=()=>{if(!PREVIEW)return;meId=PREVIEW.real;V=PREVIEW.v;PREVIEW=null;render()};
 const _save4=save;save=function(){if(PREVIEW){toast('Preview mode — nothing is saved','bad');return}_save4()};
-const _render4=render;render=function(){_render4();if(PREVIEW&&me()){const b=document.createElement('div');b.className='pvbar';b.innerHTML=`<span>👁 Previewing as <b>${esc(me().name)}</b>${me().company?' · '+esc(me().company):''} — read-only</span><a class="btn sm pri" data-act="exitPreview">Back to my view</a>`;document.getElementById('app').prepend(b)}};
+const _render4=render;render=function(){_render4();if(PREVIEW&&me()){const b=document.createElement('div');b.className='pvbar';b.innerHTML=`<span>👁 Previewing as <b>${esc(me().name)}</b>${me().company?' · '+esc(me().company):''} — read-only</span><a class="btn sm pri" data-act="exitPreview">Back to my view</a>`;document.getElementById('app').prepend(b);document.documentElement.style.setProperty('--pvh',b.offsetHeight+'px');document.body.classList.add('haspv')}else document.body.classList.remove('haspv')};
 /* hold: the client sees a friendly pause screen while the studio fixes something */
 const _vHome2=VIEWS.home;VIEWS.home=()=>{const u=me();if(u.role==='client'&&u.hold)return holdHTML();return _vHome2()};
 const _vProject=VIEWS.project;VIEWS.project=()=>{const u=me();if(u.role==='client'&&u.hold)return holdHTML();return _vProject()};
