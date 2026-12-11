@@ -1568,7 +1568,7 @@ function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);let rtMine;rtMine=rtCh=sb
  const d=TB.find(x=>x[1]===tb);if(!d)return;const k=d[0];queueMicrotask(()=>{if(typeof histBase==='function')histBase()});
  if(pl.eventType==='DELETE'){const id=pl.old&&pl.old.id;S[k]=S[k].filter(x=>x.id!==id);SYNCED[tb]&&SYNCED[tb].delete(id)}
  else{const rec=fromRow(tb,pl.new);const i=S[k].findIndex(x=>x.id===rec.id);if(i>=0)S[k][i]=rec;else S[k].push(rec);SYNCED[tb]=SYNCED[tb]||new Map();SYNCED[tb].set(rec.id,JSON.stringify(d[2](rec)));
-  if(tb==='notifications'&&rec.to===meId&&!rec.read)toast('🔔 '+rec.text)}
+  if(tb==='notifications'&&rec.to===meId&&!rec.read&&Date.now()-(rec.ts||0)<12e4)toast('🔔 '+rec.text)}
  if(k==='users'&&me()&&me().suspended){ACT.logout();return}softRender()}).subscribe(st=>{if(rtCh!==rtMine)return;if(st==='SUBSCRIBED'){if(rtWas===false)setTimeout(()=>{try{hubResync()}catch(e){}},600);rtWas=true}else if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')rtWas=false})}
 function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#app')&&(a.value||a.tagName==='SELECT')){if(!rtPending){rtPending=true;a.addEventListener('blur',()=>{rtPending=false;render()},{once:true})}return}if(document.getElementById('modal').innerHTML){rtPending=true;return}render()}
 async function adminCall(body){const{data,error}=await sb.functions.invoke('hub-admin',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
