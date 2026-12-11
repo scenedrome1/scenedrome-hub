@@ -10077,8 +10077,8 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
 
 
 /* ===== Client project page: Review only. The access switches add: Status → cover & overview · Thread → button top right · Files → under Review · Workflow → the chosen tabs ===== */
-{const _vpCL=VIEWS.project;VIEWS.project=function(){const u=me();const p=P(V.p);if(!u||u.role!=='client'||u.hold||!p)return _vpCL.apply(this,arguments);const pm=cpOf(p,u);if(!pm)return _vpCL.apply(this,arguments);
- const sF=(window.__S_?window.__S_(p.id):{folders:[]});const hasAcc=(p.previews||[]).some(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||(window.__listedOn?window.__listedOn(p,v):false)))||(sF.folders||[]).some(f=>((f.access||{}).users||[]).includes(meId));const filesOn=!!pm.files||hasAcc;const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
+{const _vpCL=VIEWS.project;VIEWS.project=function(){const u=me();const p=P(V.p);if(!u||u.role!=='client'||u.hold||!p)return _vpCL.apply(this,arguments);const pm=cpOf(p,u)||{}; /* a client who is only listed on a preview gets the Review page too, not the studio project tabs */
+ const sF=(window.__S_?window.__S_(p.id):{folders:[]});const hasAcc=(p.previews||[]).some(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||(window.__listedOn?window.__listedOn(p,v):false)))||(sF.folders||[]).some(f=>((f.access||{}).users||[]).includes(meId));const filesOn=false; /* the Files & links block is not shown to clients: they get the Review library only */const on=pSvc(p);const wf=pm.workflow?(pm.wf||[]).filter(k=>on.includes(k)):[];let tab=V.tab||'overview';
  if(!(tab==='overview'||(tab==='thread'&&pm.thread)||(pm.workflow&&wf.includes(tab))||(tab==='report'&&pm.status))){tab='overview';V.tab='overview'}
  const strip=h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.tabs').forEach(x=>x.remove());return t};
  const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Message us</a>`:'';
