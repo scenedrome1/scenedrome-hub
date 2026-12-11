@@ -7913,7 +7913,7 @@ Object.assign(ACT,{mlViews:(a,el)=>{const[pid,t,id]=String(a).split('|');const p
   if(!mgr(p)){toast(ids.length+' '+(ids.length===1?'person has':'people have')+' access');return}
   window.__whoPop(el,{title:ids.length+' with access',rows:ids.map(i=>{const x=U(i);return{id:i,name:i===meId?'You':(x&&x.name)||'Someone',sub:accRole(x)}}),note:'Owners and project managers always have access',links:link})},
  mlRaGo:a=>{go('reviews');RA.from='projects';RA.tab='videos';RA.vid=a;render()}});
-const MLSEL={k:'',pid:'',f:new Set(),a:new Set()};
+const MLSEL={k:'',pid:'',f:new Set(),a:new Set()};window.__mlsel=MLSEL;
 const selc=(t,id)=>MLSEL[t].has(id)?' sel':'';
 const ckb=(M,t,id)=>M?`<b class="mlck" data-act="mlSel" data-arg="${t}|${id}" role="checkbox" aria-checked="${MLSEL[t].has(id)}" title="Select">✓</b>`:'';
 libBody=function(p,cur,page){mlDef();{const k=p.id+'|'+(cur||'');if(MLSEL.k!==k){MLSEL.k=k;MLSEL.f.clear();MLSEL.a.clear()}MLSEL.pid=p.id;setTimeout(mlSelBar,80)}const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);mlStatus();const M=mgr(p);
@@ -9473,6 +9473,8 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .mnk{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:rgba(255,255,255,.1)}a.mention{cursor:pointer}
 .tl{position:relative;padding-left:22px}.tl::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}.tle{position:relative;padding:0 0 14px}.tle::before{content:"";position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--tc,var(--gold));box-shadow:0 0 0 3px var(--bg)}.tle b{display:block}.tle i{font-style:normal;color:var(--faint);font-size:12px}
 .evd .copick,#evpp{flex-direction:row;flex-wrap:wrap}
+.rvno .rvur{animation:none!important;opacity:1!important}.rvubar{margin-inline-start:auto;display:flex;align-items:center;gap:6px}.rvubar .rvuall{margin:0}.rvuall.off{opacity:.55}
+.rvuck{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid currentColor;opacity:.75;display:grid;place-items:center;cursor:pointer;margin-inline-end:6px;transition:background .15s,transform .15s}.rvuck:hover{opacity:1;transform:scale(1.08)}.rvuck.on,.rvuck.part{background:var(--gold,#d6a03d);border-color:var(--gold,#d6a03d);opacity:1}.rvuck.on:after{content:"";width:5px;height:10px;border:solid #111;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}.rvuck.part:after{content:"";width:9px;height:2px;background:#111}
 .rvuac{display:flex;gap:5px;flex:none}.rvuok.lk:hover{background:#e0527a;color:#fff}.rvuac .rvuok{width:30px;height:30px}
 .rv-vh{display:flex;align-items:center;gap:8px;margin:12px 0 4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2,#244);cursor:pointer;font-size:12px}.rv-vh b{font-weight:700}.rv-vh span{margin-inline-start:auto;opacity:.75}.rv-vh i{font-style:normal;font-size:10px;padding:1px 7px;border-radius:99px;background:var(--gold,#d6a03d);color:#111;font-weight:700}.rv-vh.on{border-color:var(--gold,#d6a03d);background:color-mix(in srgb,var(--gold,#d6a03d) 14%,transparent)}
 .mlcm{opacity:.95}
@@ -9833,6 +9835,7 @@ IC.heart='<path d="M12 20.5s-7.5-4.7-9.5-9.4C1.2 7.9 3.2 4.5 6.7 4.5c2 0 3.6 1.1
 const find=id=>items(me()).find(i=>i.id===id);
 window.__RU={RU,items};DWDEF.rvu='overview';WID.push('rvu');
 DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length;
+const RS=new Set();
 DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u);RU.n=L.length;if(!L.length)return'';
  const G=new Map();L.forEach(i=>{const k=i.p.id+'|'+i.v.id;(G.get(k)||G.set(k,{k,p:i.p,v:i.v,L:[]}).get(k)).L.push(i)});
  const P_=new Map();[...G.values()].forEach(g=>(P_.get(g.p.id)||P_.set(g.p.id,{p:g.p,G:[]}).get(g.p.id)).G.push(g));
@@ -9840,15 +9843,20 @@ DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTi
  const rows=[...P_.values()].map(pp=>{if(n>=cap)return'';const gs=pp.G.slice(0,Math.max(0,cap-n));n+=gs.length;
   return`<div class="rvup"><i style="background:${col(pp.p)}"></i><b>${esc(pp.p.name)}</b><span>${pp.G.reduce((a,g)=>a+g.L.length,0)}</span></div>`+gs.map(g=>{const a=g.L[0],x=U(a.user),nm=x?first(x):'Someone',ch=g.L.some(i=>!i.c&&!i.ok),ok=!ch&&g.L.every(i=>!i.c&&i.ok),fresh=Date.now()-a.ts<36e5;
    const sub=(a.c?`${nm}${a.t!=null?' @'+T(a.t):''}: ${a.text}`:`${nm} ${a.ok?'approved':'asked for changes'}${a.text?': '+a.text:''}`).slice(0,90)+' · '+ago(a.ts);
-   return dRow('rvuGo',esc(g.k),`<span class="rvun ${fresh?'nw':''}" style="--rc:${ch?'#e0704f':ok?'#3fcf9b':'var(--gold,#d6a03d)'}">${x?av(x,30):''}</span>`,g.v.label+(g.L.length>1?' · '+g.L.length:''),sub,`<span class="rvuac"><span class="rvuok" data-act="rvuReply" data-arg="${esc(g.k)}" title="Reply" aria-label="Reply">${ic('chat',15)}</span><span class="rvuok" data-act="rvuAcc" data-arg="${esc(g.k)}" title="Who can see this video" aria-label="Who can see this video">${ic('lock',15)}</span><span class="rvuok lk" data-act="rvuOk" data-arg="${esc(g.k)}" title="Like and hide" aria-label="Like and hide">${ic('heart',15)}</span></span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')}).join('');
- const gn=G.size;
- return`<div class="card dbc c-sun"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><a class="rvuall" data-act="rvuAll" title="Mark all noticed">${ic('check',14)}All</a></div>${rows}</div>`};
+   return dRow('rvuGo',esc(g.k),`<span class="rvuck ${RS.has(g.k)?'on':''}" data-act="rvuSel" data-arg="${esc(g.k)}" role="checkbox" aria-checked="${RS.has(g.k)}" aria-label="Select"></span><span class="rvun ${fresh?'nw':''}" style="--rc:${ch?'#e0704f':ok?'#3fcf9b':'var(--gold,#d6a03d)'}">${x?av(x,30):''}</span>`,g.v.label+(g.L.length>1?' · '+g.L.length:''),sub,`<span class="rvuac"><span class="rvuok" data-act="rvuReply" data-arg="${esc(g.k)}" title="Reply" aria-label="Reply">${ic('chat',15)}</span><span class="rvuok lk" data-act="rvuOk" data-arg="${esc(g.k)}" title="Like and hide" aria-label="Like and hide">${ic('heart',15)}</span></span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')}).join('');
+ const keys=[...G.keys()];[...RS].forEach(k=>{if(!G.has(k))RS.delete(k)});const sn=RS.size,all=sn&&sn===keys.length;
+ const na=RU.na;RU.na=0;
+ return`<div class="card dbc c-sun${na?' rvno':''}"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><span class="rvubar"><span class="rvuck ${all?'on':sn?'part':''}" data-act="rvuSelAll" role="checkbox" aria-checked="${all?'true':sn?'mixed':'false'}" title="Select all"></span><a class="rvuall ${sn?'':'off'}" data-act="rvuAccSel" title="Who can see the selected videos" aria-label="Who can see the selected videos">${ic('lock',14)}${sn?sn:''}</a><a class="rvuall" data-act="rvuAll" title="${sn?'Mark selected noticed':'Mark all noticed'}">${ic('check',14)}${sn?sn:'All'}</a></span></div>${rows}</div>`};
 Object.assign(ACT,{
  rvuGo:k=>{const g=items(me()).filter(i=>i.p.id+'|'+i.v.id===k);if(!g.length)return;const i=g[0];mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
  rvuOk:k=>{mark(me(),grp(k).map(x=>x.id));render()},
  rvuReply:k=>{const g=grp(k),i=g.find(x=>x.c)||g[0];if(!i)return;mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview'});window.__rvGo({p:i.p.id,rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}}).then(()=>{if(i.c)ACT.rvReply(i.c.id)})},
  rvuAcc:k=>{const i=grp(k)[0];if(!i)return;if(i.v.gid)ACT.pvShare(i.p.id+'|'+i.v.gid);else ACT.pvEdit(i.p.id+'|'+i.v.id)},
- rvuAll:()=>{mark(me(),items(me()).map(i=>i.id));render();toast('Marked noticed','ok')},
+ rvuSel:k=>{RS.has(k)?RS.delete(k):RS.add(k);RU.na=1;render()},
+ rvuSelAll:()=>{RU.na=1;const ks=[...new Set(items(me()).map(i=>i.p.id+'|'+i.v.id))];if(RS.size===ks.length)RS.clear();else ks.forEach(k=>RS.add(k));render()},
+ rvuAll:()=>{const ks=[...RS];if(ks.length){mark(me(),ks.flatMap(k=>grp(k).map(x=>x.id)));RS.clear()}else mark(me(),items(me()).map(i=>i.id));render();toast('Marked noticed','ok')},
+ rvuAccSel:()=>{const ks=[...RS];if(!ks.length){toast('Tick videos first');return}const ms=window.__mlsel,gs=ks.map(k=>{const i=grp(k)[0];return i&&{k,pid:i.p.id,gid:i.v.gid}}).filter(Boolean),pid=gs[0]&&gs[0].pid;if(!pid)return;const mine=gs.filter(x=>x.pid===pid&&x.gid);if(!mine.length){toast('These videos have no library access list — use the lock on the video','bad');return}
+  ms.pid=pid;ms.f.clear();ms.a.clear();mine.forEach(x=>ms.a.add(x.gid));const rest=gs.length-mine.length;ACT.mlSelAcc();mine.forEach(x=>RS.delete(x.k));if(rest>0)toast(rest+' more selected in other projects — repeat for them')},
  rvuX:()=>{V.rvuX=!V.rvuX;render()}});
 }
 /* profile: timeline + motion */
