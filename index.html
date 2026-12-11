@@ -7893,7 +7893,7 @@ function _clLib(p,seen){mlDef();const s=S_(p.id);SORTP=p.id;const newest=gid=>s.
 const CLSCR={};Object.assign(ACT,{clGo:a=>{const[pid,fid]=String(a).split('|');CLSCR[pid+'|'+(CLO[pid]||'')]=window.scrollY;const down=!!fid&&fid!==(CLO[pid]||'');CLO[pid]=fid||null;render();if(down)window.scrollTo(0,0);else{const y=CLSCR[pid+'|'+(fid||'')];if(y!=null)[60,250].forEach(d=>setTimeout(()=>window.scrollTo(0,y),d))}},clUp:pid=>{const s=S_(pid),cur=CLO[pid];if(!cur)return false;const f=s.folders.find(x=>x.id===cur);let up=f&&f.parent&&s.folders.some(x=>x.id===f.parent)?f.parent:'';ACT.clGo(pid+'|'+up);return true}});
 /* previews section: upload straight from the computer */
 const _pvml=previewsHTML;previewsHTML=function(p){const u=me();const L=lib();let own=null;
- if(!L&&u&&u.role==='client'&&p.previews&&p.previews.length){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);const orig=p.previews;const seen=orig.filter(v=>v.gid&&v.show!==false&&((v.to||[]).includes(meId)||listedOn(p,v)));p.previews=orig.filter(v=>!v.gid);let hh;try{hh=_pvml(p)}finally{p.previews=orig}
+ if(!L&&u&&u.role==='client'&&p.previews&&p.previews.length){const s=S_(p.id);if(!s.ready&&!s.loading)setTimeout(()=>mlLoad(p.id),0);const orig=p.previews;const seen=orig.filter(v=>v.gid&&v.show!==false&&pvMine(p,v));p.previews=orig.filter(v=>!v.gid);let hh;try{hh=_pvml(p)}finally{p.previews=orig}
   hh=(hh||'').replace('<div class="card empty">No previews shared yet</div>','');if(!seen.length)return hh||'';
   const cards=clLibHTML(p,seen);
   setTimeout(mlThumbs,80);
@@ -8280,7 +8280,7 @@ const _dmP=dmPeople;dmPeople=function(){const l=_dmP();const u=me();return u&&u.
 {const _s=FORM.send;FORM.send=(fd,a)=>{const pid=String(a).split('|')[0];const u=me();const p=P(pid);if(u&&u.role==='client'&&p&&!cpAllow(p,'thread',u)){toast('Messaging the team isn’t switched on for you on this project','bad');return}return _s(fd,a)}}
 {const _d=FORM.dm;FORM.dm=(fd,oid)=>{if(!dmOkFor(oid)){toast('Messaging the team isn’t switched on for you','bad');return}return _d(fd,oid)}}
 /* a client sees the reviews they are ticked on, and the reviews inside folders they are listed on */
-const listedOn=(p,v)=>{const s=S_(p.id);if(!s.ready||!v.gid)return false;const f=s.files.find(x=>x.group_id===v.gid);if(!f)return false;let c=f.folder_id,n=0;while(c&&n++<30){const fo=s.folders.find(x=>x.id===c);if(!fo)return false;const us=(fo.access||{}).users||[];if(us.length)return us.includes(meId);c=fo.parent}return false};window.__listedOn=listedOn;
+const listedOn=(p,v)=>{const s=S_(p.id);if(!s.ready||!v.gid)return false;const f=s.files.find(x=>x.group_id===v.gid);if(!f)return false;let c=f.folder_id,n=0;while(c&&n++<30){const fo=s.folders.find(x=>x.id===c);if(!fo)return false;const us=(fo.access||{}).users||[];if(us.length)return us.includes(meId);c=fo.parent}return false};window.__listedOn=listedOn;const pvMine=(p,v)=>{if(!v||v.show===false)return false;if(Array.isArray(v.to)&&v.to.length)return v.to.includes(meId);return !!v.gid&&listedOn(p,v)};window.__pvMine=pvMine;
 window.__ml={newVersion(pid,gid){const f=(S_(pid).files||[]).find(x=>x.group_id===gid);UT={pid,gid,folderOf:f?f.folder_id:null};pickVer()},prefetch,listedOn};
 const _avp=addVerToPreviews;addVerToPreviews=function(p,f){const n=_avp(p,f);if(n)try{ACT.rvRefresh(p.id,f.group_id)}catch(e){}return n};
 const st=document.createElement('style');st.id='ml-style';st.textContent=`
@@ -9466,7 +9466,7 @@ const _bm=ACT.bellMenu;ACT.bellMenu=function(){_bm.apply(this,arguments);try{if(
 /* ===== late layer (moved into the app so it can see its internals) ===== */
 try{
 /* ===== client portal v2: owner-style project cards, Preview button, feedback as pop-ups, My projects with "+ New project" ===== */
-function cliPv(p){return(p.previews||[]).filter(v=>v.show!==false&&(((v.to||[]).includes(meId))||(v.gid&&window.__ml&&window.__ml.listedOn(p,v))))[0]||null}
+function cliPv(p){return(p.previews||[]).filter(v=>(window.__pvMine?window.__pvMine(p,v):(v.to||[]).includes(meId)))[0]||null}
 function cliCard(p){let h=pcardHTML(p).replace(/<span class="ukdots cf"[^>]*>[^<]*<\/span>/,'');const done=p.status==='done';
  if(done)h=h.replace(/(<span class="chip [^"]*pst">)[^<]*(<\/span>)/,'$1Done together$2');
  const pv=!done?cliPv(p):null;const pr=Math.round(projProg(p)||0);
