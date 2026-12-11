@@ -7308,7 +7308,7 @@ async function putCm(c){RVS.cm.push(c);paintSide();if(LIVE){const{error}=await s
 async function patchCm(c){paintSide();if(LIVE){const r=toRow(c);delete r.id;const{error}=await sb.from('review_comments').update(r).eq('id',c.id);if(error)toast('Couldn’t save: '+error.message,'bad')}else save()}
 async function delCm(id){const all=RVS.cm;const ids=all.filter(c=>c.id===id||c.re===id).map(c=>c.id);RVS.cm=all.filter(c=>!ids.includes(c.id));paintSide();paintCv();
  if(LIVE){const{error}=await sb.from('review_comments').delete().in('id',ids);if(error){RVS.cm=all;paintSide();toast('Couldn’t delete: '+error.message,'bad')}}else{S.rvc=(S.rvc||[]).filter(c=>!ids.includes(c.id));save()}}
-const rvNotify=(p,v,msg,c)=>{const ids=new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i))),...(v.to||[]),...RVS.cm.filter(x=>x.vid===v.id).map(x=>x.user)]);ids.delete(meId);const to=[...ids].filter(i=>i&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}})};
+const rvNotify=(p,v,msg,c)=>{setTimeout(()=>{try{save()}catch(e){}},0);const ids=new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i))),...(v.to||[]),...RVS.cm.filter(x=>x.vid===v.id).map(x=>x.user)]);ids.delete(meId);const to=[...ids].filter(i=>i&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id,tab:'overview',rv:{v:v.id,c:c.id,ver:c.ver}})};
 const notifyTeam=(p,msg)=>{const to=[...new Set([p.producer,...(p.team||[]).filter(i=>['main','sreditor'].includes(pRole(p,i)))])].filter(i=>i&&i!==meId&&U(i));if(to.length)notify(to,msg,{v:'project',p:p.id})};
 
 /* ---- the overlay ---- */
