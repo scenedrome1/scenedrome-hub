@@ -1421,7 +1421,7 @@ function dealFrom(r,o,out){if(r._deal!==undefined)return dealSet(out,r._deal);
  return out}
 const TB=[
 ['users','profiles',u=>({id:u.id,email:u.email,role:u.role,job:u.job,access:u.access||{},suspended:!!u.suspended,data:omit(u,['id','email','role','job','access','suspended','pwd'])}),r=>Object.assign({},r.data,{id:r.id,email:r.email,role:r.role,job:r.job,access:r.access||{},suspended:r.suspended})],
-['projects','projects',p=>({id:p.id,producer:p.producer||null,client:p.client||null,members:[...new Set([p.producer,p.client,...(p.team||[]),...(p.partners||[]),...crewIds(p)])].filter(Boolean),data:omit(p,['quote','paid','budget','spent','cf','moneyDue',...(DEAL.on?DK:[])])}),r=>{const o=(S.projects||[]).find(x=>x.id===r.id);const m={};if(o)['quote','paid','budget','spent','cf','moneyDue'].forEach(k=>{if(o[k]!==undefined)m[k]=o[k]});return dealFrom(r,o,Object.assign({},r.data,m))}],
+['projects','projects',p=>({id:p.id,producer:p.producer||null,client:p.client||null,members:[...new Set([p.producer,p.client,...(p.team||[]),...(p.partners||[]),...crewIds(p),...(p.previews||[]).filter(v=>v.show!==false).flatMap(v=>Array.isArray(v.to)?v.to:[])])].filter(Boolean),data:omit(p,['quote','paid','budget','spent','cf','moneyDue',...(DEAL.on?DK:[])])}),r=>{const o=(S.projects||[]).find(x=>x.id===r.id);const m={};if(o)['quote','paid','budget','spent','cf','moneyDue'].forEach(k=>{if(o[k]!==undefined)m[k]=o[k]});return dealFrom(r,o,Object.assign({},r.data,m))}],
 ['tasks','tasks',x=>({id:x.id,project_id:x.project,assignee:x.assignee||null,data:x})],
 ['msgs','messages',x=>({id:x.id,project_id:x.project,ch:x.ch,user_id:x.user,data:x})],
 ['dms','dms',x=>({id:x.id,a:x.a,b:x.b,user_id:x.user,data:x})],
@@ -3308,6 +3308,8 @@ const _sh15=shellHTML;shellHTML=function(){syncRoles();return _sh15()};
 /* ================= private projects: owners + the people added to it, nobody else ================= */
 const privOK=(p,u)=>{u=u||me();return!p||!p.private||!!u&&(u.role==='owner'||onProject(p,u))};
 const _vis16=visibleProjects;visibleProjects=function(u){u=u||me();return _vis16(u).filter(p=>privOK(p,u))};
+/* anyone ticked on a video can always reach it, even if they are not on the project crew */
+const _visAcc=visibleProjects;visibleProjects=function(u){u=u||me();const b=_visAcc(u);if(!u||u.suspended)return b;return b.concat(S.projects.filter(p=>!b.includes(p)&&(p.previews||[]).some(v=>v.show!==false&&Array.isArray(v.to)&&v.to.includes(u.id))))};
 const _fs16=finSees;finSees=function(p,u){u=u||me();if(p&&p.private&&u&&u.role!=='owner'&&!onProject(p,u))return false;return _fs16(p,u)};
 const _sh16=shellHTML;shellHTML=function(){const u=me();if(!u||u.role==='owner')return _sh16();const kp=S.projects;try{S.projects=kp.filter(p=>privOK(p,u));return _sh16()}finally{S.projects=kp}};
 const privChip=' <span class="chip privchip" title="Only owners and the people on this project can see it">🔒 Private</span>';
