@@ -2673,7 +2673,8 @@ CHG.coverUp=(id,el)=>{const x=U(id);const f=el.files&&el.files[0];if(!x||!f)retu
 function peopleBooted(){const u=me();if(!u)return;
  if(isOwner(u)){let ch=false;S.users.forEach(x=>{if(x.job==='founder'&&(x.title==='CEO'||x.title==='Founder'||x.title==='Owner')&&!x.titleCustom){x.title=jobTitles(x);ch=true}if(x.job==='coowner'&&(x.title==='Co-owner'||x.title==='Owner')&&!x.titleCustom){x.title=jobTitles(x);ch=true}
   if(isStaff(x)&&!isOwner(x)&&x.access&&x.access['people.add']===undefined&&jobsOf(x).some(k=>['lead','producer'].includes(JOBS[k].dash))){x.access['people.add']=true;ch=true}});if(ch)save()}
- if(u.mustChange&&!u.pwNoted){u.pwNoted=true;S.notifs.unshift({id:uid('n'),to:u.id,text:'Welcome! Please change your temporary password once — open your profile and choose “Change password”. This is the only time we will ask.',link:{v:'profile'},ts:Date.now(),read:false});save()}}
+ /* no password-change reminders: the old Welcome notification is cleared and never created again */
+ {const n0=S.notifs.length;S.notifs=S.notifs.filter(n=>!/Please change your temporary password/.test(n.text||''));if(S.notifs.length!==n0)save()}}
 const _appBooted=appBooted;appBooted=function(){_appBooted();peopleBooted()};
 const _login2=login;login=function(u){_login2(u);setTimeout(peopleBooted,50)};
 if(LIVE)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){markUnlocked();setTimeout(()=>modal('Choose a new password',`<form data-form="newPwd" class="col" style="gap:12px"><p class="muted" style="margin:0">You opened a password reset link. Choose your new password.</p><label>New password<input type="password" name="n1" minlength="8" required autocomplete="new-password"></label><label>Repeat it<input type="password" name="n2" minlength="8" required autocomplete="new-password"></label><button class="btn pri" type="submit">Save password</button></form>`),600)}});
