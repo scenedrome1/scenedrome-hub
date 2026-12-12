@@ -8027,12 +8027,7 @@ const mlDef=()=>{if(MLV.u)return;const k=(BRAND&&BRAND.kit)||{};const ph=matchMe
 Object.assign(ACT,{mlMode:a=>{MLV.u=1;if(a==='l')MLV.v='list';else{MLV.v='grid';if(a==='1'||a==='2')MLV.n=+a}mlSaveV();render()}});
 /* NEW is for real uploads: copies made by the 720p conversion (before NEW_AFTER) never get it; raise NEW_AFTER after a conversion run */
 const NEW_AFTER=Date.parse('2026-12-06T11:20:00Z');
-const newTag=ts=>ts&&ts>NEW_AFTER&&Date.now()-ts<864e5?'<i class="mlnew" title="Updated in the last 24 hours">NEW</i>':'';
-/* NEW also stays until this person has opened the file once (kept on this device, per person) */
-const seenMap=()=>{try{return JSON.parse(localStorage.getItem('sdSeen_'+meId)||'{}')}catch(e){return{}}};
-const markSeen=id=>{if(!id)return;const m=seenMap();if(m[id])return;m[id]=1;const k=Object.keys(m);if(k.length>4000)for(const x of k.slice(0,1000))delete m[x];try{localStorage.setItem('sdSeen_'+meId,JSON.stringify(m))}catch(e){}};
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act=mlView],[data-act=clView],[data-act=rvOpen],[data-act=mlShowV]');if(!el)return;try{const act=el.dataset.act,a=String(el.dataset.arg||'').split('|'),pid=a[0];if(act==='mlShowV'){markSeen(a[2]);return}let gid=a[1];if(act!=='mlView'){const p=P(pid),v=p&&(p.previews||[]).find(x=>x.id===a[1]);if(!v)return;gid=v.gid;const l=(v.vers||[]).slice(-1)[0];if(l&&l.fid)markSeen(l.fid)}const g=S_(pid).files.filter(x=>x.group_id===gid).sort((x,y)=>(y.ver||0)-(x.ver||0));if(g[0])markSeen(g[0].id)}catch(x){}},true);
-const newTagF=fs=>{const m=seenMap();const hit=(fs||[]).some(f=>f&&f.ts>NEW_AFTER&&(Date.now()-f.ts<864e5||!m[f.id]));return hit?'<i class="mlnew" title="New: uploaded in the last 24 hours, or not opened by you yet">NEW</i>':''};
+const newTagF=fs=>(fs||[]).some(f=>f&&f.ts>NEW_AFTER&&Date.now()-f.ts<864e5)?'<i class="mlnew" title="Uploaded in the last 24 hours">NEW</i>':'';
 /* Views (eye) and access (lock) on clip cards and folders — views come from the same review_views rows as Review analytics */
 const VW={};
 const vwDur=n=>n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':n>=60?Math.floor(n/60)+'m '+(n%60)+'s':n+'s';
