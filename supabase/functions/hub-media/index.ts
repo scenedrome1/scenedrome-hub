@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
     }
     const isGM = (await me.rpc("is_general_manager")).data === true
       || (await adm.from("profiles").select("role,suspended").eq("id", uid).maybeSingle()).data?.role === "manager"; // Management check = GM allowance
-    const isMgr = (p: any) => isOwner || isGM || (p && p.producer === uid);
+    const isMgr = (p: any) => isOwner || isGM || (p && [p.producer, p.data?.cproducer].includes(uid));
     const canEdit = (_row: any, p: any) => isMgr(p);
 
     // ---- Hub files on OneDrive ----
@@ -553,7 +553,7 @@ Deno.serve(async (req) => {
     if (A === "task_delete") {
       const t = await taskOf(b.task_id); if (!t) return json({ ok: true });
       const p = await projOf(t.project_id);
-      if (!(isOwner || isGM || (p && p.producer === uid) || t.data?.by === uid)) return json({ error: "only the people who approve tasks can remove their files" }, 403);
+      if (!(isOwner || isGM || (p && [p.producer, p.data?.cproducer].includes(uid)) || t.data?.by === uid)) return json({ error: "only the people who approve tasks can remove their files" }, 403);
       const at = await accessToken();
       const f = await gj(at, "/me/drive/root:/" + enc(TROOT + "/" + t.id));
       if (f.j?.id) await gj(at, "/me/drive/items/" + f.j.id, { method: "DELETE" });
