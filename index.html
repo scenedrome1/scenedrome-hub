@@ -1179,6 +1179,12 @@ html body #sd-bnav{position:fixed!important;bottom:0!important;transform:transla
 html.sd-fxbg:not(#k){background-color:var(--fx-col)}
 html.sd-fxbg:not(#k) body{background:none!important}
 html.sd-fxbg:not(#k)::before{content:"";position:fixed;left:0;right:0;top:0;bottom:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background-color:var(--fx-col);background-image:var(--fx-img);background-size:cover;background-position:var(--fx-pos);background-repeat:var(--fx-rep);background-attachment:scroll;transform:translateZ(0)}}
+/* side cards (Your team / Crew): one name per row unless there is room for two */
+html body #app .content .grid.g3>.col .card>.list{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))!important}
+/* the name always keeps its room; a long status tag trims instead */
+html body #app .content .grid.g3>.col .card>.list>.item{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap}
+html body #app .content .grid.g3>.col .card>.list>.item>.grow{flex:1 1 90px!important;min-width:90px!important}
+html body #app .content .grid.g3>.col .card>.list>.item>.chip{flex:0 1 auto!important;min-width:0!important;max-width:none!important;width:auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;align-self:center!important}
 </style>
 </head>
 <body>
@@ -1584,7 +1590,7 @@ function liveRealtime(){if(rtCh)sb.removeChannel(rtCh);let rtMine;rtMine=rtCh=sb
  const d=TB.find(x=>x[1]===tb);if(!d)return;const k=d[0];queueMicrotask(()=>{if(typeof histBase==='function')histBase()});
  if(pl.eventType==='DELETE'){const id=pl.old&&pl.old.id;S[k]=S[k].filter(x=>x.id!==id);SYNCED[tb]&&SYNCED[tb].delete(id)}
  else{const rec=fromRow(tb,pl.new);const i=S[k].findIndex(x=>x.id===rec.id);if(i>=0)S[k][i]=rec;else S[k].push(rec);SYNCED[tb]=SYNCED[tb]||new Map();SYNCED[tb].set(rec.id,JSON.stringify(d[2](rec)));
-  if(tb==='notifications'&&rec.to===meId&&!rec.read&&Date.now()-(rec.ts||0)<12e4)toast('🔔 '+rec.text)}
+  if(tb==='notifications'&&rec.to===meId&&!rec.read&&!(window.__muted&&window.__muted(rec.to,rec.text))&&Date.now()-(rec.ts||0)<12e4)toast('🔔 '+rec.text)}
  if(k==='users'&&me()&&me().suspended){ACT.logout();return}softRender()}).subscribe(st=>{if(rtCh!==rtMine)return;if(st==='SUBSCRIBED'){if(rtWas===false)setTimeout(()=>{try{hubResync()}catch(e){}},600);rtWas=true}else if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')rtWas=false})}
 function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#app')&&(a.value||a.tagName==='SELECT')){if(!rtPending){rtPending=true;a.addEventListener('blur',()=>{rtPending=false;render()},{once:true})}return}if(document.getElementById('modal').innerHTML){rtPending=true;return}render()}
 async function adminCall(body){const{data,error}=await sb.functions.invoke('hub-admin',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
@@ -4874,7 +4880,7 @@ VIEWS.project=()=>{let h=_vp60();const p=P(V.p);const u=me();if(!p||!u||!staffTa
 const CTITLES=['Showrunner','Executive Producer','Director','DOP','CEO','Producer','Line Producer','Post Producer',"Director's Producer",'Asst. Director','Asst. Producer'];
 const CNUM=['Asst. Director','Asst. Producer'];
 CLIENT_ROLES.length=0;CLIENT_ROLES.push(...CTITLES);
-const CPERM=[['status','Status & progress','Flow, episodes and the status report'],['previews','Previews & review','Watch previews and comment'],['approve','Approve previews','Approve or ask for changes'],['thread','Client thread','Talk with the studio'],['files','Files & links','Files shared with the client'],['workflow','Workflow','Footage · Edit · VFX · Grading · Sound · Creative tabs']];
+const CPERM=[['status','Overview','Episode progress, totals and the status report'],['previews','Previews & review','Watch previews and comment'],['approve','Approve previews','Approve or ask for changes'],['thread','Client thread','Talk with the studio'],['files','Files & links','Files shared with the client'],['workflow','Workflow','Footage · Edit · VFX · Grading · Sound · Creative tabs']];
 const CPERM_DEF={status:false,previews:false,approve:false,thread:false,files:false,workflow:false,wf:[]};
 const ccAcc=pm=>pm.approve?'approve':(pm.previews||pm.thread||pm.files)?'review':pm.status?'report':'credit';
 const ccOf=(p,id)=>((p&&p.clientCrew)||[]).find(x=>x.id===id);
@@ -5953,7 +5959,7 @@ function flowFix(p,flow){const eps=p.episodes||[];const k=[...flow.children];
  const brief=k.find(x=>!x.classList.contains('xflow')&&x.querySelector('.eyebrow')&&x.querySelector('.eyebrow').textContent.trim()==='Brief');const credits=flow.querySelector('.credits');
  for(const x of [brief,credits])if(x){if(details){x.style.margin='12px 0';details.prepend(x)}else x.remove()}
  const st=(PST55.find(x=>x[0]===(p.status||'active'))||PST55[0]);const mg=canManage(p);
- const head=`<div class="row flowhd" style="gap:10px;margin-bottom:14px"><h3 style="margin:0">Flow</h3><span class="grow"></span><a class="chip ${st[2]||''} pstbtn" ${mg?`data-act="pstOpen" data-arg="${p.id}" title="Change the project status"`:''}><span class="dot"></span>${esc(st[1])}${mg?'<span class="pcaret">▾</span>':''}</a></div>`;
+ const head=`<div class="row flowhd" style="gap:10px;margin-bottom:14px"><h3 style="margin:0">Overview</h3><span class="grow"></span><a class="chip ${st[2]||''} pstbtn" ${mg?`data-act="pstOpen" data-arg="${p.id}" title="Change the project status"`:''}><span class="dot"></span>${esc(st[1])}${mg?'<span class="pcaret">▾</span>':''}</a></div>`;
  if(!eps.length){const title=k.find(x=>x.matches&&x.matches('h3')&&/^\s*Flow\s*$/.test(x.textContent));if(title)title.remove();flow.insertAdjacentHTML('afterbegin',head);return}
  const grid=eps.length?`<div class="flowgrid">${eps.map(e=>{const pc=Math.round(epProg(p,e));const c=progCol(pc);const sts=(e.statuses||[]).filter(x=>x!=='blank').map(x=>(EPST[x]||[])[1]).filter(Boolean).join(' · ');return`<a class="fsq" data-act="flowGo" data-arg="${p.id}|${e.n}" style="--c:${c}" title="EP${String(e.n).padStart(2,'0')}${sts?' · '+esc(sts):''} · ${pc}%"><u style="height:${Math.max(pc,4)}%"></u><b>${String(e.n).padStart(2,'0')}</b><i>${pc}%</i></a>`}).join('')}</div>`:'';
  k[0].remove();if(k[1]&&!k[1].classList.contains('xflow'))k[1].remove();
@@ -5961,6 +5967,21 @@ function flowFix(p,flow){const eps=p.episodes||[];const k=[...flow.children];
  const br=[...flow.children].find(x=>/^\s*Brief/.test(x.textContent));if(br){const txt=br.textContent.replace(/^\s*Brief/,'').trim();if(!txt)br.remove()}
  }
 ACT.flowGo=a=>{const[pid,n]=a.split('|');const p=P(pid);if(!p)return;const on=pSvc(p);const t=SVC_ORDER.find(k=>on.includes(k))||'edit';V.v='project';V.p=pid;V.tab=t;V.open[pid+'-'+n]=true;render();setTimeout(()=>{const el=document.querySelector('.ep.open,.ep-row');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},120)};
+/* client side: the same Overview block the studio sees, read only */
+window.clientOvHTML=p=>{const d=document.createElement('div');d.className='card';d.innerHTML='<h3>Flow</h3>';flowFix(p,d);d.querySelectorAll('[data-act=flowGo]').forEach(x=>{x.removeAttribute('data-act');x.style.cursor='default'});
+ const s=document.createElement('template');s.innerHTML=sharedProjectSummary(p);const o=s.content.querySelector('.ovsum60');if(o&&p.episodes&&(TYPES[p.type]||{}).episodic)badgeFix(p,o);
+ return`<div class="clov" style="margin-bottom:14px">${d.outerHTML}${o?o.outerHTML:''}</div>`};
+/* client side: one Workflow tab, the studio's own list with every control, note and assignment taken out */
+window.clientWfHTML=(p,k)=>{const q=NP(p),ep=TYPES[p.type].episodic&&q.episodes,keep=V.open;let h='';V.open={};
+ try{h=k==='footage'?footageDays(p):k==='edit'?(ep?breakdownSeries(p):breakdownShort(p)):svcView(p,k)}finally{V.open=keep}
+ const t=document.createElement('template');t.innerHTML=h;const c=t.content;
+ c.querySelectorAll('[data-arg^="scn"]').forEach(x=>{const e=x.closest('.ep');if(e)e.remove()});
+ c.querySelectorAll('.grid.g4,.bothk,datalist,.scfull,.nbox').forEach(x=>x.remove());
+ c.querySelectorAll('table').forEach(tb=>{const drop=[...tb.querySelectorAll('thead th')].map((th,i)=>/^(Assigned|Notes|Brief)$/i.test(th.textContent.trim())?i:-1).filter(i=>i>=0).reverse();tb.querySelectorAll('tr').forEach(r=>drop.forEach(i=>r.children[i]&&r.children[i].remove()))});
+ c.querySelectorAll('.ep-row').forEach(r=>{[...r.querySelectorAll('span')].filter(x=>/^[▸▾]$/.test(x.textContent.trim())).forEach(x=>x.remove());r.style.cursor='default'});
+ c.querySelectorAll('[data-act],[data-change]').forEach(x=>{x.removeAttribute('data-act');x.removeAttribute('data-change');x.removeAttribute('title');x.style.cursor='default'});
+ c.querySelectorAll('input,select,textarea,button').forEach(x=>{x.disabled=true});
+ return t.innerHTML};
 function hdFix(p,x){if(!x.classList.contains('phead'))return x;let h=x.innerHTML;const eps=p.episodes||[];const T=TYPES[p.type]||{};
  if(T.episodic&&eps.length&&!T.copies){h=h.replace(/(<div class="eyebrow">)([^<]*)(<\/div>)/,(m,o,t,c)=>o+t.split(' · ').filter(s=>!/\d+\s*(episodes?|eps)\b/i.test(s)).concat(eps.length+' episodes').join(' · ')+c)}
  const d=document.createElement('div');d.className=x.className;d.innerHTML=h;return d}
@@ -10196,14 +10217,13 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  if(!(tab==='overview'||(tab==='thread'&&pm.thread)||(pm.workflow&&wf.includes(tab))||(tab==='report'&&pm.status))){tab='overview';V.tab='overview'}
  const strip=h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('.tabs').forEach(x=>x.remove());return t};
  const thBtn=pm.thread?`<a class="btn sm ${tab==='thread'?'pri':''}" data-act="tab" data-arg="${tab==='thread'?'overview':'thread'}">${ic('chat',14)}Message us</a>`:'';
- const tabsBar=wf.length?`<div class="tabs" style="margin:0 0 12px"><a class="${tab==='overview'||tab==='thread'||tab==='report'?'on':''}" data-act="tab" data-arg="overview">Review</a>${SVCS.filter(([k])=>wf.includes(k)).map(([k,l])=>`<a class="${tab===k?'on':''}" data-act="tab" data-arg="${k}">${esc(l)}</a>`).join('')}</div>`:'';
+ const tabsBar=wf.length?`<div class="tabs" style="margin:0 0 12px"><a class="${tab==='overview'||tab==='thread'||tab==='report'?'on':''}" data-act="tab" data-arg="overview">${pm.status?'Overview':'Review'}</a>${SVCS.filter(([k])=>wf.includes(k)).map(([k,l])=>`<a class="${tab===k?'on':''}" data-act="tab" data-arg="${k}">${esc(l)}</a>`).join('')}</div>`:'';
  /* the page header already names the project: no second title here */
  const head=(thBtn?`<div class="row" style="justify-content:flex-end;margin:0 0 12px">${thBtn}</div>`:'')+tabsBar;
- if(wf.includes(tab)){const kt=V.tab,km=V.bkMode;V.tab='breakdown';V.bkMode=Object.assign({},km,{[p.id]:tab});let h;try{h=_vpCL.apply(this,arguments)}finally{V.tab=kt;V.bkMode=km}
-  const t=strip(h);t.content.querySelectorAll('.phead,.hero,.cover').forEach(x=>x.remove());t.content.querySelectorAll('[data-act]').forEach(a=>{if(a.dataset.act!=='tab')a.removeAttribute('data-act')});t.content.querySelectorAll('input,select,textarea,button').forEach(x=>{x.disabled=true});
-  return head+t.innerHTML}
+ if(wf.includes(tab)){let h='';try{h=window.clientWfHTML(p,tab)}catch(e){console.error('[hub] client workflow',e);h='<div class="card empty">This part couldn’t load.</div>'}return head+h}
  if(tab==='thread'){const t=strip(_vpCL.apply(this,arguments));t.content.querySelectorAll('.phead,.hero,.cover').forEach(x=>x.remove());return head+t.innerHTML}
- if(pm.status){const t=strip(_vpCL.apply(this,arguments));const ph=t.content.querySelector('.phead');if(ph&&thBtn){const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:flex-end;margin:0 0 8px';r.innerHTML=thBtn;ph.parentNode.insertBefore(r,ph)}
+ if(pm.status){const t=strip(_vpCL.apply(this,arguments));const ph=t.content.querySelector('.phead');
+  if(tab==='overview')try{const old=[...t.content.querySelectorAll('h3')].find(x=>x.textContent.trim()==='Flow');const box=old&&old.closest('.card');const grid=box&&box.parentElement;if(grid){grid.insertAdjacentHTML('beforebegin',window.clientOvHTML(p));if(p.episodes&&p.episodes.length){const nx=old.nextElementSibling;if(nx)nx.remove();old.remove()}else old.textContent='Stages'}}catch(e){console.error('[hub] client overview',e)}if(ph&&thBtn){const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:flex-end;margin:0 0 8px';r.innerHTML=thBtn;ph.parentNode.insertBefore(r,ph)}
   if(tabsBar){const d=document.createElement('div');d.innerHTML=tabsBar;(ph||t.content.firstChild).parentNode.insertBefore(d.firstChild,ph?ph.nextSibling:t.content.firstChild)}
   return t.innerHTML+(filesOn&&!CLO[p.id]?`<details class="flcol" style="margin-top:16px"${window.__flOpen?' open':''} data-flkeep><summary class="sec-title" style="cursor:pointer;list-style:none"><h2>${ic('link',14)} Files & links</h2></summary>${TABS.files(p)}</details>`:'')}
  let body='';try{body=(previewsHTML(p)||'').replace(/^<div class="sec-title"><h2>Review<\/h2><\/div>/,'')}catch(e){console.error('[hub] client review',e)}
@@ -10262,6 +10282,16 @@ const stageNotes=(rp,k)=>{const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episod
 /* Creative, Mastering and any other service without its own episode cards: a notes drop-down at the bottom */
 {const _sv=svcView;svcView=function(p,k){const h=_sv(p,k);if(k==='footage'||k==='edit'||k==='storage'||(typeof DPX==='object'&&DPX&&DPX[k]))return h;try{return h+stageNotes(P(p.id)||p,k)}catch(e){console.error('[hub] stage notes',e);return h}}}
 }catch(e){console.error('[hub] scene notes',e)}
+
+/* ===== notifications that are never shown or sent: password reminders (anyone) and automatic system notices (clients) ===== */
+{const PW=/change your (temporary )?password/i,AUTO=/ moved to |has been delivered|status report is now available|^You’re approved — welcome|bonus points|^[^:]+ EP\d+ · /;
+ /* anything quoting a person (“…”) is a real message and always goes through */
+ const muted=(id,t)=>{t=String(t||'');if(PW.test(t))return true;const u=U(id);return!!u&&u.role==='client'&&!t.includes('“')&&AUTO.test(t)};
+ const _n=notify;notify=function(ids,text,link){const to=[].concat(ids||[]).filter(i=>!muted(i,text));return to.length?_n(to,text,link):undefined};
+ /* old ones already saved are hidden too (saving never deletes notification rows) */
+ const prune=()=>{if(S.notifs.some(n=>muted(n.to,n.text)))S.notifs=S.notifs.filter(n=>!muted(n.to,n.text))};
+ const _r=render;render=function(){try{prune()}catch(e){console.warn('[hub] muted notices',e)}return _r.apply(this,arguments)};
+ window.__muted=muted}
 
 window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clientCrew||[]).length)&&isStaff()&&canManage(p))};
 {const _opV=ACT.openProject;ACT.openProject=function(a){const p=P(String(a).split('|')[0]);if(p&&!visibleProjects().includes(p)){toast('This project isn’t shared with you','bad');return}return _opV.apply(this,arguments)}}
