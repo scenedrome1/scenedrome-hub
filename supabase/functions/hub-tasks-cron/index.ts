@@ -20,9 +20,9 @@ Deno.serve(async (req) => {
   const now = Date.now(), hr = cairoHour(), a = +c.qFrom, b = +c.qTo;
   const quiet = !!+c.quiet && a !== b && (a > b ? (hr >= a || hr < b) : (hr >= a && hr < b));
   const { data: tasks } = await sb.from('tasks').select('id,project_id,assignee,data');
-  const { data: projects } = await sb.from('projects').select('id,producer');
+  const { data: projects } = await sb.from('projects').select('id,producer,data');
   const { data: profs } = await sb.from('profiles').select('id,email,role,job,data,suspended');
-  const prod = Object.fromEntries((projects || []).map(p => [p.id, p.producer]));
+  const prod = Object.fromEntries((projects || []).map(p => [p.id, [p.producer, p.data?.cproducer].filter(Boolean)]));
   const top = (profs || []).filter(u => !u.suspended && (u.role === 'owner' || u.job === 'genmgr')).map(u => u.id);
   const rows = [];
   const add = (task, key, to, text, link) => {
