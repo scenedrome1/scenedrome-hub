@@ -10283,15 +10283,13 @@ const stageNotes=(rp,k)=>{const T=TYPES[rp.type];if(!T||!T.episodic||!(rp.episod
 {const _sv=svcView;svcView=function(p,k){const h=_sv(p,k);if(k==='footage'||k==='edit'||k==='storage'||(typeof DPX==='object'&&DPX&&DPX[k]))return h;try{return h+stageNotes(P(p.id)||p,k)}catch(e){console.error('[hub] stage notes',e);return h}}}
 }catch(e){console.error('[hub] scene notes',e)}
 
-/* ===== notifications that are never shown or sent: password reminders (anyone) and automatic system notices (clients) ===== */
-{const PW=/change your (temporary )?password/i,AUTO=/ moved to |has been delivered|status report is now available|^You’re approved — welcome|bonus points|^[^:]+ EP\d+ · /;
- /* anything quoting a person (“…”) is a real message and always goes through */
- const muted=(id,t)=>{t=String(t||'');if(PW.test(t))return true;const u=U(id);return!!u&&u.role==='client'&&!t.includes('“')&&AUTO.test(t)};
- const _n=notify;notify=function(ids,text,link){const to=[].concat(ids||[]).filter(i=>!muted(i,text));return to.length?_n(to,text,link):undefined};
- /* old ones already saved are hidden too (saving never deletes notification rows) */
- const prune=()=>{if(S.notifs.some(n=>muted(n.to,n.text)))S.notifs=S.notifs.filter(n=>!muted(n.to,n.text))};
- const _r=render;render=function(){try{prune()}catch(e){console.warn('[hub] muted notices',e)}return _r.apply(this,arguments)};
- window.__muted=muted}
+/* ===== password reminders are never shown or sent to anyone ===== */
+{const muted=(id,t)=>/change your (temporary )?password/i.test(String(t||''));
+  const _n=notify;notify=function(ids,text,link){return muted(null,text)?undefined:_n(ids,text,link)};
+  /* old ones already saved are hidden too (saving never deletes notification rows) */
+  const prune=()=>{if(S.notifs.some(n=>muted(n.to,n.text)))S.notifs=S.notifs.filter(n=>!muted(n.to,n.text))};
+  const _r=render;render=function(){try{prune()}catch(e){console.warn('[hub] muted notices',e)}return _r.apply(this,arguments)};
+  window.__muted=muted}
 
 window.__canCpm=id=>{const p=P(id);return !!(ACT.cpModal&&p&&(p.client||(p.clientCrew||[]).length)&&isStaff()&&canManage(p))};
 {const _opV=ACT.openProject;ACT.openProject=function(a){const p=P(String(a).split('|')[0]);if(p&&!visibleProjects().includes(p)){toast('This project isn’t shared with you','bad');return}return _opV.apply(this,arguments)}}
