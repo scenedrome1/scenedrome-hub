@@ -8027,11 +8027,17 @@ const mlDef=()=>{if(MLV.u)return;const k=(BRAND&&BRAND.kit)||{};const ph=matchMe
 Object.assign(ACT,{mlMode:a=>{MLV.u=1;if(a==='l')MLV.v='list';else{MLV.v='grid';if(a==='1'||a==='2')MLV.n=+a}mlSaveV();render()}});
 /* NEW is for real uploads: copies made by the 720p conversion (before NEW_AFTER) never get it; raise NEW_AFTER after a conversion run */
 const NEW_AFTER=Date.parse('2026-12-06T11:20:00Z');
-const newTagF=fs=>(fs||[]).some(f=>f&&f.ts>NEW_AFTER&&Date.now()-f.ts<864e5)?'<i class="mlnew" title="Uploaded in the last 24 hours">NEW</i>':'';
+/* NEW = not viewed by you yet, and only for 24 hours. Viewed = opened on this device, or played on any device (review_views). Your own uploads never get it. */
+const seenMap=()=>{try{return JSON.parse(localStorage.getItem('sdSeen_'+meId)||'{}')}catch(e){return{}}};
+const markSeen=id=>{if(!id)return;const m=seenMap();if(m[id])return;m[id]=1;const k=Object.keys(m);if(k.length>4000)for(const x of k.slice(0,1000))delete m[x];try{localStorage.setItem('sdSeen_'+meId,JSON.stringify(m))}catch(e){};nwPaint()};
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act=mlView],[data-act=clView],[data-act=rvOpen],[data-act=mlShowV]');if(!el)return;try{const act=el.dataset.act,a=String(el.dataset.arg||'').split('|'),pid=a[0];if(act==='mlShowV'){markSeen(a[2]);return}let gid=a[1];if(act!=='mlView'){const p=P(pid),v=p&&(p.previews||[]).find(x=>x.id===a[1]);if(!v)return;gid=v.gid;const l=(v.vers||[]).slice(-1)[0];if(l&&l.fid)markSeen(l.fid)}const g=S_(pid).files.filter(x=>x.group_id===gid).sort((x,y)=>(y.ver||0)-(x.ver||0));if(g[0])markSeen(g[0].id)}catch(x){}},true);
+const nwSeen=(pid,id,m)=>!!m[id]||((VW[pid]||{}).rows||[]).some(r=>r.file_id===id&&r.user_id===meId);
+function nwPaint(){const m=seenMap();document.querySelectorAll('[data-nw]').forEach(el=>{const[pid,ids]=el.dataset.nw.split('|');if(ids.split(',').every(id=>nwSeen(pid,id,m)))el.remove()})}
+const newTagF=fs=>{const m=seenMap(),top={};(fs||[]).forEach(f=>{const k=f&&(f.group_id||f.id);if(f&&(!top[k]||f.ver>top[k].ver))top[k]=f});const hit=Object.values(top).filter(f=>f.ts>NEW_AFTER&&Date.now()-f.ts<864e5&&f.by!==meId&&!nwSeen(f.project_id,f.id,m));if(!hit.length)return'';const pid=hit[0].project_id;vwLoad(pid);return`<i class="mlnew" data-nw="${pid}|${hit.map(f=>f.id).join()}" title="Not viewed yet · uploaded in the last 24 hours">NEW</i>`};
 /* Views (eye) and access (lock) on clip cards and folders — views come from the same review_views rows as Review analytics */
 const VW={};
 const vwDur=n=>n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':n>=60?Math.floor(n/60)+'m '+(n%60)+'s':n+'s';
-const vwLoad=async pid=>{if(!LIVE||!sb)return;const c=VW[pid]||(VW[pid]={rows:null,t:0,loading:false});if(c.loading||(c.rows&&Date.now()-c.t<60000))return;c.loading=true;try{const{data,error}=await sb.from('review_views').select('group_id,file_id,user_id,seconds,started').eq('project_id',pid).order('started',{ascending:false}).limit(5000);if(error)throw error;c.rows=data||[]}catch(e){c.rows=c.rows||[]}c.t=Date.now();c.loading=false;vwPaint(pid)};
+const vwLoad=async pid=>{if(!LIVE||!sb)return;const c=VW[pid]||(VW[pid]={rows:null,t:0,loading:false});if(c.loading||(c.rows&&Date.now()-c.t<60000))return;c.loading=true;try{const{data,error}=await sb.from('review_views').select('group_id,file_id,user_id,seconds,started').eq('project_id',pid).order('started',{ascending:false}).limit(5000);if(error)throw error;c.rows=data||[]}catch(e){c.rows=c.rows||[]}c.t=Date.now();c.loading=false;vwPaint(pid);nwPaint()};
 const vwGroups=(s,t,id)=>t==='f'?new Set(s.files.filter(x=>descIds(s,id).includes(x.folder_id)).map(x=>x.group_id)):new Set([id]);
 const vwFor=(pid,t,id)=>{const c=VW[pid];if(!c||!c.rows)return null;const s=S_(pid);const fg={};s.files.forEach(f=>fg[f.id]=f.group_id);const gs=vwGroups(s,t,id);const rs=c.rows.filter(r=>gs.has(r.group_id||fg[r.file_id]));const by={};rs.forEach(r=>{const o=by[r.user_id]||(by[r.user_id]={id:r.user_id,n:0,sec:0});o.n++;o.sec+=r.seconds||0});return{n:rs.length,users:Object.values(by).sort((a,b)=>b.n-a.n||b.sec-a.sec)}};
 function vwPaint(pid){document.querySelectorAll('[data-vw]').forEach(el=>{const[pp,t,id]=el.dataset.vw.split('|');if(pp!==pid)return;const r=vwFor(pid,t,id);if(!r)return;el.querySelector('b').textContent=r.n;el.hidden=false})}
@@ -8181,7 +8187,7 @@ const _shml=shellHTML;shellHTML=function(){let h=_shml.apply(this,arguments);if(
    let r=await sb.from('review_views').upsert(row,{onConflict:'id'});if(r.error&&row.area&&/area/.test(String(r.error.message||''))){noArea=true;delete row.area;r=await sb.from('review_views').upsert(row,{onConflict:'id'})}
    if(r.error&&/review_views|42P01|404/.test(String(r.error.message||r.error.code||'')))off=true}catch(e){}
   s.sent=Date.now()}
- document.addEventListener('play',e=>{const v=e.target;if(!inPlayer(v))return;const fid=fileOf(v);if(!fid)return;let s=SS[fid];
+ document.addEventListener('play',e=>{const v=e.target;if(!inPlayer(v))return;const fid=fileOf(v);if(!fid)return;markSeen(fid);let s=SS[fid];
   if(!s||Date.now()-s.last>30*60000){s=SS[fid]={id:uuid(),fid,secs:0,prev:null,last:Date.now(),sent:0,dur:0};flush(s,v)}
   s.prev=v.currentTime;s.last=Date.now()},true);
  document.addEventListener('timeupdate',e=>{const v=e.target;if(!inPlayer(v))return;const fid=fileOf(v);const s=fid&&SS[fid];if(!s||v.paused)return;const d=v.currentTime-(s.prev==null?v.currentTime:s.prev);s.prev=v.currentTime;if(d>0&&d<2.5)s.secs+=d;s.last=Date.now();s.dur=v.duration||s.dur;if(d>0&&d<2.5&&v.duration>0){s.heat=s.heat||new Array(20).fill(0);const b=Math.min(19,Math.floor(v.currentTime/v.duration*20));s.heat[b]+=d}if(Date.now()-s.sent>20000)flush(s,v)},true);
