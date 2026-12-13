@@ -8366,10 +8366,12 @@ const axPeople=(p,pv)=>[...new Set([...prods(p),...(p.team||[]),p.client,...(p.p
 const axMine=p=>!!p&&me().role!=='client'&&!pvCtl(p)&&[...prods(p),...(p.team||[]),...(p.partners||[]),...crewIds(p)].includes(meId);
 const axMgr=p=>S.users.filter(u=>!u.suspended&&u.id!==meId&&(u.role==='owner'||isMgmt(u)||isProd(p,u.id))).map(u=>u.id);
 window.__AX={list:()=>AQ().filter(b=>b.ar&&b.status==='accreq'),mine:axMine};
-Object.assign(ACT,{
- rvAx:()=>{const r=typeof RVST!=='undefined'?RVST:null;const p=r&&P(r.pid);if(!p||!axMine(p))return;const pv=pvOf(p,r.gid);if(!pv)return;const ids=axPeople(p,pv);
+const axOpen=(pid,gid)=>{const p=P(pid);if(!p||!axMine(p))return;const pv=pvOf(p,gid);if(!pv)return;const ids=axPeople(p,pv);
   if(!ids.length){toast('Everyone on the project already has access or is requested','ok');return}
-  modal('Request access · '+esc(pv.label),`<form data-form="rvAxSave" data-arg="${p.id}|${pv.id}" class="formgrid"><div class="full tiny" style="color:var(--muted)">Pick who needs to open this. The producer or management will approve it.</div><div class="full"><div class="jobpick" style="max-height:240px">${ids.map(i=>{const x=U(i);return`<label class="jp"><input type="checkbox" name="to" value="${i}"><span><b>${esc(x.name)}</b><i>${esc(x.role==='client'?'Client':x.role==='partner'?'Partner':(x.title||''))}</i></span></label>`}).join('')}</div></div><div class="full row"><button class="btn pri right" type="submit">Request</button></div></form>`)},
+  modal('Request access · '+esc(pv.label),`<form data-form="rvAxSave" data-arg="${p.id}|${pv.id}" class="formgrid"><div class="full tiny" style="color:var(--muted)">Pick who needs to open this. The producer or management will approve it.</div><div class="full"><div class="jobpick" style="max-height:240px">${ids.map(i=>{const x=U(i);return`<label class="jp"><input type="checkbox" name="to" value="${i}"><span><b>${esc(x.name)}</b><i>${esc(x.role==='client'?'Client':x.role==='partner'?'Partner':(x.title||''))}</i></span></label>`}).join('')}</div></div><div class="full row"><button class="btn pri right" type="submit">Request</button></div></form>`);setTimeout(()=>{const m=document.querySelector('.modal-bg');if(m)m.style.zIndex=1090},0)};
+window.__AX.open=axOpen;
+Object.assign(ACT,{
+ rvAx:()=>{const r=typeof RVST!=='undefined'?RVST:null;if(r)axOpen(r.pid,r.gid)},
  axOk:id=>{const b=AQ().find(x=>x.id===id&&x.ar&&x.status==='accreq');const p=b&&P(b.project);if(!p||!pvCtl(p))return;let pv=(p.previews||[]).find(v=>v.id===b.vid)||pvOf(p,b.gid);if(!pv)return;pv.to=[...new Set([...(pv.to||[]),b.for])];pv.show=true;b.status='accdone';b.done=meId;notify([b.for],`New review for you: ${pv.label} — ${p.name}`,{v:'project',p:p.id});notify([b.by],`Approved: ${U(b.for)?U(b.for).name:'they'} can now open “${pv.label}” — ${p.name}`,{v:'project',p:p.id});save();render();toast('Access given','ok')},
  axNo:id=>{const b=AQ().find(x=>x.id===id&&x.ar&&x.status==='accreq');const p=b&&P(b.project);if(!p||!pvCtl(p))return;b.status='accno';b.done=meId;notify([b.by],`Declined: access to “${b.label}” for ${U(b.for)?U(b.for).name:'them'} — ${p.name}`,{v:'project',p:p.id});save();render();toast('Declined','ok')}});
 Object.assign(FORM,{rvAxSave:(fd,a)=>{const[pid,vid]=String(a).split('|');const p=P(pid);const pv=p&&(p.previews||[]).find(v=>v.id===vid);if(!p||!pv||!axMine(p))return;const ok=new Set(axPeople(p,pv));const to=fd.getAll('to').map(String).filter(i=>ok.has(i));if(!to.length){toast('Pick at least one person','bad');return}
@@ -8443,6 +8445,7 @@ ACT.clView=a=>{const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.
  const deps={url:fbUrl,me:()=>me(),wm:it=>wmOn(it.pid,it.gid),toast:(m,k)=>toast(m,k),
   cast:it=>{try{if(!(('remote' in HTMLMediaElement.prototype)||('webkitShowPlaybackTargetPicker' in HTMLMediaElement.prototype)))return false}catch(e){return false}try{if(isStaff()&&(inhouse(me())||isMgmt()))return true}catch(e){}return !wmOn(it.pid,it.gid)},warm:it=>{const l=it.vers[it.vers.length-1];fbUrl(l.fid).catch(()=>{})},
   pv:it=>{const p=P(it.pid);return p&&(p.previews||[]).find(v=>v.gid===it.gid)},
+  access:it=>{const p=P(it.pid);return !!(p&&window.__AX&&window.__AX.mine(p)&&deps.pv(it))},reqAccess:it=>{if(window.__AX)window.__AX.open(it.pid,it.gid)},
   canComment:it=>!!deps.pv(it)&&!!window.__rvApi,
   likeOK:it=>!!deps.pv(it)&&!!window.__lkApi,
   likeVer:(it,ver)=>{const pv=deps.pv(it);if(!pv)return null;const x=(pv.vers||[]).find(y=>y.fid===ver.fid)||(pv.vers||[]).slice(-1)[0];return x?{pid:it.pid,vid:pv.id,ver:x.id}:null},
@@ -11140,9 +11143,10 @@ var CSS=`
 #fbp .tp{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:6px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 28px calc(6px + env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.5),transparent)}
 #fbp .tp>div{min-width:0;flex:1;padding-top:6px}
 #fbp .tt{font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-#fbp .vs{display:flex;gap:6px;margin-top:7px;overflow-x:auto;scrollbar-width:none}
+#fbp .vbt{flex:none;height:32px;margin-top:5px;padding:0 12px;border-radius:99px;border:0;font:700 12px var(--body,system-ui);color:#fff;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}#fbp .vmb{background:var(--gold,#d6b25e);color:#1b1608}
+#fbp .vs{display:none;position:absolute;right:8px;top:calc(52px + env(safe-area-inset-top));z-index:3;flex-direction:column;gap:4px;padding:6px;border-radius:14px;background:rgba(20,20,20,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-height:50vh;overflow-y:auto}#fbp .vs.on{display:flex}
 #fbp .vs::-webkit-scrollbar{display:none}
-#fbp .vs a{flex:none;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s}
+#fbp .vs a{flex:none;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s}
 #fbp .vs a.on{background:var(--gold,#d6b25e);color:#1b1608}
 #fbp .rb{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:transparent;border:0;padding:0;cursor:pointer;transition:transform .15s ease,background .2s}
 #fbp .rb:active{transform:scale(.88);background:rgba(255,255,255,.16)}
@@ -11222,17 +11226,17 @@ function kill(o){if(!o)return;o.dead=true;try{o.v.pause();o.v.removeAttribute('s
 /* ---- chrome ---- */
 function build(){
  css();root=document.createElement('div');root.id='fbp';root.setAttribute('role','dialog');root.setAttribute('aria-label','Video player');
- root.innerHTML='<div class="ui"><div class="tp"><button class="rb" data-b="x" aria-label="Back">'+I.back+'</button><div><div class="tt"></div><div class="vs"></div></div><button class="rb lkb" data-b="lk" aria-label="Like" style="display:none"></button><button class="rb tvb" data-b="tv" aria-label="Play on TV" title="Play on TV" style="display:none">'+I.tv+'</button></div>'
+ root.innerHTML='<div class="ui"><div class="tp"><button class="rb" data-b="x" aria-label="Back">'+I.back+'</button><div><div class="tt"></div></div><button class="vbt acb" data-b="ac" style="display:none">Access</button><button class="vbt vmb" data-b="vm" aria-label="Versions" style="display:none"></button><button class="rb lkb" data-b="lk" aria-label="Like" style="display:none"></button><button class="rb tvb" data-b="tv" aria-label="Play on TV" title="Play on TV" style="display:none">'+I.tv+'</button></div>'
  +'<div class="ct"><button class="rb" data-b="b" aria-label="Back 10 seconds">'+I.b10+'</button><button class="rb pp" data-b="pp" aria-label="Play or pause"></button><button class="rb" data-b="f" aria-label="Forward 10 seconds">'+I.f10+'</button></div>'
  +'<div class="bt"><div class="sk"><span class="tc">0:00</span><div class="bar"><i></i><b></b><u></u></div><span class="td">0:00</span></div>'
- +'<div class="cb"><div class="pill"><span class="av"></span><input class="ci" data-b="ci" type="text" enterkeyhint="send" autocomplete="off" maxlength="500" placeholder="Add a comment…" aria-label="Write a comment"><span class="tm">0:00</span><button class="sn" data-b="sn" aria-label="Send comment">'+I.send+'</button></div><button class="rb pen" data-b="dr" aria-label="Draw on this moment">'+I.pen+'</button></div></div></div><div class="cmt"></div>';
- ui={ui:root.querySelector('.ui'),tt:root.querySelector('.tt'),vs:root.querySelector('.vs'),pp:root.querySelector('.pp'),bar:root.querySelector('.bar'),fill:root.querySelector('.bar b'),knob:root.querySelector('.bar u'),tc:root.querySelector('.tc'),td:root.querySelector('.td'),cb:root.querySelector('.cb'),tm:root.querySelector('.tm'),av:root.querySelector('.av'),ci:root.querySelector('.ci'),pill:root.querySelector('.pill'),cmt:root.querySelector('.cmt'),bt:root.querySelector('.bt'),tvb:root.querySelector('.tvb'),lk:root.querySelector('.lkb')};
+ +'<div class="cb"><div class="pill"><span class="av"></span><input class="ci" data-b="ci" type="text" enterkeyhint="send" autocomplete="off" maxlength="500" placeholder="Add a comment…" aria-label="Write a comment"><span class="tm">0:00</span><button class="sn" data-b="sn" aria-label="Send comment">'+I.send+'</button></div><button class="rb pen" data-b="dr" aria-label="Draw on this moment">'+I.pen+'</button></div></div><div class="vs"></div></div><div class="cmt"></div>';
+ ui={ui:root.querySelector('.ui'),tt:root.querySelector('.tt'),vs:root.querySelector('.vs'),pp:root.querySelector('.pp'),bar:root.querySelector('.bar'),fill:root.querySelector('.bar b'),knob:root.querySelector('.bar u'),tc:root.querySelector('.tc'),td:root.querySelector('.td'),cb:root.querySelector('.cb'),tm:root.querySelector('.tm'),av:root.querySelector('.av'),ci:root.querySelector('.ci'),pill:root.querySelector('.pill'),cmt:root.querySelector('.cmt'),bt:root.querySelector('.bt'),tvb:root.querySelector('.tvb'),lk:root.querySelector('.lkb'),vmb:root.querySelector('.vmb'),acb:root.querySelector('.acb')};
  wireInput();
  root.addEventListener('pointerdown',pd);root.addEventListener('pointermove',pm);root.addEventListener('pointerup',pu);root.addEventListener('pointercancel',pc);
  root.addEventListener('click',clk);root.addEventListener('contextmenu',function(e){e.preventDefault()});
  bar()}
 function head(){var it=L[idx];ui.tt.textContent=it.title||'';
- ui.vs.innerHTML=it.vers.length>1?it.vers.map(function(x,k){return'<a data-b="v" data-k="'+k+'" class="'+(k===cur.vi?'on':'')+'">'+esc(x.label)+'</a>'}).join(''):'';
+ ui.vs.classList.remove('on');ui.vs.innerHTML=it.vers.length>1?it.vers.map(function(x,k){return'<a data-b="v" data-k="'+k+'" class="'+(k===cur.vi?'on':'')+'">'+esc(x.label)+'</a>'}).join(''):'';ui.vmb.style.display=it.vers.length>1?'':'none';ui.vmb.textContent=(it.vers[cur.vi]||{}).label+' ▾';ui.acb.style.display=D.access&&D.access(it)?'':'none';
  var can=D.canComment?D.canComment(it):false;ui.cb.style.display=can?'':'none';ui.tvb.style.display=D.cast&&D.cast(it)?'':'none';
  var u=D.me&&D.me();ui.av.textContent=((u&&u.name)||'?').trim().charAt(0).toUpperCase();pp();lkLoad()}
 function key(it){return it.pid+'|'+it.gid}
@@ -11274,7 +11278,9 @@ function clk(e){var b=e.target.closest('[data-b]');if(!b)return;var v=V(),k=b.ge
  if(k==='pp'){if(v){if(v.paused||v.ended)go(cur);else v.pause()}}
  else if(k==='b'){if(v)v.currentTime=Math.max(0,v.currentTime-10)}
  else if(k==='f'){if(v)v.currentTime=Math.min(v.duration||1e9,v.currentTime+10)}
- else if(k==='v'){setVer(+b.getAttribute('data-k'))}
+ else if(k==='v'){ui.vs.classList.remove('on');setVer(+b.getAttribute('data-k'))}
+ else if(k==='vm'){ui.vs.classList.toggle('on');show(true);return}
+ else if(k==='ac'){if(D.reqAccess)D.reqAccess(L[idx]);return}
  else if(k==='dr'){comment(true);return}
  else if(k==='tv'){tv();return}
  pp();paint();show()}
