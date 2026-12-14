@@ -4917,6 +4917,7 @@ COMBO.title={items:ctitles,newLabel:q=>`＋ Add “${q}” as a new title`};
 const ctPick=(cur,label)=>`<label class="full ctpick">${esc(label||'Title on the client side')}<div style="margin-top:6px">${combo({src:'title',name:'ctitle_in',value:cur||'',ph:'Search a title or type a new one — e.g. Director, Asst. Producer 2'})}</div></label>`;
 const ctRead=fd=>String(fd.get('ctitle_in')||'').trim().replace(/\s+/g,' ');
 const wfBox=pm=>`<div class="wfbox" style="margin-top:8px;${pm.workflow?'':'opacity:.45'}"><div class="tiny faint" style="margin-bottom:6px">Workflow tabs they see</div><div class="row wrap" style="gap:6px">${SVCS.map(([k,l])=>`<label class="chip wfc" style="cursor:pointer;gap:5px"><input type="checkbox" name="wf" value="${k}" ${(pm.wf||[]).includes(k)?'checked':''} ${pm.workflow?'':'disabled'}>${esc(l)}</label>`).join('')}</div></div>`;
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.side){const f=t.closest('form');if(f)f.querySelectorAll(t.dataset.side).forEach(b=>{b.hidden=!t.checked})}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.name!=='perm'||t.value!=='workflow')return;const f=t.closest('form');if(!f)return;f.querySelectorAll('.wfbox').forEach(b=>{b.style.opacity=t.checked?'':'.45';b.querySelectorAll('input[name=wf]').forEach(i=>{i.disabled=!t.checked;if(t.checked&&!f.querySelector('input[name=wf]:checked'))i.checked=true})})});
 const permBoxes=pm=>`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">What they can see on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l,d])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b><i>${esc(d)}</i></span></label>`).join('')}</div>${wfBox(pm)}<div class="tiny faint" style="margin-top:8px">Quotation & payments show only for people with Deal & money ticked on their profile. Internal tasks, costs, rates and studio notes are never shown to clients.</div></div>`;
 const permChips=pm=>CPERM.filter(([k])=>pm[k]).map(([,l])=>`<span class="chip" style="font-size:11px">${esc(l)}</span>`).join(' ')||'<span class="tiny faint">Credit only — no Hub access</span>';
@@ -4953,7 +4954,7 @@ Object.assign(ACT,{
   ${ctPick('','Title on this project')}${permBoxes(CPERM_DEF)}<div class="full row"><button class="btn pri right" type="submit">Add to ${esc(p.name)}</button></div></form>`);
   setTimeout(()=>{const i=document.querySelector('#modal form[data-form=ccAdd] [name=who_in]');if(i)i.focus()},60)}});
 ACT.ccNew=ACT.ccAdd;
-COMBO.person={items:pid=>{const p=P(pid);return S.users.filter(x=>x.role==='client'&&!x.removed&&!x.suspended&&p&&x.id!==p.client&&!ccOf(p,x.id)).map(x=>({v:x.id,l:x.name,s:[x.title,x.company].filter(Boolean).join(' · ')}))},
+COMBO.person={items:pid=>{const p=P(pid);return S.users.filter(x=>x.role!=='partner'&&x.role!=='owner'&&x.role!=='manager'&&!x.removed&&!x.suspended&&p&&x.id!==p.client&&!ccOf(p,x.id)).sort((a,b)=>(b.role==='client')-(a.role==='client')).map(x=>({v:x.id,l:x.name,s:x.role==='client'?[x.title,x.company].filter(Boolean).join(' · '):'Studio · gets the client side'}))},
  newLabel:q=>`＋ New client person “${q}”`,
  pick:(box,x)=>{const f=box.closest('form');const nf=f&&f.querySelector('.ccnewf');if(!nf)return;const isNew=!!(x&&x.isNew);nf.style.display=isNew?'':'none';
   nf.querySelectorAll('[name=email],[name=phone],[name=pwd]').forEach(i=>i.required=isNew);
@@ -4964,7 +4965,7 @@ FORM.ccAdd=(fd,pid)=>{const p=P(pid);if(!ccEditor(p))return;const t=ctRead(fd);c
  const box=document.querySelector('#modal form[data-form=ccAdd] .sbx[data-src=person]');const isNew=box&&box.dataset.new==='1';
  if(!id&&!isNew){const hit=COMBO.person.items(pid).find(x=>x.l.toLowerCase()===nm.toLowerCase());if(hit){sbxPick(box,hit);return FORM.ccAdd(new FormData(box.closest('form')),pid)}toast('Pick someone from the list, or choose ＋ New client person','bad');return}
  if(!t){toast('Add their title','bad');return}
- if(id){const x=U(id);p.clientCrew=p.clientCrew||[];if(!ccOf(p,id))p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});if(x&&(!x.title||x.title==='Client contact'))x.title=t;V.open['cli'+pid]=true;
+ if(id){const x=U(id);p.clientCrew=p.clientCrew||[];if(!ccOf(p,id))p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)});if(x&&x.role==='client'&&(!x.title||x.title==='Client contact'))x.title=t;V.open['cli'+pid]=true;
   notify([id],`${me().name} added you to ${p.name}`,{v:'project',p:p.id});save();closeModal();render();toast(`${x?x.name:'Added'} added to ${p.name}`,'ok');return}
  {const em=String(fd.get('email')||'').trim().toLowerCase();const ex=em&&S.users.find(u=>String(u.email||'').toLowerCase()===em);
   if(ex){if(ex.role!=='client'){toast(`${em} is already a ${ex.role==='partner'?'partner':'team'} account — pick a different email`,'bad');return}
@@ -5045,7 +5046,7 @@ const _cc64=clientsCard61;clientsCard61=function(p){let h=_cc64(p);if(!h)return 
   if(p.client===x.id&&sub)sub.innerHTML=`<span class="tiny faint">Main contact · ${dealOn(p,x)?'sees the client view with quotation and payments':'sees the client view — no money'}</span>`});return t.innerHTML};
 /* client access, per project, for main contacts too: what each client person sees is a set of switches */
 const MAIN_DEF={status:false,previews:false,approve:false,thread:false,files:false,workflow:false,wf:[]};
-const cpOf=(p,u)=>{if(!p||!u||u.role!=='client')return null;const c=ccOf(p,u.id);if(c)return c.perms||{};if(p.client===u.id)return Object.assign({},MAIN_DEF,p.mainPerms||{});const mp=p.memberPerms&&p.memberPerms[u.id];if(mp)return Object.assign({},CPERM_DEF,mp);return null};
+const cpOf=(p,u)=>{if(!p||!u||(u.role!=='client'&&!(window.SIDE&&SIDE.isClient(p,u))))return null;const c=ccOf(p,u.id);if(c)return c.perms||{};if(p.client===u.id)return Object.assign({},MAIN_DEF,p.mainPerms||{});const mp=p.memberPerms&&p.memberPerms[u.id];if(mp)return Object.assign({},CPERM_DEF,mp);return null};
 const cpAllow=(p,k,u)=>{const pm=cpOf(p,u||me());return!pm||!!pm[k]};
 /* main contact: tabs, thread, previews and approvals follow the switches */
 const _ch65=channelsFor;channelsFor=function(p,u){u=u||me();const r=_ch65(p,u);return u&&u.role==='client'&&!cpAllow(p,'thread',u)?r.filter(c=>c!=='client'):r};
@@ -5054,7 +5055,7 @@ const _vp65=VIEWS.project;VIEWS.project=()=>{const u=me();const p=P(V.p);if(!u||
  const h=_vp65();const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('[data-act=tab],[data-act=ptab]').forEach(a=>{if(!ok(a.dataset.arg))a.remove()});return t.innerHTML};
 const _pvh65=previewsHTML;previewsHTML=function(p){const u=me();if(u&&u.role==='client'&&!ccOf(p,u.id)&&p.client===u.id){const h=_pvh65(p);if(cpAllow(p,'approve'))return h;
   const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('[data-act=pvOk]').forEach(b=>{const r=b.closest('.row');(r||b).remove()});return t.innerHTML}return _pvh65(p)};
-['pvOk','pvChg'].forEach(k=>{const o=ACT[k];if(o)ACT[k]=(a,el,e)=>{const p=P(String(a).split('|')[0]);if(me()&&me().role==='client'&&!cpAllow(p,'approve'))return;return o(a,el,e)}});
+['pvOk','pvChg'].forEach(k=>{const o=ACT[k];if(o)ACT[k]=(a,el,e)=>{const p=P(String(a).split('|')[0]);if(me()&&(me().role==='client'||(window.SIDE&&SIDE.isClient(p,me())))&&!cpAllow(p,'approve'))return;return o(a,el,e)}});
 const _ov65=TABS.overview;TABS.overview=p=>{const u0=me();if(u0&&u0.role==='client'&&cpOf(p,u0)&&!cpAllow(p,'status'))return previewsHTML(p);let h=_ov65(p);const u=me();if(!u||u.role!=='client'||ccOf(p,u.id)||cpAllow(p,'status'))return h;const t=document.createElement('template');t.innerHTML=h;
  const f=[...t.content.querySelectorAll('h3')].find(x=>x.textContent.trim()==='Flow');if(f){const nx=f.nextElementSibling;if(nx)nx.remove();f.textContent='Brief'}return t.innerHTML};
 const _cpc65=clientProjCard;clientProjCard=function(p){const h=_cpc65(p);const u=me();const t=document.createElement('template');t.innerHTML=h;
@@ -7745,7 +7746,7 @@ async function call(body){const{data,error}=await sb.functions.invoke('hub-media
 const S_=pid=>ML[pid]||(ML[pid]={folders:[],files:[],cur:null,ready:false,loading:false});window.__S_=S_;
 const mgr=p=>isOwner()||gmU()||!!(p&&isProd(p,meId));const mine=(s,p,x)=>mgr(p);
 /* who may upload into the Review folders they can see: owner, GM, the project's producer, previews managers, or anyone with Upload ticked on their profile */
-const upMay=p=>{const u=me();if(!u)return false;if(u.role==='client')return true;return mgr(p)||pvCtl(p)||(isStaff()&&!u.suspended&&!!u.canUpload)};
+const upMay=p=>{const u=me();if(!u||(window.SIDE&&SIDE.isClient(p,u)))return false;if(u.role==='client')return true;return mgr(p)||pvCtl(p)||(isStaff()&&!u.suspended&&!!u.canUpload)};
 async function mlLoad(pid){const s=S_(pid);if(s.loading)return;s.loading=true;try{const[a,b]=await Promise.all([sb.from('media_folders').select('*').eq('project_id',pid),sb.from('media_files').select('*').eq('project_id',pid).order('ts',{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;s.folders=a.data||[];s.files=b.data||[];s.err=null}catch(e){s.err=String((e&&e.message)||e)}s.ready=true;s.loading=false;if(V.v==='project'&&V.p===pid&&V.tab==='files')render()}
 async function mlStatus(){if(MS.asked)return;MS.asked=true;try{const r=await call({action:'status'});MS.linked=!!r.linked;MS.account=r.account}catch(e){MS.linked=false}if(V.v==='project'&&V.tab==='files')render()}
 const groups=s=>{const g={};s.files.forEach(f=>{(g[f.group_id]=g[f.group_id]||[]).push(f)});return Object.values(g).map(a=>a.sort((x,y)=>y.ver-x.ver)).sort((a,b)=>b[0].ts-a[0].ts)};
@@ -10241,21 +10242,31 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
  const roleSel=(!isCl&&!isProd(p,id)&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
- const staffM=isStaff(x);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
+ const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const inT=(p.team||[]).includes(id);const staffM=isStaff(x)&&(!sided||inT);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
  const curA=(p.memberAllow&&Array.isArray(p.memberAllow[id]))?p.memberAllow[id]:roleAllow(p,r);const roleNm=PROJ_ROLES[r]||teamTitle(x)||'Team member';
  const chk=staffM?`<div class="full"><div class="eyebrow" style="margin:6px 0 4px">Access Management</div><div class="accrole"><b>${esc(roleNm)}</b><span class="tiny faint">${curA.length} of ${ALLOW.length}</span></div><div class="acc-chips">${ALLOW.map(([k,l,d])=>`<label class="acc-chip" title="${esc(d)}"><input type="checkbox" name="allow" value="${k}" ${curA.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></div>`:`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">Access on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b></span></label>`).join('')}</div>${wfBox(pm)}</div>`;
+ const cliBox=sided?`<div class="full sdc" ${c?'':'hidden'}>${ctPick(c&&c.title||x.title,'Title on the client side')}</div><div class="full sdc" ${c?'':'hidden'}>${permBoxes(c?c.perms||{}:CPERM_DEF)}</div>`:'';
  modal(esc(x.name)+' · '+esc(p.name),`<form data-form="teamCtl" data-arg="${p.id}|${id}" class="formgrid">
-  ${!isCl?'':`<div class="full">${c&&!isMain?ctPick(c.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>`}
+  ${sided?`<div class="full row cbxrow"><label class="cbx"><input type="checkbox" name="sideT" data-side=".sdt" ${inT?'checked':''}> Team side</label><label class="cbx"><input type="checkbox" name="sideC" data-side=".sdc" ${c?'checked':''}> Client side</label></div>`:''}
+  ${!isCl||sided?'':`<div class="full">${c&&!isMain?ctPick(c.title,'Title on this project'):`<div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div>`}</div>`}
   ${roleSel}
-  <div class="full"><div class="jobpick" style="max-height:none">${staffM?`<label class="jp"><input type="checkbox" name="alsocrew" ${(p.alsoCrew&&p.alsoCrew[id])?'checked':''}><span><b>Crew</b></span></label>`:`<label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b></span></label>`}<label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b></span></label></div></div>
-  ${chk}
+  <div class="full"><div class="jobpick" style="max-height:none">${sided?'':staffM?`<label class="jp"><input type="checkbox" name="alsocrew" ${(p.alsoCrew&&p.alsoCrew[id])?'checked':''}><span><b>Crew</b></span></label>`:`<label class="jp"><input type="checkbox" name="client" ${isCl?'checked':''}><span><b>Client</b></span></label>`}<label class="jp"><input type="checkbox" name="dealpick" ${dealChk?'checked':''}><span><b>Deal & money</b></span></label></div></div>
+  ${sided?`<div class="full sdt" ${inT?'':'hidden'}><div class="formgrid" style="padding:0">${chk}</div></div>${cliBox}`:chk}
   ${!isCl&&x.role!=='client'&&isStaff(x)?`<div class="full"><label class="jp"><input type="checkbox" name="vis" ${(p.clientFacing||[]).includes(id)?'checked':''}><span><b>Visible to clients</b></span></label></div>`:''}
-  <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${!isProd(p,id)&&id!==p.client?`<a class="btn sm ghost" data-act="${c?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
-FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;const staffM=isStaff(x);
+  <div class="full row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" data-act="profile" data-arg="${x.id}">Open profile</a>${!isProd(p,id)&&id!==p.client?`<a class="btn sm ghost" data-act="${c&&inT&&sided?'sideOut':c?'ccDel':'crewRemove'}" data-arg="${p.id}|${id}">Remove from project</a>`:''}<button class="btn pri right" type="submit">Save</button></div></form>`)};
+FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
+ const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const toT=fd.has('sideT'),toC=fd.has('sideC');
+ if(sided){if(!toT&&!toC){toast('Tick Team side, Client side, or both','bad');return}
+  if(toT)p.team=[...new Set([...(p.team||[]),id])];else{p.team=(p.team||[]).filter(z=>z!==id);if(p.roles)delete p.roles[id]}
+  p.clientCrew=(p.clientCrew||[]).filter(z=>z.id!==id||toC);
+  if(toC){const perms=permsRead(fd);const old=p.clientCrew.find(z=>z.id===id);const t=ctRead(fd)||(old&&old.title)||x.title||'Client contact';if(old)Object.assign(old,{title:t,perms,access:ccAcc(perms)});else p.clientCrew.push({id,title:t,perms,access:ccAcc(perms)})}
+  if(p.alsoCrew)delete p.alsoCrew[id]}
+ const staffM=isStaff(x)&&(!sided||toT);
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
  if(!isProd(p,id)&&(p.team||[]).includes(id))window.__PPL.role(p.id,id,String(fd.get('role')||''))
- p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!staffM&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
- if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
+ p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!isStaff(x)&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
+ if(sided&&!toT){/* client side only: nothing from the team side to store */}
+ else if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
   const got=fd.getAll('allow').map(String);const def=roleAllow(p,pRole(p,id));const same=got.length===def.length&&got.every(g=>def.includes(g));p.memberAllow=Object.assign({},p.memberAllow||{});if(same)delete p.memberAllow[id];else p.memberAllow[id]=got}
  else{const perms=permsRead(fd);
   if(isMain){if(wantCl)delete p.asCrew[id];else p.asCrew[id]=true;p.mainPerms=perms}
@@ -10264,7 +10275,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
    /* everyone else (partners, listed directors/producers…): their ticks are stored here, never dropped */
    p.memberPerms=Object.assign({},p.memberPerms||{},{[id]:perms});[p.director,p.showProducers,p.attn].forEach(l=>(l||[]).forEach(z=>{if(z&&z.id===id)z.access=ccAcc(perms)}))}
   if((isMain||wantCl)&&p.memberPerms&&p.memberPerms[id]){p.memberPerms=Object.assign({},p.memberPerms);delete p.memberPerms[id]}}
- if(staffM&&!(p.clientCrew||[]).some(z=>z.id===id)&&!isProd(p,id)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
+ if(staffM&&fd.has('allow')&&!isProd(p,id)&&!(p.clientCrew||[]).some(z=>z.id===id&&!sided)){const l=p.clientFacing||[];p.clientFacing=fd.has('vis')?[...new Set([...l,id])]:l.filter(z=>z!==id)}
  save();closeModal();render();toast('Saved','ok')};
 {const _ovT=TABS.overview;TABS.overview=p=>{const h=_ovT(p);const u=me();if(!u||!isStaff()||!p)return h;const t=document.createElement('template');t.innerHTML=h;
  const cards=[...t.content.querySelectorAll('.card')];const hd=c=>{const x=c.querySelector(':scope>h3');return x?x.textContent.replace(/\s+/g,' ').replace(/^[^A-Za-z]+/,'').trim():''};
@@ -10281,10 +10292,10 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
 /* ===== project overview: TEAM and CREW MEMBERS bars. Open = names with titles; click = control page. Clients first (tinted), then crew. ===== */
 function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root.querySelector('.crewc.tm-crew');if(!team&&!crew)return false;
  const ed=canManage(p);const clientIds=[...new Set([p.client,...(p.clientCrew||[]).map(z=>z.id)].filter(i=>i&&U(i)&&!(p.asCrew&&p.asCrew[i])))];
- const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?mcT(p,x):(c&&c.title)||x.title||''):(PROJ_ROLES[pRole(p,id)]||'No project role');return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div></div>`};
+ const row=(id,cl)=>{const x=U(id);const c=(p.clientCrew||[]).find(z=>z.id===id);const title=cl?(id===p.client?mcT(p,x):(c&&c.title)||x.title||''):(PROJ_ROLES[pRole(p,id)]||'No project role');const both=window.SIDE&&SIDE.of(p,x)==='both'&&isStaff(x);return`<div class="item click tmrow ${cl?'tm-cl':'tm-cr'}" data-act="teamCtl" data-arg="${p.id}|${id}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(title)}</div></div>${both?'<span class="chip" style="font-size:11px" title="On the Team and Crew lists">Both</span>':''}</div>`};
  const fill=(card,ids,cl,keep)=>{if(!card)return;const keepHTML=keep.map(sel=>{const e=card.querySelector(sel);return e?e.outerHTML:''}).join('');const hd=card.querySelector(':scope>h3.crewh');const cnt=hd&&hd.querySelector('.cnt');if(cnt)cnt.textContent=ids.length;
   [...card.children].forEach(c=>{if(c!==hd)c.remove()});card.insertAdjacentHTML('beforeend',`<div class="list tmlist">${ids.map(i=>row(i,cl)).join('')||'<div class="empty tiny">No one yet</div>'}</div>${keepHTML?`<div class="tmadd">${keepHTML}</div>`:''}`)};
- const teamIds=[...new Set([...prods(p),...(p.team||[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
+ const teamIds=[...new Set([...prods(p),...(p.team||[])].filter(i=>i&&U(i)&&(isStaff(U(i))||!clientIds.includes(i))))];
  const partnerIds=[...new Set([...Object.keys(p.alsoCrew||{}).filter(i=>p.alsoCrew[i]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const pids=(p.partners||[]).filter(i=>U(i)),cand=S.users.filter(x=>x.role==='partner'&&!x.suspended&&!x.removed&&!(p.partners||[]).includes(x.id));
@@ -10444,6 +10455,94 @@ HD60.forEach(([k,,,a,z])=>{BRAND0[k]=a;BRAND0.grad=BRAND0.grad||{};BRAND0.grad[k
   const y=window.scrollY,rk=routeOf(),t0=Date.now();if(y<120)return;
   [60,180,400,900].forEach(d=>setTimeout(()=>{if(routeOf()!==rk||lastIn>t0)return;if(document.getElementById('modal')&&document.getElementById('modal').innerHTML)return;if(window.scrollY<y-40)window.scrollTo(0,y)},d))},true)}
 window.hubBrand=Object.freeze({hd:HD60,ic:(n,s)=>ic(n,s),b:()=>BRAND,def:BRAND0,sig:SIG60,st:ST60,save:()=>brandSave(),render:()=>render(),toast:(m,t)=>toast(m,t),apply:x=>applyBrand(x),wrapApply:fn=>{const prev=applyBrand;applyBrand=function(x){const r=prev.apply(this,arguments);try{fn(x||BRAND)}catch(e){}return r}}});
+/* sd-side:start */
+/* ===== Team side / client side. Per project the two lists decide: Team = studio side, Crew = client side, both = both.
+   A whole account can also move Team <-> Client (another company), and back with everything it had. ===== */
+(function(){
+const STAFF=u=>!!u&&!['client','partner'].includes(u.role);
+const onClientList=(p,id)=>(p.client===id&&!(p.asCrew&&p.asCrew[id]))||(p.clientCrew||[]).some(c=>c.id===id);
+const onTeamList=(p,id)=>isProd(p,id)||(p.team||[]).includes(id);
+function of(p,u){if(!p||!u)return null;if(!STAFF(u))return u.role;if(!onClientList(p,u.id))return'team';return onTeamList(p,u.id)||u.role==='owner'||u.role==='manager'?'both':'client'}
+const LABEL={team:'Team',client:'Client',both:'Team + Client'};
+const KEEP=['role','job','jobs','title','titleCustom','dept','access','inhouse','mgmt','groupChat','canUpload','company','cos'];
+const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+const canSwitch=x=>!!x&&!['owner','partner'].includes(x.role);
+/* a running project can't be left without its post / creative producer */
+const blockers=x=>S.projects.filter(p=>p.status!=='done'&&isProd(p,x.id)).map(p=>p.name);
+function toClient(x,o){o=o||{};const keep=new Set(o.keep||[]);const bak={ts:Date.now(),user:{},team:[],added:[],pv:{}};KEEP.forEach(k=>{if(x[k]!==undefined)bak.user[k]=copy(x[k])});
+ S.projects.forEach(p=>{const id=x.id,team=(p.team||[]).includes(id);
+  if(team){bak.team.push({p:p.id,role:p.roles&&p.roles[id],facing:(p.clientFacing||[]).includes(id),also:!!(p.alsoCrew&&p.alsoCrew[id])});
+   p.team=p.team.filter(i=>i!==id);if(p.roles)delete p.roles[id];if(p.alsoCrew)delete p.alsoCrew[id];if(p.clientFacing)p.clientFacing=p.clientFacing.filter(i=>i!==id)}
+  if(keep.has(p.id)){if(!onClientList(p,id)){p.clientCrew=p.clientCrew||[];p.clientCrew.push({id,title:o.title||'Client contact',access:'review',perms:{status:true,previews:true,approve:false,thread:false,files:false,workflow:false,wf:[]}});bak.added.push(p.id)}}
+  else if(team&&!onClientList(p,id))(p.previews||[]).forEach(v=>{if(Array.isArray(v.to)&&v.to.includes(id)){v.to=v.to.filter(i=>i!==id);(bak.pv[p.id]=bak.pv[p.id]||[]).push(v.id)}})});
+ Object.assign(x,{role:'client',job:'client',jobs:[],access:{},inhouse:false,mgmt:false,groupChat:false,canUpload:false,title:o.title||'Client contact',titleCustom:!!o.title,dept:'Client',sideBak:bak});
+ if(o.company){x.company=o.company;x.cos=[o.company]}}
+function toTeam(x){const bak=x.sideBak;
+ if(!bak){Object.assign(x,{role:'artist',job:'freelancer',jobs:[],access:{},inhouse:false,title:'Freelancer',titleCustom:false,dept:'Freelance'});return}
+ KEEP.forEach(k=>{if(k in bak.user)x[k]=copy(bak.user[k]);else delete x[k]});
+ S.projects.forEach(p=>{const id=x.id;if(bak.added.includes(p.id))p.clientCrew=(p.clientCrew||[]).filter(c=>c.id!==id);
+  const t=bak.team.find(z=>z.p===p.id);if(t){p.team=[...new Set([...(p.team||[]),id])];if(t.role){p.roles=p.roles||{};p.roles[id]=t.role}if(t.facing)p.clientFacing=[...new Set([...(p.clientFacing||[]),id])];if(t.also){p.alsoCrew=p.alsoCrew||{};p.alsoCrew[id]=true}}
+  (bak.pv[p.id]||[]).forEach(vid=>{const v=(p.previews||[]).find(z=>z.id===vid);if(v)v.to=[...new Set([...(v.to||[]),id])]})});
+ delete x.sideBak}
+window.SIDE={of,LABEL,isClient:(p,u)=>of(p,u)==='client',canSwitch,blockers,toClient,toTeam};
+if(typeof VIEWS==='undefined')return;
+
+/* 1 · on a project where you are client side, the page is drawn exactly as a client's page */
+let LENS=null;
+function lensed(fn){const u=me(),p=P(V.p);if(LENS||!u||u.role==='client'||of(p,u)!=='client')return fn();LENS={u,role:u.role};u.role='client';try{return fn()}finally{u.role=LENS.role;LENS=null}}
+{const _v=VIEWS.project;VIEWS.project=function(){const a=arguments;return lensed(()=>_v.apply(this,a))}}
+/* the borrowed client view is never written to the account */
+{const _s=save;save=function(){if(!LENS)return _s.apply(this,arguments);LENS.u.role=LENS.role;try{return _s.apply(this,arguments)}finally{LENS.u.role='client'}}}
+{const _c=canDo;canDo=function(k,p){return p&&of(p,me())==='client'?false:_c(k,p)}}
+{const _c=canManage;canManage=function(p){return of(p,me())==='client'?false:_c(p)}}
+{const _c=channelsFor;channelsFor=function(p,u){u=u||me();if(u.role!=='client'&&of(p,u)==='client')return cpAllow(p,'thread',u)?['client']:[];return _c(p,u)}}
+
+/* 2 · every side change lands in the person's history and profile timeline */
+const sided=x=>STAFF(x)&&x.role!=='owner'&&x.role!=='manager';
+function log(x,text){const e={id:uid('h'),ts:Date.now(),by:meId,k:'role',t:text,text};x.hist=[e,...(x.hist||[])].slice(0,400)}
+const BOTH=x=>confirm(`${x.name} will be on both sides of this project: one login keeps team chat, tasks and costs while also representing the client.\n\nContinue?`);
+function watch(obj,key,pick,warn){const f=obj[key];if(!f)return;obj[key]=function(){const[pid,id,adds]=pick.apply(null,arguments);const p=P(pid),x=id&&U(id);if(!p||!x||!sided(x))return f.apply(this,arguments);
+ const before=member(p,id);if(warn&&adds&&before&&before!==adds&&before!=='both'&&!BOTH(x)){render();return}
+ const r=f.apply(this,arguments);const after=member(p,id);
+ if(after!==before){log(x,after?`${LABEL[after]} side · ${p.name}`:`Left ${p.name}`);save()}return r}}
+const member=(p,id)=>{const t=onTeamList(p,id),c=onClientList(p,id);return t&&c?'both':c?'client':t?'team':null};
+watch(FORM,'ccAdd',(fd,pid)=>[pid,String(fd.get('who_id')||''),'client'],true);
+watch(CHG,'crewAdd',(pid,el)=>[pid,el.value,'team'],true);
+watch(FORM,'teamCtl',(fd,a)=>{const[pid,id]=a.split('|');return[pid,id,fd.has('sideT')&&fd.has('sideC')?(member(P(pid),id)==='client'?'team':'client'):null]},true);
+watch(ACT,'ccDel',a=>a.split('|'));
+watch(ACT,'crewRemove',a=>a.split('|'));
+ACT.sideOut=a=>{const[pid,id]=a.split('|');const p=P(pid),x=U(id);if(!p||!x||!canManage(p)||!confirm(`Remove ${x.name} from both sides of ${p.name}?`))return;
+ p.team=(p.team||[]).filter(i=>i!==id);p.clientCrew=(p.clientCrew||[]).filter(c=>c.id!==id);if(p.roles)delete p.roles[id];if(p.alsoCrew)delete p.alsoCrew[id];
+ notify([id],`${me().name} removed you from ${p.name}`,{v:'home'});save();closeModal();render();toast(`${x.name} removed from ${p.name}`)};
+watch(ACT,'sideOut',a=>a.split('|'));
+/* the project's edit window can change many team ticks at once */
+{const _f=FORM.projEdit;FORM.projEdit=function(fd,pid){const p=P(pid);const sides=()=>new Map(S.users.filter(sided).map(x=>[x.id,member(p,x.id)]));const before=p&&sides();const r=_f.apply(this,arguments);
+ if(before){let n=0;sides().forEach((k,id)=>{if(k!==before.get(id)){log(U(id),k?`${LABEL[k]} side · ${p.name}`:`Left ${p.name}`);n++}});if(n)save()}return r}}
+
+/* 3 · the user's edit window: their projects and sides, and the account switch */
+const mayFlip=x=>(isOwner()||can('admin.users'))&&x.id!==meId&&canSwitch(x);
+const dot=k=>`<i style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:${k==='client'?'#b58cff':k==='both'?'#e8b86a':'#4aa3ff'}"></i>`;
+{const _e=ACT.editUser;ACT.editUser=function(id){const r=_e.apply(this,arguments);const x=U(id),f=document.querySelector('#modal form[data-form=userEdit]');if(!x||!f||x.role==='partner'||x.role==='owner')return r;
+ const rows=S.projects.map(p=>[p,member(p,x.id)]).filter(z=>z[1]);const is=x.role==='client';
+ const seg=mayFlip(x)?`<div class="seg" role="group" aria-label="Account side" style="margin-left:auto">${[['team','Team'],['client','Client']].map(([k,l])=>`<a class="${(k==='client')===is?'on':''}" ${(k==='client')===is?'':`data-act="acctSide" data-arg="${x.id}"`}>${l}</a>`).join('')}</div>`:'';
+ const h=`<div class="full"><div class="row" style="gap:8px;margin:8px 0 6px"><div class="eyebrow">Side</div>${seg}</div>${rows.length?`<div class="row wrap" style="gap:6px;max-height:96px;overflow:auto">${rows.map(([p,k])=>`<span class="chip" title="${LABEL[k]} side">${dot(k)}${esc(p.name)}</span>`).join('')}</div>`:'<div class="tiny faint">Not on a project</div>'}</div>`;
+ const last=[...f.children].reverse().find(c=>c.querySelector&&c.querySelector('[type=submit]'));if(last)last.insertAdjacentHTML('beforebegin',h);else f.insertAdjacentHTML('beforeend',h);return r}}
+ACT.acctSide=id=>{const x=U(id);if(!x||!mayFlip(x))return;const toC=x.role!=='client';
+ if(toC){const stop=blockers(x);if(stop.length){toast(`Assign another producer first: ${stop.join(', ')}`,'bad');return}}
+ const mine=S.projects.filter(p=>(p.team||[]).includes(x.id));const open=S.tasks.filter(t=>t.assignee===x.id&&t.status!=='done').length;const bak=x.sideBak;
+ modal(`${esc(x.name)} → ${toC?'Client':'Team'}`,`<form data-form="acctSide" data-arg="${x.id}" class="formgrid">${toC?`
+ <label class="full">Company<input name="company" list="sdCoList" value="" placeholder="Their company" autocomplete="off"><datalist id="sdCoList">${coList().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+ <label class="full">Title <span class="faint">(optional)</span><input name="title" placeholder="e.g. Producer"></label>
+ ${mine.length?`<div class="full"><div class="eyebrow" style="margin:4px 0 6px">Keep on these as client</div><div class="jobpick">${mine.map(p=>`<label class="jp"><input type="checkbox" name="keep" value="${p.id}"><span><b>${esc(p.name)}</b></span></label>`).join('')}</div></div>`:''}
+ <div class="full tiny faint">Team access stops${open?` · ${open} open task${open>1?'s':''} to hand over`:''} · reversible</div>`
+ :`<div class="full tiny faint">${bak?`Restores their job, access and ${bak.team.length} team project${bak.team.length===1?'':'s'}`:'Joins as freelancer with no access — set the job next'}</div>`}
+ <div class="full row"><button class="btn pri right" type="submit">Switch to ${toC?'Client':'Team'}</button></div></form>`)};
+FORM.acctSide=(fd,id)=>{const x=U(id);if(!x||!mayFlip(x))return;
+ if(x.role!=='client'){const company=coClean(fd.get('company'));if(blockers(x).length)return;toClient(x,{company,title:String(fd.get('title')||'').trim(),keep:fd.getAll('keep').map(String)});log(x,`Moved to the client side${company?' · '+company:''}`)}
+ else{toTeam(x);log(x,'Moved to the team side')}
+ save();closeModal();render();toast(`${x.name} is now on the ${x.role==='client'?'client':'team'} side`,'ok')};
+})();
+/* sd-side:end */
 })();
 
 
