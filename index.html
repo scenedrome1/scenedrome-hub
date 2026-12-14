@@ -7447,7 +7447,7 @@ function paint(){const{p,v}=cur();if(!v){close();return}const vs=vers(v);const v
  const pane=(ve,id,lab)=>{const url=ve.url;const k=ve.kind||'video';const s=srcOf(url);
   if(!canPlay(url)||RVS.fail[ve.id])return`<div class="rv-wrap rv-na" ${id?'id="rvWrap"':''}><div class="rv-fail"><b>${canPlay(url)?'This link can’t play inside the Hub':'This video isn’t available here yet'}</b><div class="tiny" style="margin:6px 0 12px">${canPlay(url)?'Check the link allows viewing, then try again.':'Upload the video to the Review library to watch it here.'}</div>${ve.fid?'':`<a class="btn sm pri" href="${esc(url)}" target="_blank" rel="noopener">Open source</a>`}</div></div>`;
   const media=k==='pdf'?`<iframe ${id?'id="rvM"':''} class="rv-doc" data-doc="${esc(s)}" title="${esc(lab)}"></iframe>`:k==='image'?`<img ${id?'id="rvM"':''} src="${esc(s)}" alt="" draggable="false" data-noctx>`:`<video ${id?'id="rvM"':'id="rvM2" muted'} playsinline preload="${id?'auto':'metadata'}" src="${esc(s)}" controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false" data-noctx></video>${k==='audio'?'<div class="rv-aud">♪</div>':''}`;
-  return`<div class="rv-wrap" ${id?'id="rvWrap"':''}>${media}${id?'<canvas id="rvCv"></canvas>':''}${v&&v.wmk===false?'':'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">'}<span class="rv-lab">${esc(lab)}</span></div>`};
+  return`<div class="rv-wrap" ${id?'id="rvWrap"':''}>${media}${id?'<canvas id="rvCv"></canvas>':''}${v&&v.wmk===false?'':'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">'}${k==='video'?sdUn():''}<span class="rv-lab">${esc(lab)}</span></div>`};
  const second=RVS.cmp&&RVS.cmp!==ver.id?verOf(RVS.cmp):null;
  root().innerHTML=`<div class="rv-bg"><a class="iconbtn" id="rvPfsX" data-act="rvFs" title="Exit full screen">✕</a>${vs.length>1?`<span class="rv-fsv" role="group" aria-label="Versions">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}<a class="chip ${second?'gold':''}" data-act="rvCmpTog" title="Compare with the previous version" aria-label="Compare versions">⇄</a></span>`:''}<div class="rv-top"><a class="iconbtn backbtn rv-bk" data-act="goBack" title="Back" aria-label="Back">${ic('back',18)}</a><div class="grow" style="min-width:0"><div class="tiny faint">${esc(p.name)}</div><h3 style="margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.label)}</h3></div>
   <div class="rv-vers">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}</div>
@@ -7832,7 +7832,7 @@ async function mlShow(pid,g,fid){const box=document.getElementById('mlvw');if(!b
  box.innerHTML=tabs+`<div class="mlview" id="mlvb"><div class="sdsk" style="display:block;padding:16px" role="status" aria-busy="true"><div class="sdsk-g"><i></i><i></i><i></i></div></div></div><div class="row wrap" style="gap:8px;margin-top:10px"><span class="tiny faint">${kb(f.size)} · ${ago(f.ts)}</span><a class="chip" id="mlLk" style="display:none;cursor:pointer" aria-label="Like"></a>${k==='video'||k==='image'||k==='audio'?'<span class="chip right" title="Playback only — downloading is switched off for video, audio and images">🔒 View only</span>':`<a class="btn sm ghost right" data-act="mlGet" data-arg="${f.id}">⬇ Download</a>`}${(k==='video'||k==='image'||k==='audio')&&rvOn(P(pid),f.group_id)?`<a class="btn sm pri" data-act="mlReview" data-arg="${pid}|${f.group_id}">Review</a>`:''}</div>`;
  const vb=document.getElementById('mlvb');try{let m=MU[f.id];if(!m||m.exp<Date.now()+300000){await window.__muGet([f.id]);m=MU[f.id];if(!m){const r=await call({action:'url',file_id:f.id});m=MU[f.id]={url:r.url,exp:r.exp}}}if(!document.getElementById('mlvb'))return;
   if(k==='video')setTimeout(()=>{try{window.__fsDesk&&window.__fsDesk(pid,f,vb)}catch(e){}},0);
-  if(k==='video')vb.innerHTML=`<div class="mlsafe"><video src="${m.url}" preload="auto" controls controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback autoplay playsinline draggable="false" data-noctx style="width:100%;max-height:68vh;background:#000;border-radius:10px"></video>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}</div>`;
+  if(k==='video')vb.innerHTML=`<div class="mlsafe"><video src="${m.url}" preload="auto" controls controlsList="nodownload noplaybackrate nofullscreen" disablepictureinpicture disableremoteplayback autoplay playsinline draggable="false" data-noctx style="width:100%;max-height:68vh;background:#000;border-radius:10px"></video>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}${sdUn()}<button type="button" class="sdfs" aria-label="Full screen" title="Full screen">⛶</button></div>`;
   if(k==='video'||k==='image'){try{const pv0=(P(pid).previews||[]).find(x=>x.gid===f.group_id);const lb=document.getElementById('mlLk');const A=window.__lkApi;if(pv0&&A&&lb){const vv=(pv0.vers||[]).find(y=>y.fid===f.id)||(pv0.vers||[]).slice(-1)[0];if(vv){const paint=()=>{const i=A.info(pv0.id,vv.id);lb.className='chip mllk'+(i.mine?' on':'');lb.innerHTML=(i.mine?'&#10084;':'&#9825;')+(i.n?' <i class="lkn" style="font-style:normal">'+i.n+'</i>':'');lb.title=i.names||'Like';lb.style.display=''};const tog=async on=>{await A.set(pid,pv0.id,vv.id,on);paint()};lb.onclick=e=>{if(e.target.closest&&e.target.closest('.lkn')){window.__lkPop(lb,A.info(pv0.id,vv.id).users);return}tog(!A.info(pv0.id,vv.id).mine)};A.load(pid,pv0.id).then(paint);const w=vb.querySelector('.mlsafe');if(w)w.addEventListener('dblclick',e=>{window.__lkHeart(w);tog(true)})}}}catch(e){}}
   /* a clip that has not started after 7 s gets a fresh link (twice), then a clear Retry instead of a blank player */
   if(k==='video'){const vv=vb.querySelector('video');if(vv){let n=0;const chk=async()=>{if(!vv.isConnected||vv.readyState>=1)return;if(n++>=2){const w=vv.closest('.mlsafe');if(w)w.insertAdjacentHTML('beforeend',`<div class="card empty" style="position:absolute;inset:auto 12px 12px 12px;text-align:center">Couldn’t start this video. <a class="chip gold" data-act="mlShowV" data-arg="${pid}|${f.group_id}|${f.id}">Retry</a></div>`);return}try{delete MU[f.id];await window.__muGet([f.id]);const m2=MU[f.id];if(m2&&m2.url&&vv.isConnected&&vv.readyState<1){vv.src=m2.url;vv.load();try{vv.play()}catch(x){}}}catch(x){}setTimeout(chk,7000)};setTimeout(chk,7000)}}
@@ -11182,6 +11182,29 @@ document.addEventListener('touchmove',function(e){
 })();
 
 </script>
+<style id="sd-un-css">
+/* viewer's username on full-screen video: middle left of the picture, 10% */
+.sdun{display:none;position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;color:#fff;opacity:.1;font:700 clamp(13px,2.2vw,34px)/1.2 var(--body,system-ui,sans-serif);white-space:nowrap;text-shadow:0 0 3px #000;-webkit-user-select:none;user-select:none}
+#rvw.rv-pfs .sdun,.mlsafe:fullscreen .sdun{display:block}
+.mlsafe:-webkit-full-screen .sdun{display:block}
+.mlsafe video::-webkit-media-controls-fullscreen-button{display:none}
+.sdfs{position:absolute;top:8px;right:8px;z-index:7;width:34px;height:34px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:17px;cursor:pointer}
+.mlsafe:fullscreen{background:#000;width:100%;height:100%}.mlsafe:-webkit-full-screen{background:#000;width:100%;height:100%}
+.mlsafe:fullscreen video{height:100%!important;max-height:100%!important;border-radius:0!important}.mlsafe:-webkit-full-screen video{height:100%!important;max-height:100%!important;border-radius:0!important}
+</style>
+<script id="sd-un-js">
+function sdUn(){var u=null;try{u=me()}catch(e){}var n=u&&(u.username||u.name);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
+/* keep the name on the picture, not on the black bars */
+function sdUnPlace(box,v){var m=box.querySelector('.sdun');if(!m||!v.videoWidth)return;var w=box.clientWidth,h=box.clientHeight,dw=Math.min(w,h*v.videoWidth/v.videoHeight);m.style.left=((w-dw)/2+dw*.02)+'px'}
+(function(){
+ var fsEl=function(){return document.fullscreenElement||document.webkitFullscreenElement};
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sdfs');if(!b)return;var w=b.parentNode,v=w.querySelector('video');
+  if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  var req=w.requestFullscreen||w.webkitRequestFullscreen;if(req)req.call(w);else if(v&&v.webkitEnterFullscreen)v.webkitEnterFullscreen()});
+ function place(){var w=fsEl();document.querySelectorAll('.mlsafe').forEach(function(box){var v=box.querySelector('video');if(!v)return;var m=box.querySelector('.sdun');if(box===w)sdUnPlace(box,v);else if(m)m.style.left=''})}
+ ['fullscreenchange','webkitfullscreenchange','resize'].forEach(function(ev){(ev==='resize'?window:document).addEventListener(ev,function(){setTimeout(place,60)})})
+})();
+</script>
 <script id="sd-fbp-js">
 /* Full-screen swipe video player (phones) — black stage, autoplay, auto-hiding controls, swipe between clips */
 (function(){
@@ -11195,6 +11218,7 @@ var CSS=`
 #fbp .fl.ld::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid rgba(255,255,255,.22);border-top-color:var(--gold,#d6b25e);border-radius:50%;animation:fbpS .8s linear infinite}
 @keyframes fbpS{to{transform:rotate(360deg)}}
 #fbp .wm{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}#fbp .wm.go{transition:top .9s cubic-bezier(.22,.8,.24,1)}#fbp .wm img{height:62%;width:auto;max-width:90%;opacity:.2;object-fit:contain}
+#fbp .sdun{display:block}
 #fbp .ui{position:absolute;inset:0;pointer-events:none;transition:opacity .3s ease}
 #fbp.hid .ui{opacity:0}
 #fbp .ui>*{pointer-events:auto}
@@ -11269,14 +11293,14 @@ function mk(i,vi){
  var v=document.createElement('video');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.controls=false;v.setAttribute('controlsList','nodownload noplaybackrate');v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.draggable=false;v.setAttribute('data-noctx','');
  d.appendChild(v);
  if(D.wm&&D.wm(it)){var w=document.createElement('div');w.className='wm';w.innerHTML='<img src="assets/s.png" alt="" draggable="false">';d.appendChild(w);o_wm=w}
- var o={d:d,v:v,i:i,vi:vi==null?it.vers.length-1:vi,dead:false,wm:o_wm};
+ d.insertAdjacentHTML('beforeend',sdUn());var o={d:d,v:v,i:i,vi:vi==null?it.vers.length-1:vi,dead:false,wm:o_wm};
  v.addEventListener('loadedmetadata',function(){wmPlace(o)});
  v.addEventListener('canplay',function(){d.classList.remove('ld')});v.addEventListener('playing',function(){d.classList.remove('ld');if(o.wm&&!o.moved){o.moved=1;o.wm.classList.add('go');wmPlace(o);setTimeout(function(){o.wm.classList.remove('go')},1000)}});
  v.addEventListener('waiting',function(){if(o===cur)d.classList.add('ld')});
  v.addEventListener('play',function(){if(o===cur)pp()});v.addEventListener('pause',function(){if(o===cur)pp()});
  v.addEventListener('ended',function(){if(o===cur){pp();show(true)}});
  root.insertBefore(d,ui.ui);load(o,o.vi);return o}
-function wmPlace(o){if(!o.wm||!o.v.videoWidth)return;var w=W(),h=H(),vw=o.v.videoWidth,vh=o.v.videoHeight,k=Math.min(w/vw,h/vh),dw=vw*k,dh=vh*k,s=o.wm.style;s.left=((w-dw)/2)+'px';s.width=dw+'px';s.top=((h-dh)/2+(o.moved?dh*2/3:dh/3))+'px';s.height=(dh/3)+'px'}
+function wmPlace(o){sdUnPlace(o.d,o.v);if(!o.wm||!o.v.videoWidth)return;var w=W(),h=H(),vw=o.v.videoWidth,vh=o.v.videoHeight,k=Math.min(w/vw,h/vh),dw=vw*k,dh=vh*k,s=o.wm.style;s.left=((w-dw)/2)+'px';s.width=dw+'px';s.top=((h-dh)/2+(o.moved?dh*2/3:dh/3))+'px';s.height=(dh/3)+'px'}
 window.addEventListener('resize',function(){if(cur)wmPlace(cur)});
 function load(o,vi,t,play){
  var ver=L[o.i].vers[vi];o.vi=vi;o.d.classList.add('ld');
