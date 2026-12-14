@@ -1538,7 +1538,21 @@ async function scPut(k,v){try{const db=await scDb();await new Promise((res,rej)=
 async function scClear(){try{const db=await scDb();await new Promise(res=>{const t=db.transaction('t','readwrite');t.objectStore('t').clear();t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){}}
 const scMax=(rows,from)=>{let m=from||null;for(const r of rows){if(r&&r.updated_at&&(!m||r.updated_at>m))m=r.updated_at}return m};
 async function scFull(key,tb){const rows=await fetchAll(tb);const since=scMax(rows,null);await scPut(key,{v:1,since,full:Date.now(),rows});return rows}
-async function fetchTb(tb){
+/* sd-links:start */
+/* a saved link can never run code: script addresses are refused wherever they are clicked */
+['click','auxclick'].forEach(t=>document.addEventListener(t,e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&/^(javascript|vbscript):/i.test(a.protocol)){e.preventDefault();e.stopImmediatePropagation()}},true));
+/* sd-links:end */
+/* sd-staff:start */
+/* a client gets the studio people facing them from client_staff(): the private fields never leave the database */
+async function fetchTb(tb){const rows=await fetchTbRows(tb);return tb==='profiles'?withClientStaff(rows):rows}
+async function withClientStaff(rows){const mine=rows.find(r=>r.id===meId);if(!mine||mine.role!=='client')return rows;
+ const{data,error}=await sb.rpc('client_staff');if(error){console.warn('[hub] staff',error.message);return rows}
+ const m=new Map(rows.map(r=>[r.id,r]));(data||[]).forEach(r=>m.set(r.id,Object.assign({access:{}},r)));const out=[...m.values()];
+ /* keep them in the device cache too, so the next fast start shows the same names */
+ if(typeof indexedDB!=='undefined'){const key=meId+':profiles',c=await scGet(key);if(c)await scPut(key,Object.assign({},c,{rows:out}))}
+ return out}
+/* sd-staff:end */
+async function fetchTbRows(tb){
  if(tb==='notifications'||!meId||typeof indexedDB==='undefined')return fetchAll(tb);
  const key=meId+':'+tb;const c=await scGet(key);
  if(!c||c.v!==1||!c.since||!Array.isArray(c.rows)||Date.now()-c.full>SC.full)return scFull(key,tb);
