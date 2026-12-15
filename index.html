@@ -1928,7 +1928,7 @@ function normEp(p,e){const T=TYPES[p.type],last=T.stages.length-1;
  return e}
 function syncStage(p,e){e.checks=e.checks||{};const last=TYPES[p.type].stages.length-1;if(epDone(e)){e.stage=last;return}let i=0;while(i<last&&e.checks[i]&&e.checks[i].done)i++;e.stage=Math.min(i,last-1)}
 function NP(p){if(!p||!p.episodes)return p;if(isStaff()&&canEditFlow(p)){p.episodes.forEach(e=>normEp(p,e));return p}const c=JSON.parse(JSON.stringify(p));c.episodes.forEach(e=>normEp(c,e));return c}
-const epRun=e=>(e.scenes||[]).filter(s=>!s.susp).reduce((a,s)=>a+(+s.dur||0),0);
+const epRun=e=>(e.scenes||[]).filter(s=>!s.susp).reduce((a,s)=>a+(s.mdur!=null?+s.mdur:(+s.dur||0)),0);
 const shotsOf=e=>(e.scenes||[]).flatMap(s=>s.vfx&&s.vfx!=='none'?(s.shots||[]).map(h=>({s,h})):[]);
 const shotDur=e=>shotsOf(e).reduce((a,x)=>a+(+x.h.dur||0),0);
 function crewOpts(p,sel,blank){const ids=[...new Set([...prods(p),...p.team,...(p.partners||[])])].filter(i=>U(i));return`<option value="">${blank||'— unassigned —'}</option>`+ids.map(i=>{const x=U(i);return`<option value="${i}" ${sel===i?'selected':''}>${esc(x.name)}${x.role==='partner'?' · '+esc(x.company||'partner'):''}</option>`}).join('')}
@@ -3523,7 +3523,7 @@ const edSt=s=>s.locked?'Locked':(s.versions&&s.versions.length)?'In edit':'Not c
 function pDays(p){p.days=p.days||[];return p.days}
 const dayN=d=>'DAY '+pad2(d.n);
 function dayScenes(p,d){const out=[];(p.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(s.day===d.id)out.push({e,s})}));return out.sort((a,b)=>(a.s.dayOrd||0)-(b.s.dayOrd||0)||a.e.n-b.e.n||String(a.s.n).localeCompare(String(b.s.n),undefined,{numeric:true}))}
-function dayCalc(p,d){const sc=dayScenes(p,d);const dur=sc.filter(x=>!x.s.susp).reduce((a,x)=>a+(+x.s.dur||0),0);const shot=sc.filter(x=>x.s.shoot==='shot').length;const eps=[...new Set(sc.map(x=>x.e.n))];
+function dayCalc(p,d){const sc=dayScenes(p,d);const dur=sc.filter(x=>!x.s.susp).reduce((a,x)=>a+(x.s.mdur!=null?+x.s.mdur:(+x.s.dur||0)),0);const shot=sc.filter(x=>x.s.shoot==='shot').length;const eps=[...new Set(sc.map(x=>x.e.n))];
  const auto=!sc.length?'planned':shot===sc.length?'wrapped':(shot||sc.some(x=>x.s.shoot==='partial'))?'shooting':'planned';return{sc,dur,shot,eps,st:d.status||auto}}
 const unsched=p=>allEps(p).flatMap(e=>(e.scenes||[]).filter(s=>!s.day||!pDays(p).some(d=>d.id===s.day)).map(s=>({e,s})));
 const dsChip=k=>{const x=DAY_ST.find(z=>z[0]===k)||DAY_ST[0];return`<span class="chip ${x[2]}" style="font-size:11px">${x[1]}</span>`};
@@ -3609,8 +3609,8 @@ Object.assign(FORM,{kcEdit:(fd,a)=>{const[pid,k]=a.split('|');const p=P(pid);if(
 CHG.kcOn=(a,el)=>{const p=P(V.p);if(!kcEdit(p))return;p.kcOff=p.kcOff||{};if(el.checked)delete p.kcOff[a];else p.kcOff[a]=true;save();render()};
 /* export: Excel or PDF of the shooting days, with the episodes on the side */
 function dayReport(p){const q=NP(p);const days=pDays(q).slice().sort((a,b)=>a.n-b.n);const dir=(q.director||[]).map(crewName).join(', ');
- const rows=[];days.forEach(d=>{const c=dayCalc(q,d);c.sc.forEach(({e,s},i)=>rows.push({day:dayN(d),date:d.date||'',loc:d.loc||'',dst:(DAY_ST.find(z=>z[0]===c.st)||DAY_ST[0])[1],ep:epL(e.n),sc:String(s.n),desc:[s.chars,s.note].filter(Boolean).join(' — '),sloc:s.loc||'',dur:+s.dur||0,shoot:SHOOTL[s.shoot||''][1],ed:edSt(s)}));rows.push({total:true,day:dayN(d)+' total',n:c.sc.length,dur:c.dur,shot:c.shot})});
- const un=unsched(q);if(un.length){un.forEach(({e,s})=>rows.push({day:'Not scheduled',date:'',loc:'',dst:'',ep:epL(e.n),sc:String(s.n),desc:[s.chars,s.note].filter(Boolean).join(' — '),sloc:s.loc||'',dur:+s.dur||0,shoot:SHOOTL[s.shoot||''][1],ed:edSt(s)}));rows.push({total:true,day:'Not scheduled total',n:un.length,dur:un.reduce((a,x)=>a+(+x.s.dur||0),0),shot:un.filter(x=>x.s.shoot==='shot').length})}
+ const rows=[];days.forEach(d=>{const c=dayCalc(q,d);c.sc.forEach(({e,s},i)=>rows.push({day:dayN(d),date:d.date||'',loc:d.loc||'',dst:(DAY_ST.find(z=>z[0]===c.st)||DAY_ST[0])[1],ep:epL(e.n),sc:scLbl(q,e,s),desc:[s.chars,s.note].filter(Boolean).join(' — '),sloc:s.loc||'',dur:s.mdur!=null?+s.mdur:(+s.dur||0),shoot:SHOOTL[s.shoot||''][1],ed:edSt(s)}));rows.push({total:true,day:dayN(d)+' total',n:c.sc.length,dur:c.dur,shot:c.shot})});
+ const un=unsched(q);if(un.length){un.forEach(({e,s})=>rows.push({day:'Not scheduled',date:'',loc:'',dst:'',ep:epL(e.n),sc:scLbl(q,e,s),desc:[s.chars,s.note].filter(Boolean).join(' — '),sloc:s.loc||'',dur:s.mdur!=null?+s.mdur:(+s.dur||0),shoot:SHOOTL[s.shoot||''][1],ed:edSt(s)}));rows.push({total:true,day:'Not scheduled total',n:un.length,dur:un.reduce((a,x)=>a+(x.s.mdur!=null?+x.s.mdur:(+x.s.dur||0)),0),shot:un.filter(x=>x.s.shoot==='shot').length})}
  const eps=allEps(q).map(e=>{const ds=[...new Set(e.scenes.filter(s=>s.day).map(s=>{const d=days.find(x=>x.id===s.day);return d?d.n:null}).filter(Boolean))].sort((a,b)=>a-b);return{ep:epL(e.n),scenes:e.scenes.length,dur:epRun(e),target:+e.target||0,shot:e.scenes.filter(s=>s.shoot==='shot').length,days:ds.map(n=>'D'+pad2(n)).join(' '),st:(e.statuses||[]).map(k=>EPST[k]?EPST[k][1]:k).join(', ')}});
  eps.forEach(x=>{if(x.ep==='EPS X'){x.st='Undecided';x.target=0}if(x.ep==='EPS Totalat'){x.st='Location full shots';x.target=0}});const real=eps.filter(x=>x.ep!=='EPS Totalat');return{title:q.name,dir,crew:kcCrew(p),house:q.prodHouse||'',at:new Date(),rows,eps,totDur:real.reduce((a,x)=>a+x.dur,0),totScenes:real.reduce((a,x)=>a+x.scenes,0),days:days.length}}
 let _sdLg;async function sdLogo(){const k=B().logo;if(_sdLg&&_sdLg.k===k)return _sdLg.v;const load=async u=>{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob(),bytes=new Uint8Array(await b.arrayBuffer()),bm=await createImageBitmap(b);const ext=bytes[0]===0x89?'png':bytes[0]===0xFF?'jpeg':'';if(!ext)throw 0;return{bytes,ext,w:bm.width,h:bm.height,url:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}};
@@ -10591,6 +10591,54 @@ FORM.acctSide=(fd,id)=>{const x=U(id);if(!x||!mayFlip(x))return;
  save();closeModal();render();toast(`${x.name} is now on the ${x.role==='client'?'client':'team'} side`,'ok')};
 })();
 /* sd-side:end */
+/* sd-merge:start — merge scenes (host + included), merged edit versions, scene sorting */
+const scFindM=(p,en,id)=>{const e=(p.episodes||[]).find(x=>x.n===+en);const s=e&&(e.scenes||[]).find(x=>x.id===id);return s?[e,s]:null};
+function mergeCalc(p){const eps=p.episodes||[];const ix=new Map();eps.forEach(e=>(e.scenes||[]).forEach(s=>ix.set(e.n+'|'+s.id,[e,s])));
+ ix.forEach(([e,s])=>{if(s.msusp){s.susp=false;s.msusp=false}delete s.mdur;delete s.mest;delete s.mrg});
+ const claimed=new Set();
+ ix.forEach(([e,s],key)=>{const inc=s.inc||[];if(!inc.length||claimed.has(key))return;let tot=+s.dur||0,any=false;
+  inc.forEach(r=>{const k2=r.e+'|'+r.id,m=ix.get(k2);if(!m||m[1]===s||claimed.has(k2)||(m[1].inc||[]).length)return;claimed.add(k2);m[1].mrg={e:e.n,id:s.id};if(!m[1].susp){m[1].susp=true;m[1].msusp=true}tot+=(+m[1].dur||0);any=true});
+  if(any){const sv=(s.versions||[]).find(v=>v.id===s.sel);s.mdur=(sv&&sv.m)?(+sv.dur||0):tot;s.mest=!(sv&&sv.m)}})}
+{const _ne=normEp;normEp=function(p,e){const r=_ne(p,e);try{mergeCalc(p)}catch(x){console.error('[hub] merge',x)}return r}}
+const scMem=(p,e,s)=>(s.inc||[]).map(r=>scFindM(p,r.e,r.id)).filter(Boolean);
+function scLbl(p,e,s,pre){pre=pre||'';const m=scMem(p,e,s);if(!m.length||s.mdur==null)return pre+s.n;return[pre+s.n,...m.map(([me,ms])=>(me.n===e.n?'':epL(me.n)+' ')+pre+ms.n)].join(' + ')}
+/* sorting */
+const SCSORT={};
+ACT.scSort=a=>{const[n,k]=a.split('|');const c=SCSORT[n];SCSORT[n]=(c&&c.k===k)?{k,d:-c.d}:{k,d:1};if(k==='n'&&SCSORT[n].d===1&&!(c&&c.k==='n'))delete SCSORT[n];render()};
+function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!so)return a;const dn=s=>{const d=pDays(p).find(x=>x.id===s.day);return d?+d.n||0:1e9};const du=s=>s.mdur!=null?+s.mdur:(+s.dur||0);
+ const nn=(x,y)=>String(x.n).localeCompare(String(y.n),undefined,{numeric:true});
+ const f={n:nn,day:(x,y)=>dn(x)-dn(y)||nn(x,y),dur:(x,y)=>du(x)-du(y)||nn(x,y),loc:(x,y)=>{const l=s=>String(s.loc||'').replace(/^—$/,'').toLowerCase();return(l(x)===''?1:0)-(l(y)===''?1:0)||l(x).localeCompare(l(y))||nn(x,y)}}[so.k]||nn;
+ return a.sort((x,y)=>so.d*f(x,y))}
+{const _es=epSceneSec;epSceneSec=function(p,e,ce,mg){const so=SCSORT[e.n];const orig=e.scenes;let h;try{if(so&&orig)e.scenes=scSorted(p,e);h=_es(p,e,ce,mg)}finally{e.scenes=orig}
+ if((orig||[]).length<2||!hasDays(p))return h;const K=[['n','Scene'],['day','Day'],['dur','Duration'],['loc','Location']];
+ const chips=`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${K.map(([k,l])=>{const on=(so?so.k:'n')===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="scSort" data-arg="${e.n}|${k}">${l}${on&&so?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`;
+ const i=h.indexOf('<div class="tablewrap');return i<0?h:h.slice(0,i)+chips+h.slice(i)}}
+/* merge UI + names on the scene card */
+{const _sm=scRow;scRow=function(p,e,s,ctx,d){let h=_sm(p,e,s,ctx,d);try{const unit=(TYPES[p.type]||{}).unit||'Scene';if(unit!=='Scene')return h;
+  if(s.mdur!=null){h=h.replace(`<b class="scn">Sc ${esc(s.n)}</b>`,`<b class="scn" title="Merged scenes">Sc ${esc(scLbl(p,e,s,'Sc ').slice(3))}</b>`).replace(/<span class="num scd">[^<]*<\/span>/,`<span class="num scd" title="${s.mest?'Estimated from the original scenes — add a merged version to set the real duration':'Merged version duration'}">${s.mest?'≈ ':''}${mmss(s.mdur)}</span>`)}
+  const host=s.mrg&&scFindM(p,s.mrg.e,s.mrg.id);
+  if(host){h=h.replace('>Suspended</span>',`>Merged · Sc ${esc(host[1].n)}</span>`).replace('Suspended — not counted in the episode or shooting-day duration.',`Merged into Sc ${esc(host[1].n)} (${epL(host[0].n)}) — counted there, not here.`)}
+  if(!/class="csrow open"/.test(h)||!(canEditFlow(p)||canManage(p))&&!host&&!(s.inc||[]).length)return h;
+  const ed=canEditFlow(p)||canManage(p);let box='';
+  if(host)box=`<div class="scsub"><div class="row wrap" style="gap:8px;align-items:center"><span class="chip warn">Merged into Sc ${esc(host[1].n)} · ${epL(host[0].n)}</span>${ed?`<a class="btn sm ghost" data-act="scExc" data-arg="${host[0].n}|${host[1].id}|${e.n}|${s.id}">Unmerge</a>`:''}</div></div>`;
+  else{const mem=scMem(p,e,s);const cand=(p.episodes||[]).map(x=>[x,(x.scenes||[]).filter(y=>y.id!==s.id&&!y.mrg&&!(y.inc||[]).length&&!(s.inc||[]).some(r=>r.id===y.id))]).filter(z=>z[1].length);
+   box=`<div class="scsub"><div class="lbl" style="margin-bottom:4px">Merged with</div><div class="row wrap" style="gap:6px;align-items:center">${mem.map(([me,ms])=>`<span class="chip locchip">${me.n===e.n?'':epL(me.n)+' '}Sc ${esc(ms.n)} · ${mmss(ms.dur)}${ed?`<a data-act="scExc" data-arg="${e.n}|${s.id}|${me.n}|${ms.id}" title="Unmerge">✕</a>`:''}</span>`).join('')||'<span class="tiny faint">No merged scenes</span>'}${ed&&cand.length?combo({src:'scmerge',arg:e.n+'|'+s.id,name:'mrg_'+s.id,ph:'＋ Merge another scene — search EP / scene no.'}):''}</div>${mem.length?`<div class="tiny faint" style="margin-top:6px">${s.mest?'Total ≈ '+mmss(s.mdur)+' from the original scenes. Add a version below to set the real merged duration.':'Using the selected merged version.'} Unmerging gives every scene back its own duration.</div>`:''}</div>`}
+  return h.replace(/<\/div><\/td><\/tr>$/,box+'</div></td></tr>')}catch(x){console.error('[hub] merge ui',x);return h}}}
+COMBO.scmerge={items:arg=>{const[n,sid]=String(arg).split('|');const p=P(V.p);if(!p)return[];const f=scFindM(p,n,sid);if(!f)return[];const h=f[1];const out=[];
+ (p.episodes||[]).forEach(x=>(x.scenes||[]).forEach(y=>{if(y.id===h.id||y.mrg||(y.inc||[]).length)return;out.push({v:x.n+'|'+y.id,l:epL(x.n)+' · Sc '+y.n,s:mmss(y.dur)+(y.loc&&y.loc!=='—'?' · '+y.loc:'')})}));return out},
+ pick:(box,x)=>{if(!x||!x.v)return;CHG.scInc(box.dataset.arg,{value:x.v})}};
+CHG.scInc=(a,el)=>{const[n,sid]=a.split('|');const v=el.value;if(!v)return;const[tn,tid]=v.split('|');const p=bkPrep();if(!p||!(canEditFlow(p)||canManage(p)))return;const hs=scFindM(p,n,sid),ts=scFindM(p,tn,tid);if(!hs||!ts||hs[1]===ts[1])return;
+ if(hs[1].mrg||ts[1].mrg||(ts[1].inc||[]).length){toast('That scene is already part of a merge','bad');return}
+ const h=hs[1];h.inc=[...(h.inc||[]),{e:+tn,id:tid}];if((h.mstash||[]).length&&h.inc.length===1){h.versions=[...(h.versions||[]),...h.mstash];h.mstash=[]}
+ mergeCalc(p);toast(`Sc ${ts[1].n} merged into Sc ${h.n} — ${mmss(h.mdur||0)}`,'ok');bkSave(p,hs[0])};
+ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEditFlow(p)||canManage(p)))return;const hs=scFindM(p,n,sid);if(!hs)return;const h=hs[1];
+ h.inc=(h.inc||[]).filter(r=>!(r.e===+mn&&r.id===mid));
+ if(!h.inc.length){const mv=(h.versions||[]).filter(v=>v.m);if(mv.length){h.mstash=[...(h.mstash||[]),...mv];h.versions=h.versions.filter(v=>!v.m);h.sel=h.versions.length?h.versions[h.versions.length-1].id:null}}
+ mergeCalc(p);toast('Unmerged — each scene is back to its own duration','ok');bkSave(p,hs[0])};
+{const _av=ACT.addVer;ACT.addVer=function(a){const[n,sid]=a.split('|');const p0=P(V.p);const f=p0&&scFindM(p0,n,sid);const s0=f&&f[1];const had=s0?(s0.versions||[]).length:0;_av.call(this,a);
+ if(s0&&(s0.inc||[]).length&&(s0.versions||[]).length>had){const v=s0.versions[s0.versions.length-1];v.m=1;if(s0.mdur!=null)v.dur=s0.mdur;save()}}}
+/* sd-merge:end */
+
 })();
 
 
