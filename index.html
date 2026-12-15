@@ -10604,14 +10604,14 @@ const scMem=(p,e,s)=>(s.inc||[]).map(r=>scFindM(p,r.e,r.id)).filter(Boolean);
 function scLbl(p,e,s,pre){pre=pre||'';const m=scMem(p,e,s);if(!m.length||s.mdur==null)return pre+s.n;return[pre+s.n,...m.map(([me,ms])=>(me.n===e.n?'':epL(me.n)+' ')+pre+ms.n)].join(' + ')}
 /* sorting */
 const SCSORT={};
-ACT.scSort=a=>{const[n,k]=a.split('|');const c=SCSORT[n];SCSORT[n]=(c&&c.k===k)?{k,d:-c.d}:{k,d:1};if(k==='n'&&SCSORT[n].d===1&&!(c&&c.k==='n'))delete SCSORT[n];render()};
+ACT.scSort=a=>{const[n,k]=a.split('|');const c=SCSORT[n];if(!c||c.k!==k)SCSORT[n]={k,d:1};else if(c.d===1)SCSORT[n]={k,d:-1};else delete SCSORT[n];render()};
 function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!so)return a;const dn=s=>{const d=pDays(p).find(x=>x.id===s.day);return d?+d.n||0:1e9};const du=s=>s.mdur!=null?+s.mdur:(+s.dur||0);
  const nn=(x,y)=>String(x.n).localeCompare(String(y.n),undefined,{numeric:true});
  const f={n:nn,day:(x,y)=>dn(x)-dn(y)||nn(x,y),dur:(x,y)=>du(x)-du(y)||nn(x,y),loc:(x,y)=>{const l=s=>String(s.loc||'').replace(/^—$/,'').toLowerCase();return(l(x)===''?1:0)-(l(y)===''?1:0)||l(x).localeCompare(l(y))||nn(x,y)}}[so.k]||nn;
  return a.sort((x,y)=>so.d*f(x,y))}
 {const _es=epSceneSec;epSceneSec=function(p,e,ce,mg){const so=SCSORT[e.n];const orig=e.scenes;let h;try{if(so&&orig)e.scenes=scSorted(p,e);h=_es(p,e,ce,mg)}finally{e.scenes=orig}
  if((orig||[]).length<2||!hasDays(p))return h;const K=[['n','Scene'],['day','Day'],['dur','Duration'],['loc','Location']];
- const chips=`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${K.map(([k,l])=>{const on=(so?so.k:'n')===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="scSort" data-arg="${e.n}|${k}">${l}${on&&so?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`;
+ const chips=`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${K.map(([k,l])=>{const on=!!so&&so.k===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="scSort" data-arg="${e.n}|${k}">${l}${on&&so?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`;
  const i=h.indexOf('<div class="tablewrap');return i<0?h:h.slice(0,i)+chips+h.slice(i)}}
 /* merge UI + names on the scene card */
 {const _sm=scRow;scRow=function(p,e,s,ctx,d){let h=_sm(p,e,s,ctx,d);try{const unit=(TYPES[p.type]||{}).unit||'Scene';if(unit!=='Scene')return h;
