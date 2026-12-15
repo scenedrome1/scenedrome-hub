@@ -4438,8 +4438,8 @@ dayBlock=function(p,d,ce,mg){const c=dayCalc(p,d);const k='dy'+d.id;const open=V
  const l2=`<div class="dl2">${DAYCK.map(([kk,l,t],i)=>{const en=i===0||d[DAYCK[i-1][0]];return`<label class="dck ${en?'':'dim'}"><input type="checkbox" ${ce?`data-change="dayF" data-arg="${d.id}|${kk}"`:'disabled'} ${d[kk]?'checked':''} ${en||!ce?'':'disabled'}> ${i+1} · ${t||l}</label>`}).join('')}</div>`;
  const l3=`<label class="dl3">Notes${ce?`<textarea rows="2" data-change="dayF" data-arg="${d.id}|note" placeholder="Cast, unit, equipment, weather…">${esc(d.note||'')}</textarea>`:`<div>${esc(d.note||'')||'—'}</div>`}</label>`;
  const add=ce&&Array.isArray(p.episodes)?`<div class="addsc"><select id="ns-ep-${d.id}">${epOpts(p,V.lastEp||1)}</select><input id="ns-n-${d.id}" placeholder="${TYPES[p.type].dayHint||(TYPES[p.type].unit+' no.')}"><a class="btn sm pri" data-act="dayNewScene" data-arg="${d.id}">${ic('plus',13)}New ${TYPES[p.type].unit.toLowerCase()}</a>${p.type==='show'?`<a class="btn sm" data-act="dayWholeEpisode" data-arg="${d.id}">Whole episode</a>`:''}<a class="btn sm" data-act="dayPick" data-arg="${d.id}">Pick existing</a></div>`:'';
- const sc=c.sc.slice().sort((a,b)=>(b.s.dayOrd||0)-(a.s.dayOrd||0));
- const rows=sc.length?`<div class="tablewrap scn cs sccards"><table><tbody>${sc.map(x=>scRow(p,x.e,x.s,'day',d)).join('')}</tbody></table></div>`:Array.isArray(p.episodes)?`<div class="empty tiny" style="padding:14px">No ${TYPES[p.type].unit.toLowerCase()}s on this day yet</div>`:'';
+ const sc=daySorted(d,c.sc.slice().sort((a,b)=>(b.s.dayOrd||0)-(a.s.dayOrd||0)));
+ const rows=sc.length?`${dayChips(d,sc.length)}<div class="tablewrap scn cs sccards"><table><tbody>${sc.map(x=>scRow(p,x.e,x.s,'day',d)).join('')}</tbody></table></div>`:Array.isArray(p.episodes)?`<div class="empty tiny" style="padding:14px">No ${TYPES[p.type].unit.toLowerCase()}s on this day yet</div>`:'';
  const foot=(mg||ce)?`<div class="row" style="margin-top:10px"><span class="grow"></span><a class="btn sm ghost danger" data-act="dayDel" data-arg="${d.id}">${ic('trash',13)}Delete day</a></div>`:'';
  return`<div class="ep open dayblk">${head}<div class="ep-body">${l1}${l2}${l3}${add}${rows}${foot}</div></div>`};
 /* only scenes that are on a day are listed; the not-scheduled list is gone */
@@ -10613,6 +10613,13 @@ function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!s
  if((orig||[]).length<2||!hasDays(p))return h;const K=[['n','Scene'],['day','Day'],['dur','Duration'],['loc','Location']];
  const chips=`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${K.map(([k,l])=>{const on=!!so&&so.k===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="scSort" data-arg="${e.n}|${k}">${l}${on&&so?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`;
  const i=h.indexOf('<div class="tablewrap');return i<0?h:h.slice(0,i)+chips+h.slice(i)}}
+/* sd-daysort: scene sort on each footage day (same chips as episodes) */
+const DSORT={};
+ACT.daySort=a=>{const[id,k]=a.split('|');const c=DSORT[id];if(!c||c.k!==k)DSORT[id]={k,d:1};else if(c.d===1)DSORT[id]={k,d:-1};else delete DSORT[id];render()};
+function daySorted(d,a){const so=DSORT[d.id];if(!so)return a;const nn=(x,y)=>String(x.n).localeCompare(String(y.n),undefined,{numeric:true});const du=s=>s.mdur!=null?+s.mdur:(+s.dur||0);const l=s=>String(s.loc||'').replace(/^—$/,'').toLowerCase();
+ const f={n:(x,y)=>(x.e.n-y.e.n)||nn(x.s,y.s),dur:(x,y)=>du(x.s)-du(y.s)||(x.e.n-y.e.n)||nn(x.s,y.s),loc:(x,y)=>((l(x.s)===''?1:0)-(l(y.s)===''?1:0))||l(x.s).localeCompare(l(y.s))||(x.e.n-y.e.n)||nn(x.s,y.s)}[so.k]||null;
+ return f?a.slice().sort((x,y)=>so.d*f(x,y)):a}
+function dayChips(d,n){if(n<2)return'';const so=DSORT[d.id];return`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${[['n','Scene'],['dur','Duration'],['loc','Location']].map(([k,l])=>{const on=!!so&&so.k===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="daySort" data-arg="${d.id}|${k}">${l}${on?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`}
 /* merge UI + names on the scene card */
 {const _sm=scRow;scRow=function(p,e,s,ctx,d){let h=_sm(p,e,s,ctx,d);try{const unit=(TYPES[p.type]||{}).unit||'Scene';if(unit!=='Scene')return h;
   if(s.mdur!=null){h=h.replace(`<b class="scn">Sc ${esc(s.n)}</b>`,`<b class="scn" title="Merged scenes">Sc ${esc(scLbl(p,e,s,'Sc ').slice(3))}</b>`).replace(/<span class="num scd">[^<]*<\/span>/,`<span class="num scd" title="${s.mest?'Estimated from the original scenes — add a merged version to set the real duration':'Merged version duration'}">${s.mest?'≈ ':''}${mmss(s.mdur)}</span>`)}
