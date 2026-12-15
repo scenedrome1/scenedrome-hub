@@ -4927,6 +4927,7 @@ document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.close
 function ctitles(){const base=[];CTITLES.forEach(t=>{if(CNUM.includes(t))for(let i=1;i<=6;i++)base.push(t+' '+i);else base.push(t)});
  const used=new Set();S.users.forEach(u=>{if(u.role==='client'&&u.title)used.add(u.title)});S.projects.forEach(p=>(p.clientCrew||[]).forEach(c=>c.title&&used.add(c.title)));
  return[...base.map(l=>({l})),...[...used].filter(t=>!base.includes(t)&&t!=='Client contact').sort().map(l=>({l,s:'added before'}))]}
+COMBO.role={items:()=>Object.entries(PROJ_ROLES).map(([k,l])=>({v:k,l})),newLabel:q=>`＋ Add “${q}” as a new role`};
 COMBO.title={items:ctitles,newLabel:q=>`＋ Add “${q}” as a new title`};
 const ctPick=(cur,label)=>`<label class="full ctpick">${esc(label||'Title on the client side')}<div style="margin-top:6px">${combo({src:'title',name:'ctitle_in',value:cur||'',ph:'Search a title or type a new one — e.g. Director, Asst. Producer 2'})}</div></label>`;
 const ctRead=fd=>String(fd.get('ctitle_in')||'').trim().replace(/\s+/g,' ');
@@ -10258,7 +10259,7 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const ttl=isMain?mcT(p,x):c?((c&&c.title)||x.title||''):teamTitle(x);
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
- const roleSel=(!isCl&&!isProd(p,id)&&(p.team||[]).includes(id))?`<label class="full">Project role<select name="role" style="width:100%"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:'';
+ const roleSel=(!isCl&&!isProd(p,id))?`<label class="full ctpick">Role on this project<div style="margin-top:6px">${combo({src:'role',name:'role_in',value:PROJ_ROLES[r]||'',ph:'Pick a role or type a new one'})}</div></label>`:'';
  const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const inT=(p.team||[]).includes(id);const staffM=isStaff(x)&&(!sided||inT);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
  const curA=(p.memberAllow&&Array.isArray(p.memberAllow[id]))?p.memberAllow[id]:roleAllow(p,r);const roleNm=PROJ_ROLES[r]||teamTitle(x)||'Team member';
  const chk=staffM?`<div class="full"><div class="eyebrow" style="margin:6px 0 4px">Access Management</div><div class="accrole"><b>${esc(roleNm)}</b><span class="tiny faint">${curA.length} of ${ALLOW.length}</span></div><div class="acc-chips">${ALLOW.map(([k,l,d])=>`<label class="acc-chip" title="${esc(d)}"><input type="checkbox" name="allow" value="${k}" ${curA.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></div>`:`<div class="full"><div class="eyebrow" style="margin:6px 0 8px">Access on this project</div><div class="jobpick" style="max-height:none">${CPERM.map(([k,l])=>`<label class="jp"><input type="checkbox" name="perm" value="${k}" ${pm[k]?'checked':''}><span><b>${esc(l)}</b></span></label>`).join('')}</div>${wfBox(pm)}</div>`;
@@ -10280,7 +10281,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
   if(p.alsoCrew)delete p.alsoCrew[id]}
  const staffM=isStaff(x)&&(!sided||toT);
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
- if(!isProd(p,id)&&(p.team||[]).includes(id))window.__PPL.role(p.id,id,String(fd.get('role')||''))
+ if(!isProd(p,id)&&fd.has('role_in')&&(!sided||toT)){const lb=String(fd.get('role_in')||'').trim().replace(/\s+/g,' ');window.__PPL.role(p.id,id,lb?(Object.keys(PROJ_ROLES).find(z=>PROJ_ROLES[z].toLowerCase()===lb.toLowerCase())||addRole(p,lb)):'')}
  p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!isStaff(x)&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
  if(sided&&!toT){/* client side only: nothing from the team side to store */}
  else if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
@@ -10316,7 +10317,7 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  const partnerIds=[...new Set([...Object.keys(p.alsoCrew||{}).filter(i=>p.alsoCrew[i]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
  if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const pids=(p.partners||[]).filter(i=>U(i)),cand=S.users.filter(x=>x.role==='partner'&&!x.suspended&&!x.removed&&!(p.partners||[]).includes(x.id));
-  if(l&&(pids.length||(ed&&cand.length))){const prow=i=>{const x=U(i);return`<div class="item click tmrow tm-cr" data-act="teamCtl" data-arg="${p.id}|${i}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.company||x.name)}</b><div class="tiny faint">${esc(x.name)}</div></div></div>`};
+  if(l&&(pids.length||(ed&&cand.length))){const prow=i=>{const x=U(i);return`<div class="item click tmrow tm-cr" data-act="teamCtl" data-arg="${p.id}|${i}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(PROJ_ROLES[pRole(p,i)]||'No project role')}</div></div>${x.company?`<span class="chip lilac" style="font-size:11px" title="Company">${esc(x.company)}</span>`:''}</div>`};
    l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Partners</div>'+pids.map(prow).join('')+(ed&&cand.length?`<div class="tmadd"><select data-change="crewAdd" data-arg="${p.id}"><option value="">＋ Add partner studio…</option>${cand.map(x=>`<option value="${x.id}">${esc(x.company||x.name)}</option>`).join('')}</select></div>`:''))}
   const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length+pids.length}
  return true}
