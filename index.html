@@ -4956,7 +4956,7 @@ document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.close
 function ctitles(){const base=[];CTITLES.forEach(t=>{if(CNUM.includes(t))for(let i=1;i<=6;i++)base.push(t+' '+i);else base.push(t)});
  const used=new Set();S.users.forEach(u=>{if(u.role==='client'&&u.title)used.add(u.title)});S.projects.forEach(p=>(p.clientCrew||[]).forEach(c=>c.title&&used.add(c.title)));
  return[...base.map(l=>({l})),...[...used].filter(t=>!base.includes(t)&&t!=='Client contact').sort().map(l=>({l,s:'added before'}))]}
-COMBO.role={items:()=>Object.entries(PROJ_ROLES).map(([k,l])=>({v:k,l})),newLabel:q=>`＋ Add “${q}” as a new role`};
+COMBO.role={items:()=>{const a=Object.entries(PROJ_ROLES).map(([k,l])=>({v:k,l}));KC.forEach(([k,l])=>{if(!a.some(x=>x.l.toLowerCase()===l.toLowerCase()))a.push({v:'',l})});return a},newLabel:q=>`＋ Add “${q}” as a new role`};
 COMBO.title={items:ctitles,newLabel:q=>`＋ Add “${q}” as a new title`};
 const ctPick=(cur,label)=>`<label class="full ctpick">${esc(label||'Title on the client side')}<div style="margin-top:6px">${combo({src:'title',name:'ctitle_in',value:cur||'',ph:'Search a title or type a new one — e.g. Director, Asst. Producer 2'})}</div></label>`;
 const ctRead=fd=>String(fd.get('ctitle_in')||'').trim().replace(/\s+/g,' ');
@@ -5786,12 +5786,13 @@ const kcNorm=normT;
 kcNames=function(p,k){const out=[];const lab=(KC.find(x=>x[0]===k)||[])[1]||'';
  const add=(u,name)=>{let n=String(name||'').trim();if(u){if(u.removed)return;n=u.name+(u.role==='client'&&u.company?' · '+u.company:'')}if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n)};
  ((p.credits||{})[k]||[]).forEach(x=>{const u=x.id&&U(x.id);if(x.id&&!u)return;add(u,x.name)});
- const same=t=>{const a=kcNorm(t),b=kcNorm(lab);return a===b||(k==='exec'&&(a==='exec producer'||a==='executive producer'))||(k==='editor'&&(a==='main editor'||a==='editor'))};
+ const same=t=>{const a=kcNorm(t),b=kcNorm(lab);return a===b||(k==='exec'&&(a==='exec producer'||a==='executive producer'))||(k==='dop'&&a==='director of photography')||(k==='editor'&&(a==='main editor'||a==='editor'))};
  if(k==='director')(p.director||[]).forEach(x=>add(x.id&&U(x.id),x.name));
  (p.attn||[]).forEach(x=>{if(same(x.title))add(x.id&&U(x.id),x.name)});
  (p.clientCrew||[]).forEach(c=>{if(U(c.id)&&same(c.title))add(U(c.id))});
  if(k==='showrunner'||k==='exec'){}
  if(k==='editor')(p.team||[]).forEach(i=>{if(pRole(p,i)==='main'&&U(i))add(U(i))});
+ [...(p.team||[]),...(p.partners||[]),...Object.keys(p.alsoCrew||{})].forEach(i=>{const u=U(i);if(u&&pRole(p,i)&&same(PROJ_ROLES[pRole(p,i)]))add(u)});if(p.client&&U(p.client)&&p.mainTitle&&same(p.mainTitle))add(U(p.client));
  return out};
 kcCrew=p=>KC.map(([k,l])=>[l,kcNames(p,k)]).filter(x=>x[1].length);
 function kcInner(p){const ed=kcEdit(p);return`<div class="kcin"><div class="eyebrow" style="margin-bottom:4px">Key crew</div>${KC.map(([k,l])=>{const n=kcNames(p,k);return`<div class="kcr"><b>${l}</b><span class="grow" style="min-width:120px">${n.length?esc(n.join(', ')):'<span class="faint">—</span>'}</span>${ed?`<a class="btn sm ghost" data-act="kcEdit" data-arg="${k}">Edit</a>`:''}</div>`}).join('')}</div>`}
@@ -10345,7 +10346,7 @@ function tcRun(root,p){const team=root.querySelector('.crewc.tm-team'),crew=root
  const teamIds=[...new Set([...prods(p),...(p.team||[])].filter(i=>i&&U(i)&&(isStaff(U(i))||!clientIds.includes(i))))];
  const partnerIds=[...new Set([...Object.keys(p.alsoCrew||{}).filter(i=>p.alsoCrew[i]),...(p.asCrew&&p.client&&p.asCrew[p.client]?[p.client]:[])].filter(i=>i&&U(i)&&!clientIds.includes(i)))];
  fill(team,teamIds,false,['select[data-change=crewAdd]']);{const o=team&&team.querySelector('select[data-change=crewAdd] option');if(o)o.textContent='＋ Add user to this project…'}
- if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const pids=(p.partners||[]).filter(i=>U(i)),cand=S.users.filter(x=>x.role==='partner'&&!x.suspended&&!x.removed&&!(p.partners||[]).includes(x.id));
+ if(crew){fill(crew,clientIds,true,['details.kc','[data-act=ccAdd]']);{const hh=crew.querySelector(':scope>h3.crewh');if(hh)[...hh.childNodes].forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace(/Crew Members/i,'Crew')})}{const b=crew.querySelector('[data-act=ccAdd]');if(b)b.innerHTML=b.innerHTML.replace(/Add (client|crew|key crew)? ?person/i,'Add crew member')}const l=crew.querySelector('.tmlist');if(l&&partnerIds.length)l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Crew</div>'+partnerIds.map(i=>row(i,false)).join(''));const pids=(p.partners||[]).filter(i=>U(i)&&!partnerIds.includes(i)&&!clientIds.includes(i)),cand=S.users.filter(x=>x.role==='partner'&&!x.suspended&&!x.removed&&!(p.partners||[]).includes(x.id));
   if(l&&(pids.length||(ed&&cand.length))){const prow=i=>{const x=U(i);return`<div class="item click tmrow tm-cr" data-act="teamCtl" data-arg="${p.id}|${i}">${av(x,30)}<div class="grow" style="min-width:0"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(PROJ_ROLES[pRole(p,i)]||'No project role')}</div></div>${x.company?`<span class="chip lilac" style="font-size:11px" title="Company">${esc(x.company)}</span>`:''}</div>`};
    l.insertAdjacentHTML('beforeend','<div class="eyebrow tmgh">Partners</div>'+pids.map(prow).join('')+(ed&&cand.length?`<div class="tmadd"><select data-change="crewAdd" data-arg="${p.id}"><option value="">＋ Add partner studio…</option>${cand.map(x=>`<option value="${x.id}">${esc(x.company||x.name)}</option>`).join('')}</select></div>`:''))}
   const c2=crew.querySelector('.crewh .cnt');if(c2)c2.textContent=clientIds.length+partnerIds.length+pids.length}
