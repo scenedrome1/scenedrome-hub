@@ -1629,7 +1629,7 @@ function save(){if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.str
 let meId=null;if(!LIVE){try{meId=sessionStorage.getItem(KEY+'-me')}catch(e){}}
 const U=id=>S.users.find(u=>u.id===id);const P=id=>S.projects.find(p=>p.id===id)||custP(id);
 function custP(id){const s=String(id||'');if(!s.startsWith('cust:'))return undefined;let label='';try{label=decodeURIComponent(s.slice(5))}catch(e){label=s.slice(5)}return{id:s,name:label,type:'branding',status:'active',team:[],partners:[],producer:'',client:'',stage:0,custom:true,roles:{},expect:{},partnersList:[]}}
-const me=()=>{const u=U(meId);return u&&!u.suspended?u:null};
+const me=()=>{const u=U(meId);return u&&!u.suspended?u:null};window.sdMe=me;
 let V={v:'home',p:null,tab:'overview',ch:null,open:{}};
 let pending=[];
 
@@ -11306,7 +11306,7 @@ document.addEventListener('touchmove',function(e){
 .mlsafe:fullscreen video{height:100%!important;max-height:100%!important;border-radius:0!important}.mlsafe:-webkit-full-screen video{height:100%!important;max-height:100%!important;border-radius:0!important}
 </style>
 <script id="sd-un-js">
-function sdUn(){var u=null;try{u=me()}catch(e){}var n=u&&(u.username||u.name);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
+function sdUn(){var u=null;try{u=window.sdMe&&window.sdMe()}catch(e){}var n=u&&(u.username||u.name);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
 /* keep the name on the picture, not on the black bars */
 function sdUnPlace(box,v){var m=box.querySelector('.sdun');if(!m||!v.videoWidth)return;var w=box.clientWidth,h=box.clientHeight,dw=Math.min(w,h*v.videoWidth/v.videoHeight);m.style.left=((w-dw)/2+dw*.02)+'px'}
 (function(){
