@@ -1629,7 +1629,7 @@ function save(){if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.str
 let meId=null;if(!LIVE){try{meId=sessionStorage.getItem(KEY+'-me')}catch(e){}}
 const U=id=>S.users.find(u=>u.id===id);const P=id=>S.projects.find(p=>p.id===id)||custP(id);
 function custP(id){const s=String(id||'');if(!s.startsWith('cust:'))return undefined;let label='';try{label=decodeURIComponent(s.slice(5))}catch(e){label=s.slice(5)}return{id:s,name:label,type:'branding',status:'active',team:[],partners:[],producer:'',client:'',stage:0,custom:true,roles:{},expect:{},partnersList:[]}}
-const me=()=>{const u=U(meId);return u&&!u.suspended?u:null};window.sdMe=me;
+const me=()=>{const u=U(meId);return u&&!u.suspended?u:null};window.sdMe=me;window.sdProj=id=>{try{return P(id)}catch(e){return null}};
 let V={v:'home',p:null,tab:'overview',ch:null,open:{}};
 let pending=[];
 
@@ -6242,6 +6242,9 @@ function dlvFormHTML(p){const d=p.delivery||{};const pv=d.previews||{};const mg=
  const ck=(list,key,arr)=>list.map(([v,l])=>`<label class="jp" style="${mg?'cursor:pointer':''}"><input type="checkbox" ${(arr||[]).includes(v)?'checked':''} ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|${key}|${v}"`:''}><span><b>${l}</b></span></label>`).join('');
  return`<div class="full"><div class="eyebrow" style="margin:6px 0">Preview formats</div><div class="row wrap" style="gap:8px">${ck(DLV_PREV,'prev',pv.formats)}</div></div>
  <label>Watermark on previews<select ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|mark|"`:''}>${[['none','None'],['person','Person name'],['company','Company name']].map(([v,l])=>`<option value="${v}" ${(pv.mark||'none')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Name mark size<select ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|nmSize|"`:''}>${[[50,'50%'],[75,'75%'],[100,'100% (default)'],[150,'150%'],[200,'200%'],[300,'300%']].map(([v,l])=>`<option value="${v}" ${(+pv.nmSize||100)===v?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Name mark font<select ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|nmFont|"`:''}>${[['sans','Regular (default)'],['bold','Bold'],['serif','Serif'],['mono','Mono']].map(([v,l])=>`<option value="${v}" ${(pv.nmFont||'sans')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Name mark opacity<select ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|nmOp|"`:''}>${[[5,'5%'],[10,'10%'],[15,'15% (default)'],[25,'25%'],[40,'40%'],[60,'60%']].map(([v,l])=>`<option value="${v}" ${(+pv.nmOp||15)===v?'selected':''}>${l}</option>`).join('')}</select></label>
  <label>P.S. note<input value="${esc(pv.note||'')}" ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|note|"`:''} placeholder="Add watermark with person or company name"></label>
  <div class="full"><div class="eyebrow" style="margin:6px 0">Mastering</div><div class="row wrap" style="gap:8px">${ck(DLV_MAST,'mast',d.masters)}</div></div>
  <label class="full">Masters language<input value="${esc(d.languages||'')}" ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|lang|"`:''} placeholder="e.g. Arabic (Egyptian) · English subtitles"></label>
@@ -6249,7 +6252,7 @@ function dlvFormHTML(p){const d=p.delivery||{};const pv=d.previews||{};const mg=
  <label class="full">Other settings<textarea rows="2" ${dis} ${mg?`data-change="dlvSet" data-arg="${p.id}|other|"`:''}>${esc(d.other||'')}</textarea></label>`}
 CHG.dlvSet=(a,el)=>{const[id,key]=String(a).split('|');const p=P(id);if(!p||!canManage(p))return;p.delivery=p.delivery||{};const d=p.delivery;d.previews=d.previews||{};
  if(el.type==='checkbox'){const val=String(a).split('|')[2];const f={prev:'formats',mast:'masters',soc:'social'}[key];const tgt=key==='prev'?d.previews:d;const s=new Set(tgt[f]||[]);if(el.checked)s.add(val);else s.delete(val);tgt[f]=[...s]}
- else if(key==='mark'||key==='note')d.previews[key]=el.value;else if(key==='lang')d.languages=el.value;else if(key==='other')d.other=el.value;
+ else if(key==='mark'||key==='note'||key==='nmFont')d.previews[key]=el.value;else if(key==='nmSize'||key==='nmOp')d.previews[key]=+el.value;else if(key==='lang')d.languages=el.value;else if(key==='other')d.other=el.value;
  save();if(!document.querySelector('#modal form'))render()};
 function deliveryHTML(p){if(!isStaff())return'';const d=p.delivery||{};const pv=d.previews||{};const lab=(L,arr)=>(arr||[]).map(v=>(L.find(x=>x[0]===v)||[0,v])[1]);
  const chips=[...lab(DLV_PREV,pv.formats).map(x=>'Preview · '+x),...(pv.mark&&pv.mark!=='none'?['Watermark · '+(pv.mark==='person'?'person':'company')]:[]),...lab(DLV_MAST,d.masters),...(d.languages?['Language · '+d.languages]:[]),...(p.airing||[]).map(a=>'Airing · '+((AIR.find(x=>x[0]===a)||[0,a])[1])),...lab(DLV_SOC,d.social).map(x=>'Social · '+x)];
@@ -7462,7 +7465,7 @@ function paint(){const{p,v}=cur();if(!v){close();return}const vs=vers(v);const v
  const pane=(ve,id,lab)=>{const url=ve.url;const k=ve.kind||'video';const s=srcOf(url);
   if(!canPlay(url)||RVS.fail[ve.id])return`<div class="rv-wrap rv-na" ${id?'id="rvWrap"':''}><div class="rv-fail"><b>${canPlay(url)?'This link can’t play inside the Hub':'This video isn’t available here yet'}</b><div class="tiny" style="margin:6px 0 12px">${canPlay(url)?'Check the link allows viewing, then try again.':'Upload the video to the Review library to watch it here.'}</div>${ve.fid?'':`<a class="btn sm pri" href="${esc(url)}" target="_blank" rel="noopener">Open source</a>`}</div></div>`;
   const media=k==='pdf'?`<iframe ${id?'id="rvM"':''} class="rv-doc" data-doc="${esc(s)}" title="${esc(lab)}"></iframe>`:k==='image'?`<img ${id?'id="rvM"':''} src="${esc(s)}" alt="" draggable="false" data-noctx>`:`<video ${id?'id="rvM"':'id="rvM2" muted'} playsinline preload="${id?'auto':'metadata'}" src="${esc(s)}" controlsList="nodownload noplaybackrate" disablepictureinpicture disableremoteplayback draggable="false" data-noctx></video>${k==='audio'?'<div class="rv-aud">♪</div>':''}`;
-  return`<div class="rv-wrap" ${id?'id="rvWrap"':''}>${media}${id?'<canvas id="rvCv"></canvas>':''}${v&&v.wmk===false?'':'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">'}${k==='video'&&!(v&&v.wmk===false)?sdUn():''}<span class="rv-lab">${esc(lab)}</span></div>`};
+  return`<div class="rv-wrap" ${id?'id="rvWrap"':''}>${media}${id?'<canvas id="rvCv"></canvas>':''}${v&&v.wmk===false?'':'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">'}${k==='video'&&!(v&&v.wmk===false)?sdUn(p):''}<span class="rv-lab">${esc(lab)}</span></div>`};
  const second=RVS.cmp&&RVS.cmp!==ver.id?verOf(RVS.cmp):null;
  root().innerHTML=`<div class="rv-bg"><a class="iconbtn" id="rvPfsX" data-act="rvFs" title="Exit full screen">✕</a>${vs.length>1?`<span class="rv-fsv" role="group" aria-label="Versions">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}<a class="chip ${second?'gold':''}" data-act="rvCmpTog" title="Compare with the previous version" aria-label="Compare versions">⇄</a></span>`:''}<div class="rv-top"><a class="iconbtn backbtn rv-bk" data-act="goBack" title="Back" aria-label="Back">${ic('back',18)}</a><div class="grow" style="min-width:0"><div class="tiny faint">${esc(p.name)}</div><h3 style="margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.label)}</h3></div>
   <div class="rv-vers">${vs.map(x=>`<a class="chip ${x.id===ver.id?'gold':''}" data-act="rvVer" data-arg="${x.id}">${esc(x.label)}</a>`).join('')}</div>
@@ -7847,7 +7850,7 @@ async function mlShow(pid,g,fid){const box=document.getElementById('mlvw');if(!b
  box.innerHTML=tabs+`<div class="mlview" id="mlvb"><div class="sdsk" style="display:block;padding:16px" role="status" aria-busy="true"><div class="sdsk-g"><i></i><i></i><i></i></div></div></div><div class="row wrap" style="gap:8px;margin-top:10px"><span class="tiny faint">${kb(f.size)} · ${ago(f.ts)}</span><a class="chip" id="mlLk" style="display:none;cursor:pointer" aria-label="Like"></a>${k==='video'||k==='image'||k==='audio'?'<span class="chip right" title="Playback only — downloading is switched off for video, audio and images">🔒 View only</span>':`<a class="btn sm ghost right" data-act="mlGet" data-arg="${f.id}">⬇ Download</a>`}${(k==='video'||k==='image'||k==='audio')&&rvOn(P(pid),f.group_id)?`<a class="btn sm pri" data-act="mlReview" data-arg="${pid}|${f.group_id}">Review</a>`:''}</div>`;
  const vb=document.getElementById('mlvb');try{let m=MU[f.id];if(!m||m.exp<Date.now()+300000){await window.__muGet([f.id]);m=MU[f.id];if(!m){const r=await call({action:'url',file_id:f.id});m=MU[f.id]={url:r.url,exp:r.exp}}}if(!document.getElementById('mlvb'))return;
   if(k==='video')setTimeout(()=>{try{window.__fsDesk&&window.__fsDesk(pid,f,vb)}catch(e){}},0);
-  if(k==='video')vb.innerHTML=`<div class="mlsafe"><video src="${m.url}" preload="auto" controls controlsList="nodownload noplaybackrate nofullscreen" disablepictureinpicture disableremoteplayback autoplay playsinline draggable="false" data-noctx style="width:100%;max-height:68vh;background:#000;border-radius:10px"></video>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}${wmOn(pid,f.group_id)?sdUn():''}<button type="button" class="sdfs" aria-label="Full screen" title="Full screen">⛶</button></div>`;
+  if(k==='video')vb.innerHTML=`<div class="mlsafe"><video src="${m.url}" preload="auto" controls controlsList="nodownload noplaybackrate nofullscreen" disablepictureinpicture disableremoteplayback autoplay playsinline draggable="false" data-noctx style="width:100%;max-height:68vh;background:#000;border-radius:10px"></video>${wmOn(pid,f.group_id)?'<img class="rv-wmk" src="assets/s.png" alt="" draggable="false">':''}${wmOn(pid,f.group_id)?sdUn(pid):''}<button type="button" class="sdfs" aria-label="Full screen" title="Full screen">⛶</button></div>`;
   if(k==='video'||k==='image'){try{const pv0=(P(pid).previews||[]).find(x=>x.gid===f.group_id);const lb=document.getElementById('mlLk');const A=window.__lkApi;if(pv0&&A&&lb){const vv=(pv0.vers||[]).find(y=>y.fid===f.id)||(pv0.vers||[]).slice(-1)[0];if(vv){const paint=()=>{const i=A.info(pv0.id,vv.id);lb.className='chip mllk'+(i.mine?' on':'');lb.innerHTML=(i.mine?'&#10084;':'&#9825;')+(i.n?' <i class="lkn" style="font-style:normal">'+i.n+'</i>':'');lb.title=i.names||'Like';lb.style.display=''};const tog=async on=>{await A.set(pid,pv0.id,vv.id,on);paint()};lb.onclick=e=>{if(e.target.closest&&e.target.closest('.lkn')){window.__lkPop(lb,A.info(pv0.id,vv.id).users);return}tog(!A.info(pv0.id,vv.id).mine)};A.load(pid,pv0.id).then(paint);const w=vb.querySelector('.mlsafe');if(w)w.addEventListener('dblclick',e=>{window.__lkHeart(w);tog(true)})}}}catch(e){}}
   /* a clip that has not started after 7 s gets a fresh link (twice), then a clear Retry instead of a blank player */
   if(k==='video'){const vv=vb.querySelector('video');if(vv){let n=0;const chk=async()=>{if(!vv.isConnected||vv.readyState>=1)return;if(n++>=2){const w=vv.closest('.mlsafe');if(w)w.insertAdjacentHTML('beforeend',`<div class="card empty" style="position:absolute;inset:auto 12px 12px 12px;text-align:center">Couldn’t start this video. <a class="chip gold" data-act="mlShowV" data-arg="${pid}|${f.group_id}|${f.id}">Retry</a></div>`);return}try{delete MU[f.id];await window.__muGet([f.id]);const m2=MU[f.id];if(m2&&m2.url&&vv.isConnected&&vv.readyState<1){vv.src=m2.url;vv.load();try{vv.play()}catch(x){}}}catch(x){}setTimeout(chk,7000)};setTimeout(chk,7000)}}
@@ -11297,7 +11300,7 @@ document.addEventListener('touchmove',function(e){
 </script>
 <style id="sd-un-css">
 /* viewer's username on full-screen video: middle left of the picture, 10% */
-.sdun{display:block;position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;color:#fff;opacity:.15;font:700 clamp(13px,2.2vw,34px)/1.2 var(--body,system-ui,sans-serif);white-space:nowrap;text-shadow:0 0 3px #000;-webkit-user-select:none;user-select:none}
+.sdun{display:block;position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;color:#fff;opacity:.15;font:400 clamp(8px,1.32vw,20.4px)/1.2 var(--body,system-ui,sans-serif);white-space:nowrap;text-shadow:0 0 3px #000;-webkit-user-select:none;user-select:none}
 #rvw.rv-pfs .sdun,.mlsafe:fullscreen .sdun{display:block}
 .mlsafe:-webkit-full-screen .sdun{display:block}
 .mlsafe video::-webkit-media-controls-fullscreen-button{display:none}
@@ -11306,7 +11309,15 @@ document.addEventListener('touchmove',function(e){
 .mlsafe:fullscreen video{height:100%!important;max-height:100%!important;border-radius:0!important}.mlsafe:-webkit-full-screen video{height:100%!important;max-height:100%!important;border-radius:0!important}
 </style>
 <script id="sd-un-js">
-function sdUn(){var u=null;try{u=window.sdMe&&window.sdMe()}catch(e){}var n=u&&(u.name||u.username);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
+var SDNF={bold:'font-weight:700;',serif:"font-family:Georgia,'Times New Roman',serif;",mono:"font-family:ui-monospace,Menlo,Consolas,monospace;"};
+/* a is a project or a project id: its preview settings decide size, font and opacity */
+function sdUn(a){var u=null;try{u=window.sdMe&&window.sdMe()}catch(e){}var n=u&&(u.name||u.username);if(!n)return'';
+ var p=typeof a==='string'?(window.sdProj&&window.sdProj(a)):a,pv=p&&p.delivery&&p.delivery.previews||{},st='';
+ var z=Math.min(400,Math.max(30,+pv.nmSize||100)),o=Math.min(100,Math.max(1,+pv.nmOp||15));
+ if(z!==100)st+='font-size:calc(clamp(8px,1.32vw,20.4px)*'+z/100+');';
+ if(o!==15)st+='opacity:'+o/100+';';
+ st+=SDNF[pv.nmFont]||'';
+ return'<span class="sdun" aria-hidden="true"'+(st?' style="'+st+'"':'')+'>'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>'}
 /* keep the name on the picture, not on the black bars */
 function sdUnPlace(box,v){var m=box.querySelector('.sdun');if(!m||!v.videoWidth)return;var w=box.clientWidth,h=box.clientHeight,dw=Math.min(w,h*v.videoWidth/v.videoHeight);m.style.left=((w-dw)/2+dw*.02)+'px'}
 (function(){
@@ -11406,7 +11417,7 @@ function mk(i,vi){
  var v=document.createElement('video');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.controls=false;v.setAttribute('controlsList','nodownload noplaybackrate');v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.draggable=false;v.setAttribute('data-noctx','');
  d.appendChild(v);
  if(D.wm&&D.wm(it)){var w=document.createElement('div');w.className='wm';w.innerHTML='<img src="assets/s.png" alt="" draggable="false">';d.appendChild(w);o_wm=w}
- if(o_wm)d.insertAdjacentHTML('beforeend',sdUn());var o={d:d,v:v,i:i,vi:vi==null?it.vers.length-1:vi,dead:false,wm:o_wm};
+ if(o_wm)d.insertAdjacentHTML('beforeend',sdUn(it.pid));var o={d:d,v:v,i:i,vi:vi==null?it.vers.length-1:vi,dead:false,wm:o_wm};
  v.addEventListener('loadedmetadata',function(){wmPlace(o)});
  v.addEventListener('canplay',function(){d.classList.remove('ld')});v.addEventListener('playing',function(){d.classList.remove('ld');if(o.wm&&!o.moved){o.moved=1;o.wm.classList.add('go');wmPlace(o);setTimeout(function(){o.wm.classList.remove('go')},1000)}});
  v.addEventListener('waiting',function(){if(o===cur)d.classList.add('ld')});
