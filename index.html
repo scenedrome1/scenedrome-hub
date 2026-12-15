@@ -11297,7 +11297,7 @@ document.addEventListener('touchmove',function(e){
 </script>
 <style id="sd-un-css">
 /* viewer's username on full-screen video: middle left of the picture, 10% */
-.sdun{display:block;position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;color:#fff;opacity:.1;font:700 clamp(13px,2.2vw,34px)/1.2 var(--body,system-ui,sans-serif);white-space:nowrap;text-shadow:0 0 3px #000;-webkit-user-select:none;user-select:none}
+.sdun{display:block;position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;color:#fff;opacity:.15;font:700 clamp(13px,2.2vw,34px)/1.2 var(--body,system-ui,sans-serif);white-space:nowrap;text-shadow:0 0 3px #000;-webkit-user-select:none;user-select:none}
 #rvw.rv-pfs .sdun,.mlsafe:fullscreen .sdun{display:block}
 .mlsafe:-webkit-full-screen .sdun{display:block}
 .mlsafe video::-webkit-media-controls-fullscreen-button{display:none}
@@ -11306,7 +11306,7 @@ document.addEventListener('touchmove',function(e){
 .mlsafe:fullscreen video{height:100%!important;max-height:100%!important;border-radius:0!important}.mlsafe:-webkit-full-screen video{height:100%!important;max-height:100%!important;border-radius:0!important}
 </style>
 <script id="sd-un-js">
-function sdUn(){var u=null;try{u=window.sdMe&&window.sdMe()}catch(e){}var n=u&&(u.username||u.name);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
+function sdUn(){var u=null;try{u=window.sdMe&&window.sdMe()}catch(e){}var n=u&&(u.name||u.username);return n?'<span class="sdun" aria-hidden="true">'+String(n).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})+'</span>':''}
 /* keep the name on the picture, not on the black bars */
 function sdUnPlace(box,v){var m=box.querySelector('.sdun');if(!m||!v.videoWidth)return;var w=box.clientWidth,h=box.clientHeight,dw=Math.min(w,h*v.videoWidth/v.videoHeight);m.style.left=((w-dw)/2+dw*.02)+'px'}
 (function(){
