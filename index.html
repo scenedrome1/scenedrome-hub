@@ -10199,7 +10199,8 @@ const _n=ACT.notif,_d=ACT.dbN;ACT.notif=id=>{if(!open(S.notifs.find(x=>x.id===id
 const OKX=/^[\s\W_]*(ok(ay)?|okey|k|good|great|nice|approved?|thanks?|thank you|done|fine|perfect|👍|تمام|اوكي|أوكي|اوك|موافق|ممتاز|حلو|شكرا|شكراً)[\s\W_]*$/iu;
 /* auto-resolved: a plain OK, a reply or like from someone else (or me), or someone else opened the video since */
 const auto=(c,v,u)=>OKX.test(String(c.text||''))||RU.cm.some(x=>(x.re===c.id&&!x.like&&(x.user!==c.user||x.user===u.id))||(x.like&&x.vid===c.vid&&x.user!==c.user&&x.ts>c.ts))||!!(v.gid&&RU.vw.some(w=>w.group_id===v.gid&&w.user_id!==c.user&&Date.parse(w.started)>c.ts));
-const seenOf=u=>u.rvSeen||(u.rvSeen={});
+/* cleared items are also kept on this device and merged back in, so a stale server copy can never bring them back */
+const rvLK=u=>'sd-rvseen-'+u.id;const seenOf=u=>{const s=u.rvSeen||(u.rvSeen={});if(!s.__ls){Object.defineProperty(s,'__ls',{value:1});try{const l=JSON.parse(localStorage.getItem(rvLK(u))||'{}');for(const k in l)if(!(s[k]>=l[k]))s[k]=l[k]}catch(e){}}return s};
 const T=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const rowOf=r=>Object.assign({},r.data,{id:r.id,pid:r.project_id,vid:r.preview_id,user:r.user_id,ts:(r.data&&r.data.ts)||Date.parse(r.created_at)||0});
 const items=u=>{const now=Date.now(),seen=seenOf(u),vp=visibleProjects(u),vis=new Set(vp.map(p=>p.id)),out=[];
@@ -10207,7 +10208,7 @@ const items=u=>{const now=Date.now(),seen=seenOf(u),vp=visibleProjects(u),vis=ne
  vp.forEach(p=>(p.previews||[]).forEach(v=>Object.entries(v.vv||{}).forEach(([ver,m])=>Object.entries(m||{}).forEach(([w,x])=>{const id='v'+v.id+ver+w+(x&&x.ts);if(w===u.id||!x||!x.ts||now-x.ts>D3||seen[id])return;out.push({id,ts:x.ts,user:w,p,v,ver,ok:x.ok,text:x.note})}))));
  return out.sort((a,b)=>b.ts-a.ts)};
 const load=async()=>{if(RU.busy||Date.now()-RU.at<45000)return;RU.busy=1;try{if(LIVE){const r=await sb.from('review_comments').select('*').gte('created_at',new Date(Date.now()-4*WK).toISOString()).order('created_at',{ascending:false}).limit(400);if(!r.error)RU.cm=(r.data||[]).map(rowOf);try{const w=await sb.from('review_views').select('group_id,user_id,started').gte('started',new Date(Date.now()-D3).toISOString()).limit(3000);if(!w.error)RU.vw=w.data||[]}catch(e){}}else RU.cm=(S.rvc||[]).slice()}catch(e){}const nb=S.notifs.length;backfill(me());RU.busy=0;RU.at=Date.now();const n=items(me()).length;if(n!==RU.n&&V.v==='home'){RU.n=n;render()}else if(S.notifs.length!==nb)render()};
-const mark=(u,ids)=>{const s=seenOf(u),now=Date.now();ids.forEach(i=>{s[i]=now});Object.keys(s).forEach(k=>{if(now-s[k]>WK+864e5)delete s[k]});save()};
+const mark=(u,ids)=>{const s=seenOf(u),now=Date.now();ids.forEach(i=>{s[i]=now});Object.keys(s).forEach(k=>{if(now-s[k]>WK+864e5)delete s[k]});try{localStorage.setItem(rvLK(u),JSON.stringify(s))}catch(e){}save()};
 const backfill=u=>{if(u){const k=new Set();S.notifs=S.notifs.filter(n=>{if(!(n.to===u.id&&n.link&&n.link.rv&&n.link.rv.c))return true;const q=n.to+'|'+n.link.rv.c;if(k.has(q))return false;k.add(q);return true})}if(!u||u.rvBf||!isStaff(u)||['client','partner'].includes(u.role))return;if(!RU.cm.length)return;const seen=seenOf(u),now=Date.now();let add=0;
  RU.cm.forEach(c=>{if(c.user===u.id||c.like||seen['c'+c.id])return;const p=P(c.pid);if(!p||!(isMgmt(u)||isProd(p,u.id)))return;const v=(p.previews||[]).find(x=>x.id===c.vid);if(!v)return;
   if(S.notifs.some(n=>n.to===u.id&&n.link&&n.link.rv&&n.link.rv.c===c.id))return;
