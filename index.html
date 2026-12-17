@@ -3900,8 +3900,8 @@ const _np29=NP;NP=function(p){if(p&&canEditFlow&&isStaff()&&canEditFlow(p))migSt
 /* the shooting-day checklist: received → convert → sync (merge & naming) → assigning to episodes */
 const DAYCK=[['received','Received'],['copy','Copy','Copy',1],['convert','Convert','Convert',1],['sync','Sync','Sync · merge & naming'],['assigned','Assigning to episodes']];
 /* Copy and Convert are independent (together or any order) once the day is Received; Sync needs both; Assigning needs Sync */
-const DAYNEED={copy:['received'],convert:['received'],sync:['copy','convert'],assigned:['sync']};
-const DAYDOWN={received:['copy','convert','sync','assigned'],copy:['sync','assigned'],convert:['sync','assigned'],sync:['assigned']};
+const DAYNEED={};
+const DAYDOWN={};
 const dayEn=(d,k)=>(DAYNEED[k]||[]).every(x=>d[x]);
 const tmHms=s=>{s=Math.max(0,Math.round(+s||0));const q=n=>String(n).padStart(2,'0');return q(Math.floor(s/3600))+':'+q(Math.floor(s/60)%60)+':'+q(s%60)};
 /* Copy and Convert are timed stages: Start (asks the expected time, can be skipped) → live counter → End */
@@ -3909,7 +3909,7 @@ const dckT=(d,k,en,ce)=>{const t=(d.tm||{})[k]||{};
  if(t.e)return`<span class="tmr ok">✓ ${t.s?tmHms((t.e-t.s)/1000):'done'}${ce?` <a data-act="dayTmReset" data-arg="${d.id}|${k}" title="Reset">↺</a>`:''}</span>`;
  if(t.s)return`<span class="tmr run"><b class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</b>${ce?` <a class="btn sm" data-act="dayEnd" data-arg="${d.id}|${k}">■ End</a>`:''}</span>`;
  return ce&&en?`<a class="btn sm" data-act="dayStart" data-arg="${d.id}|${k}">▶ Start</a>`:'<span class="tiny faint">—</span>'};
-setInterval(()=>{document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{e.textContent=tmHms((Date.now()-(+e.dataset.t0))/1000)})},1000);
+setInterval(()=>{let ex=false;document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{const el=(Date.now()-(+e.dataset.t0))/1000;e.textContent=tmHms(el);if(+e.dataset.x&&el>=+e.dataset.x)ex=true});if(ex&&!(document.getElementById('modal')||{}).innerHTML)render()},1000);
 const dayCk=d=>DAYCK.filter(([k])=>d[k]).length;
 const _dayF29=CHG.dayF;CHG.dayF=(a,el)=>{const[id,f]=a.split('|');if(DAYCK.some(x=>x[0]===f)){const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return;d[f]=el.checked;if(!el.checked)(DAYDOWN[f]||[]).forEach(k=>{d[k]=false;if(d.tm)delete d.tm[k]});save();render();return}_dayF29(a,el)};
 const _db29=dayBlock;dayBlock=function(p,d,ce,mg){let h=_db29(p,d,ce,mg);const n=dayCk(d);
@@ -6581,10 +6581,10 @@ const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
 const dwSay=(p,ids,lines)=>window.__notifyL((ids||[]).filter(i=>wfOk(p,i)),`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
 const dwNm=k=>k==='copy'?'Copy':'Convert';
 const dwTM=(sec)=>{sec=Math.max(0,Math.min(99*86400+23*3600+59*60,Math.round(sec||0)));return{d:Math.floor(sec/86400),h:Math.floor(sec/3600)%24,m:Math.floor(sec/60)%60}};
-const dwPick=(sec)=>{const{d,h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');const U=(u,v,l,st)=>`<div class="u"><a data-act="dwAdj" data-arg="${st}">▲</a><b data-u="${u}">${q(v)}</b><a data-act="dwAdj" data-arg="-${st}">▼</a><small>${l}</small></div>`;return`<div class="dwt"><div class="dwbig">${U('d',d,'days',86400)}<span class="sep">:</span>${U('h',h,'hrs',3600)}<span class="sep">:</span>${U('m',m,'min',300)}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
+const dwPick=(sec)=>{const{d,h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');const U=(u,v,l,st)=>`<div class="u"><a data-act="dwAdj" data-arg="${st}">▲</a><b data-u="${u}">${q(v)}</b><a data-act="dwAdj" data-arg="-${st}">▼</a><small>${l}</small></div>`;return`<div class="dwt"><div class="dwbig">${U('d',d,'days',86400)}<span class="sep">:</span>${U('h',h,'hrs',3600)}<span class="sep">:</span>${U('m',m,'min',60)}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
 /* suggested time: this project's past runs of the same step, scaled by the day's data size */
 const dwSuggest=(p,d,k)=>{try{const gb=daySize(p,d.id);if(!gb)return 0;let t=0,g=0;pDays(p).forEach(x=>{const r=(x.tm||{})[k];const z=daySize(p,x.id);if(x.id!==d.id&&r&&r.s&&r.e&&z){t+=(r.e-r.s)/1000;g+=z}});if(!g)return 0;return Math.max(300,Math.round(t/g*gb/300)*300)}catch(e){return 0}};
-const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><div class="full">${dwPick(sg)}<div class="dwf"><a class="skip" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">Skip »</a><button class="hero" type="submit">▶ Start</button></div></div></form>`)};
+const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><div class="full">${dwPick(sg)}<div class="dwf"><a class="skip" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">✓ Done</a><button class="hero" type="submit">▶ Start</button></div></div></form>`)};
 const dwStart=(p,d,sec,k)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
  S.tasks.push(Object.assign({id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:ppl[0]||null,assignees:ppl,stage:0,status:'doing',prio:'',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. Press End on the day when it finishes.'},{}));
  dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);save()};
@@ -6594,8 +6594,11 @@ FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.
 /* the set time is up: one alert per stage, from whichever team member's Hub is open first */
 setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
  (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
-  if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;const ppl=dwAll(p);if(!ppl.includes(u.id)&&!isOwner())return;
-  t.al=1;ch=true;const line='Day'+d.n+' · '+k+' timer done';const n0=S.notifs.length;dwSay(p,ppl,[line]);
+  if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;
+  const to=[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
+  if(!to.includes(u.id)&&!isOwner())return;
+  t.al=1;ch=true;const line=dwNm(k)+' Day'+d.n+' time ready';const n0=S.notifs.length;const txt=me().name+' '+line+' — '+p.name;
+  const keep=meId;meId='';try{window.__notifyL(to,txt,dwLink(p),[{t:line,l:dwLink(p)}])}finally{meId=keep}
   S.notifs.slice(0,Math.max(0,S.notifs.length-n0)).forEach(n=>{if(U(t.by))n.by=t.by});toast(line,'ok')})));
  if(ch)save()}catch(e){console.warn('[hub] timers',e)}},20000);
 const dwReady=(a)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwFind(p,id);return p&&d&&canEditFlow(p)&&(k==='copy'||k==='convert')?{p,d,k}:null};
@@ -6649,7 +6652,7 @@ const css=document.createElement('style');css.id='dp2-css';css.textContent=`
 .dpc{font-size:12px;font-variant-numeric:tabular-nums}.dpc b{font-weight:700}.dpc span{opacity:.7}.dpg.all .dpc{color:var(--ok,#5bd69a)}
 .dpf5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .dctl{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:color-mix(in srgb,#000 22%,transparent)}
-.dctl .dn1{margin-bottom:8px}.dctl .dn2{margin-bottom:8px}.dctl .dpg{margin:0}
+.dctl .dn1,.dctl .dpg{margin:0 0 8px}.dctl .dn2{margin:0}
 .dst{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-height:52px;justify-content:center;background:color-mix(in srgb,#000 28%,transparent);transition:border-color .2s,background .2s,box-shadow .25s;user-select:none;-webkit-tap-highlight-color:transparent}
 .dst[data-act]{cursor:pointer}.dst[data-act]:hover{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}.dst[data-act]:active{transform:scale(.985)}
 .dsh{display:flex;align-items:center;gap:8px;min-width:0}.dsh b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6658,7 +6661,7 @@ const css=document.createElement('style');css.id='dp2-css';css.textContent=`
 .dst a.go{cursor:pointer;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 70%,transparent);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .dst a.go:hover{background:var(--gold);color:#16130a}
 .dst.wait{opacity:.4}.dst.wait .dsm{font-size:10.5px}
-.dst.rdy .dd{color:var(--gold);opacity:.9}
+.dst.rdy .dd{opacity:.55}
 .dst.tdn{border-color:color-mix(in srgb,var(--gold) 70%,var(--line));background:color-mix(in srgb,var(--gold) 8%,transparent)}.dst.tdn .dd{color:var(--gold);opacity:1}.dst.tdn .dsm{color:var(--gold);opacity:1}
 .dst.run{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}.dst.run .dd{color:var(--gold);opacity:1;background:var(--gold);animation:dppulse 1.6s ease-out infinite}.dst.run .dsm{color:var(--gold);font-weight:700;opacity:1;font-size:12.5px}
 .dst.done{border-color:var(--ok,#5bd69a);background:linear-gradient(160deg,color-mix(in srgb,var(--ok,#5bd69a) 22%,transparent),color-mix(in srgb,var(--ok,#5bd69a) 8%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--ok,#5bd69a) 40%,transparent),0 0 18px color-mix(in srgb,var(--ok,#5bd69a) 22%,transparent)}.dst.done .dd{color:#0c1f1a;background:var(--ok,#5bd69a);border-color:var(--ok,#5bd69a);opacity:1}.dst.done b{color:#fff}.dst.done .dsm{opacity:.9}
@@ -6669,7 +6672,7 @@ const css=document.createElement('style');css.id='dp2-css';css.textContent=`
 .dayblk .dn1{gap:8px 12px;margin-bottom:8px}
 .dayblk .dn1>.dsp{flex:1}
 .dayblk .dn1>label.sd-fl{flex:0 0 150px!important;min-width:0!important;margin:0}
-@media (max-width:760px){.dayblk .dn1>.dsp{display:none}.dayblk .dn1>label.sd-fl{flex:1 1 100%!important}}
+@media (max-width:760px){.dayblk .dn1{flex-wrap:nowrap;gap:8px}.dayblk .dn1>.dsp{display:none}.dayblk .dn1>label.sd-fl{flex:1 1 auto!important;min-width:0!important}.dayblk .dn1 .dnm{font-size:13px}}
 /* time picker */
 .dwt{display:flex;flex-direction:column;gap:12px}
 .dwbig{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--gold) 6%,transparent)}
@@ -6716,8 +6719,8 @@ const dwOver=t=>!!(t&&t.s&&t.x&&Date.now()>=t.s+t.x*1000);
 const step=(d,k,ce)=>{const t=(d.tm||{})[k]||{};const done=!!d[k],en=dayEn(d,k),timed=k==='copy'||k==='convert';const run=!done&&t.s;const over=run&&dwOver(t);
  const cls=done?'done':over?'tdn':run?'run':en?'rdy':'wait';let meta='';
  if(done){const dur=t.s&&t.e?tmHms((t.e-t.s)/1000):'';const w=t.by?who(t.by):'';meta=[dur,w].filter(Boolean).join(' · ')||''}
- else if(over)meta='⏱ '+tmHms(t.x)+' · timer done';
- else if(run)meta=`<span class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</span>`;
+ else if(over)meta='⏱ Time ready';
+ else if(run)meta=`<span class="tmrv" data-t0="${t.s}" data-x="${t.x||0}">${tmHms((Date.now()-t.s)/1000)}</span>`;
  else if(!en)meta='after '+(DAYNEED[k]||[]).map(x=>LAB[x]).join(' + ');
  const tip=done?'Tap to reopen':over?'Tap to approve':run?'Tap when it finishes':timed?'Tap to set a timer':'Tap to mark done';
  const sw=ce&&(en||done)?` data-act="dayTog" data-arg="${d.id}|${k}" title="${tip}"`:'';
@@ -6737,7 +6740,7 @@ dayBlock=function(p,d,ce,mg){try{dayMig(p,d)}catch(e){console.warn('[hub] day mi
  const l1=document.createElement('div');l1.className='dn1';
  l1.innerHTML=`<label class="dnm">DAY ${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:pad2(d.n)}</label>${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<span>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</span>`}<span class="dsp"></span>${window.hubSzLabel?window.hubSzLabel(p,d):''}`;
  loc.className='dn2';const l3=document.createElement('div');l3.innerHTML=prog(d,ce);
- const ctl=document.createElement('div');ctl.className='dctl';[l1,loc,l3.firstElementChild].forEach(x=>ctl.appendChild(x));
+ const ctl=document.createElement('div');ctl.className='dctl';[l1,l3.firstElementChild,loc].forEach(x=>ctl.appendChild(x));
  body.innerHTML='';[ctl,...mid,dl3,add,...foot].forEach(x=>x&&body.appendChild(x));return root.outerHTML};
 const dwPut=(f,sec)=>{const{d,h,m}=dwTM(sec);const v=d*86400+h*3600+m*60;const q=n=>String(n).padStart(2,'0');f.querySelector('[name=ct]').value=v?tmHms(v):'';f.querySelector('[data-u=d]').textContent=q(d);f.querySelector('[data-u=h]').textContent=q(h);f.querySelector('[data-u=m]').textContent=q(m)};
 Object.assign(ACT,{
