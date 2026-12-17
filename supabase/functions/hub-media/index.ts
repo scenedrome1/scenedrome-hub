@@ -16,6 +16,8 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 // Video, audio and images are no longer handed out as raw OneDrive links. The Hub gets a signed link to THIS function instead;
 // it streams the bytes inline (no download name, no caching), refuses address-bar / fetch downloads, expires in 30 minutes and
 // stops serving a link after about three full plays' worth of data.
+// WARNING: with this on, every second of video is streamed THROUGH Supabase and counts as Edge Function egress
+// (up to ~3x the file size per link). The Free plan allows 5 GB a month in total, so keep it OFF on the Free plan.
 const PROXY = Deno.env.get("MEDIA_PROXY") === "1";
 const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -145,8 +147,11 @@ Deno.serve(async (req) => {
       await adm.from("media_projects").upsert({ project_id: pid, item_id: id });
       return id as string;
     }
-    const isGM = (await me.rpc("is_general_manager")).data === true
-      || (await adm.from("profiles").select("role,suspended").eq("id", uid).maybeSingle()).data?.role === "manager"; // Management check = GM allowance
+    // Management check = GM allowance. Only actions that change things need it, so the busy read-only ones (warm, url, urls, thumbs, status, asset_urls …) skip two database round trips.
+    const NO_GM = ["warm", "url", "urls", "thumbs", "status", "asset_urls", "asset_put_start", "asset_put_done", "asset_index", "ensure_project", "upload_start", "upload_done", "task_upload_start", "task_upload_done", "task_url"];
+    const isGM = NO_GM.includes(A) ? false
+      : (await me.rpc("is_general_manager")).data === true
+        || (await adm.from("profiles").select("role").eq("id", uid).maybeSingle()).data?.role === "manager";
     const isMgr = (p: any) => isOwner || isGM || (p && [p.producer, p.data?.cproducer].includes(uid));
     const canEdit = (_row: any, p: any) => isMgr(p);
 

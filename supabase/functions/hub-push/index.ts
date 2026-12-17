@@ -3,7 +3,7 @@
 // GET  ?key=1      → the public key phones use to subscribe (keys are created once and kept in the database)
 // POST {id}        → called by the database when a notification is created; sends it to that person's phones
 // Deploy with "Verify JWT" OFF. It only ever re-sends notifications that already exist, once each.
-// After server-fixes/functions.sql, POST also needs the x-hub-push-secret header the database trigger sends.
+// With update-2026-12-rate-limit-push.sql applied, POST also needs the x-hub-push-secret header the database trigger sends.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 // Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID) using only Web Crypto.
 const te = new TextEncoder();
@@ -91,7 +91,7 @@ const PER_MINUTE = 30;           // pushes per recipient per minute
 const MAX_DEVICES = 25;          // newest subscriptions per person
 
 const sameSecret = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-// The shared secret lives in push_config (service role only) and is created by functions.sql.
+// The shared secret lives in push_config (service role only) and is created by update-2026-12-rate-limit-push.sql.
 // No row = the SQL has not been applied yet: behave as before. A failed read refuses the call.
 async function callerAllowed(req) {
   const { data, error } = await sb.from('push_config').select('data').eq('id', 'trigger').maybeSingle();
