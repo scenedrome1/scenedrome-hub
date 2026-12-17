@@ -8752,6 +8752,18 @@ const nBody=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);
  return head+`<ul class="nl">${L.slice(0,8).map((x,i)=>`<li data-act="nline" data-arg="${n.id}|${i}">${esc(x.t)}${x.c>1?` <i>×${x.c}</i>`:''}</li>`).join('')}${L.length>8?`<li class="nmore">+${L.length-8} more</li>`:''}</ul>`};
 const nBrief=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);return esc([w,wh].filter(Boolean).join(' · ')+(w||wh?': ':'')+L[0].t+(L.length>1?` +${L.length-1} more`:''))};
 window.__nBrief=nBrief;
+/* old alerts: same card format — split old "made N updates" texts into lines, fold same sender + project within 5 minutes */
+const nMigrate=()=>{const mine=S.notifs.filter(n=>n.to===meId&&!n.lines);if(!mine.length)return false;
+ const who=n=>{if(n.by&&U(n.by))return n.by;const a=S.users.filter(u=>u.name&&String(n.text||'').startsWith(u.name)).sort((x,y)=>y.name.length-x.name.length)[0];return a?a.id:null};
+ mine.forEach(n=>{if(!n.by){const a=who(n);if(a)n.by=a}const pn=n.link&&n.link.v==='project'&&P(n.link.p)?P(n.link.p).name:'';
+  const m=/^.+? made \d+ updates on .+?: (.+)$/.exec(String(n.text||''));const items=m?m[1].split(' · '):[String(n.text||'')];
+  const W=U(n.to)&&U(n.to).role==='owner'?'a team member':'';n.lines=items.map(t=>({t:nLine(t,n.by,pn,W),l:Object.assign({},n.link)}))});
+ const gone=new Set(),open=new Map();
+ mine.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(n=>{if(!n.by||!n.link||n.link.v!=='project'||!n.link.p)return;const k=n.by+'|'+n.link.p;const o=open.get(k);
+  if(o&&(n.ts||0)-(o.ts||0)<NB_MS){n.lines.forEach(ln=>{const same=o.lines.find(x=>x.t===ln.t);if(same)same.c=(same.c||1)+1;else o.lines.push(ln)});o.ts=n.ts;o.read=!!(o.read&&n.read);gone.add(n)}else open.set(k,n)});
+ open.forEach(o=>{if(o.lines.length>1){o.link={v:'project',p:o.link.p,tab:'overview'};o.text=`${(U(o.by)||{}).name||'Someone'} · ${(P(o.link.p)||{}).name||'project'}: ${o.lines.map(x=>x.t).join(' · ')}`}});
+ if(gone.size)S.notifs=S.notifs.filter(n=>!gone.has(n));return true};
+let nMigOn=0;const nMigSoon=()=>{if(nMigOn||!meId||!S.notifs.some(n=>n.to===meId&&!n.lines))return;nMigOn=1;setTimeout(()=>{try{if(nMigrate()){save();render()}}catch(e){console.warn('[hub] notif convert',e)}},0)};
 /* explicit lines from a workflow step (the system knows exactly what happened) */
 const notifyL=(ids,text,link,lines)=>{NCX.ln=lines;try{notify(ids,text,link)}finally{NCX.ln=null}};window.__notifyL=notifyL;
 const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.length;const ex=NCX.ln;const r=_notifyBatch(ids,text,link);
@@ -8769,7 +8781,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
   S.notifs=S.notifs.filter(x=>x!==n)});
  return r};
 /* the bell list: same look for every alert (new and old) */
-{const _bl=bellListHTML;bellListHTML=function(u){const h=_bl(u);const t=document.createElement('template');t.innerHTML=h;
+{const _bl=bellListHTML;bellListHTML=function(u){nMigSoon();const h=_bl(u);const t=document.createElement('template');t.innerHTML=h;
   t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);const g=el.querySelector('.grow');const d=g&&g.firstElementChild;if(!n||!d)return;d.className='nbody';d.innerHTML=nBody(n)});return t.innerHTML};
  if(!document.getElementById('sd-nfmt')){const st=document.createElement('style');st.id='sd-nfmt';st.textContent='.n .nhd{line-height:1.3;margin-bottom:4px}.n .nhd .nname{font-weight:700}.n .nsep{opacity:.45}.n .nwh{color:var(--gold,#d6a03d);font-weight:600}.n .nl{list-style:none;margin:0;padding:0;text-align:left}.n .nl li{position:relative;padding:3px 0 3px 11px;font-size:11.5px;font-weight:300;letter-spacing:.01em;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}.n .nl li::before{content:"-";position:absolute;left:1px;top:3px;opacity:.6}.n .nl li i{opacity:.6;font-style:normal;font-size:10.5px}.n .nl li:active{opacity:.65}.n .nl .nmore{cursor:default;opacity:.55}.n .nl .nmore::before{content:""}';document.head.appendChild(st)}
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=x.l||n.link||{};goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
