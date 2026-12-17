@@ -3896,17 +3896,24 @@ function migStages(p){if(!p||!['series','film'].includes(p.type)||p.stgV===2)ret
  if(typeof p.stage==='number')p.stage=OLD2NEW[p.stage]!==undefined?OLD2NEW[p.stage]:0;p.stgV=2}
 const _np29=NP;NP=function(p){if(p&&canEditFlow&&isStaff()&&canEditFlow(p))migStages(p);return _np29(p)};
 /* the shooting-day checklist: received → convert → sync (merge & naming) → assigning to episodes */
-const DAYCK=[['received','Received'],['convert','Convert'],['sync','Sync','Sync · merge & naming'],['assigned','Assigning to episodes']];
+const DAYCK=[['received','Received'],['copy','Copy','Copy',1],['convert','Convert','Convert',1],['sync','Sync','Sync · merge & naming'],['assigned','Assigning to episodes']];
+const tmHms=s=>{s=Math.max(0,Math.round(+s||0));const q=n=>String(n).padStart(2,'0');return q(Math.floor(s/3600))+':'+q(Math.floor(s/60)%60)+':'+q(s%60)};
+/* Copy and Convert are timed stages: Start (asks the expected time, can be skipped) → live counter → End */
+const dckT=(d,k,en,ce)=>{const t=(d.tm||{})[k]||{};
+ if(t.e)return`<span class="tmr ok">✓ ${tmHms((t.e-t.s)/1000)}${ce?` <a data-act="dayTmReset" data-arg="${d.id}|${k}" title="Reset">↺</a>`:''}</span>`;
+ if(t.s)return`<span class="tmr run"><b class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</b>${ce?` <a class="btn sm" data-act="dayEnd" data-arg="${d.id}|${k}">■ End</a>`:''}</span>`;
+ return ce&&en?`<a class="btn sm" data-act="dayStart" data-arg="${d.id}|${k}">▶ Start</a>`:'<span class="tiny faint">—</span>'};
+setInterval(()=>{document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{e.textContent=tmHms((Date.now()-(+e.dataset.t0))/1000)})},1000);
 const dayCk=d=>DAYCK.filter(([k])=>d[k]).length;
-const _dayF29=CHG.dayF;CHG.dayF=(a,el)=>{const[id,f]=a.split('|');if(DAYCK.some(x=>x[0]===f)){const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return;const i=DAYCK.findIndex(x=>x[0]===f);d[f]=el.checked;if(!el.checked)DAYCK.slice(i+1).forEach(([k])=>d[k]=false);save();render();return}_dayF29(a,el)};
+const _dayF29=CHG.dayF;CHG.dayF=(a,el)=>{const[id,f]=a.split('|');if(DAYCK.some(x=>x[0]===f)){const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return;const i=DAYCK.findIndex(x=>x[0]===f);d[f]=el.checked;if(!el.checked)DAYCK.slice(i+1).forEach(([k])=>{d[k]=false;if(d.tm)delete d.tm[k]});save();render();return}_dayF29(a,el)};
 const _db29=dayBlock;dayBlock=function(p,d,ce,mg){let h=_db29(p,d,ce,mg);const n=dayCk(d);
- h=h.replace(/<span class="chip[^"]*" style="font-size:11px">(✓ Converted|Not converted)<\/span> <span class="chip[^"]*" style="font-size:11px">(✓ Synced|Not synced)<\/span>/,`<span class="chip ${n===4?'ok':n?'gold':''}" style="font-size:11px" title="${DAYCK.map(([k,l])=>(d[k]?'✓ ':'· ')+l).join('  ')}">${n===4?'✓ Ready':n?DAYCK[n-1][1]+' ✓':'Not received'} · ${n}/4</span>`);
- h=h.replace(/<label>Convert & sync[\s\S]*?<\/label>(<label>Date)/,(m,dt)=>`<label class="full">Day checklist${ce?`<span class="cvs">${DAYCK.map(([k,l,t],i)=>{const en=i===0||d[DAYCK[i-1][0]];return`<span class="jp fbsw ${en?'':'dim'}"><input type="checkbox" data-change="dayF" data-arg="${d.id}|${k}" ${d[k]?'checked':''} ${en?'':`disabled title="Tick ${DAYCK[i-1][1]} first"`}> <b>${i+1} · ${t||l}</b></span>`}).join('')}</span>`:`<div>${DAYCK.map(([k,l])=>(d[k]?'✓ ':'· ')+l).join(' · ')}</div>`}</label>${dt}`);
+ h=h.replace(/<span class="chip[^"]*" style="font-size:11px">(✓ Converted|Not converted)<\/span> <span class="chip[^"]*" style="font-size:11px">(✓ Synced|Not synced)<\/span>/,`<span class="chip ${n===DAYCK.length?'ok':n?'gold':''}" style="font-size:11px" title="${DAYCK.map(([k,l])=>(d[k]?'✓ ':'· ')+l).join('  ')}">${n===DAYCK.length?'✓ Ready':n?DAYCK[n-1][1]+' ✓':'Not received'} · ${n}/${DAYCK.length}</span>`);
+ h=h.replace(/<label>Convert & sync[\s\S]*?<\/label>(<label>Date)/,(m,dt)=>`<label class="full">Day checklist${ce?`<span class="cvs">${DAYCK.map(([k,l,t,tm],i)=>{const en=i===0||d[DAYCK[i-1][0]];return`<span class="jp fbsw ${en?'':'dim'}">${tm?dckT(d,k,en,ce):`<input type="checkbox" data-change="dayF" data-arg="${d.id}|${k}" ${d[k]?'checked':''} ${en?'':`disabled title="Tick ${DAYCK[i-1][1]} first"`}>`} <b>${i+1} · ${t||l}</b></span>`}).join('')}</span>`:`<div>${DAYCK.map(([k,l])=>(d[k]?'✓ ':'· ')+l).join(' · ')}</div>`}</label>${dt}`);
  return h};
 const _dc29=dayCalc;dayCalc=function(p,d){const c=_dc29(p,d);if(!d.status&&(d.received||d.convert||d.sync))c.st='wrapped';return c};
 const _bk29=bothKPIs;bothKPIs=function(p){const real=unsched(p).length;let h=_bk29(schedProj(p));const days=pDays(p);
  h=h.replace(/(<b class="num" style="font-size:20px">)\d+(<\/b><div class="tiny faint">not scheduled)/,`$1${real}$2`);
- return h.replace(/<b class="num" style="font-size:20px">\d+\/\d+<\/b><div class="tiny faint">days synced<\/div>/,`<b class="num" style="font-size:20px">${days.filter(d=>dayCk(d)===4).length}/${days.length}</b><div class="tiny faint">days ready (4/4)</div>`)};
+ return h.replace(/<b class="num" style="font-size:20px">\d+\/\d+<\/b><div class="tiny faint">days synced<\/div>/,`<b class="num" style="font-size:20px">${days.filter(d=>dayCk(d)===DAYCK.length).length}/${days.length}</b><div class="tiny faint">days ready (4/4)</div>`)};
 /* episodes hold only the scenes that a day includes */
 const onDay=(p,s)=>!!s.day&&pDays(p).some(d=>d.id===s.day);
 function schedProj(p){if(!dramaDays(p))return p;const f=e=>e&&Object.assign({},e,{scenes:(e.scenes||[]).filter(s=>onDay(p,s))});return Object.assign({},p,{episodes:(p.episodes||[]).map(f),epX:f(p.epX)||undefined,epT:f(p.epT)||undefined})}
@@ -4431,11 +4438,11 @@ CHG.scFlag=(a,el)=>{const[n,sid,f]=a.split('|');const p=bkPrep();if(!p||!canEdit
  bkSave(p,e)};
 /* the day: line 1 number · locations · status · date; line 2 checklist; line 3 notes; then the add line, newest scenes first */
 dayBlock=function(p,d,ce,mg){const c=dayCalc(p,d);const k='dy'+d.id;const open=V.open[k]===true;const L=dLocs(d);const n=dayCk(d);
- const head=`<div class="ep-row dyrow" data-act="tog" data-arg="${k}|0"><b style="font-family:var(--display);white-space:nowrap">${dayN(d)}</b><span class="tiny" style="flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${L.length?L.map(esc).join(' · '):'<span class="faint">No location</span>'}</span>${hasDays(p)?`<span class="tiny">${c.sc.length} ${p.type==='show'?'seg':p.type==='doc'?'seq':'sc'}</span>`:''}<span class="tiny num">${mmss(c.dur)}</span><span class="chip ${n===4?'ok':n?'gold':''}" style="font-size:11px">${n}/4</span>${dsChip(c.st)}${d.date?`<span class="tiny faint">${esc(new Date(d.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</span>`:''}<span class="faint">${open?'▾':'▸'}</span></div>`;
+ const head=`<div class="ep-row dyrow" data-act="tog" data-arg="${k}|0"><b style="font-family:var(--display);white-space:nowrap">${dayN(d)}</b><span class="tiny" style="flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${L.length?L.map(esc).join(' · '):'<span class="faint">No location</span>'}</span>${hasDays(p)?`<span class="tiny">${c.sc.length} ${p.type==='show'?'seg':p.type==='doc'?'seq':'sc'}</span>`:''}<span class="tiny num">${mmss(c.dur)}</span><span class="chip ${n===DAYCK.length?'ok':n?'gold':''}" style="font-size:11px">${n}/${DAYCK.length}</span>${dsChip(c.st)}${d.date?`<span class="tiny faint">${esc(new Date(d.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</span>`:''}<span class="faint">${open?'▾':'▸'}</span></div>`;
  if(!open)return`<div class="ep">${head}</div>`;
  const locs=`<div class="row wrap" style="gap:6px;align-items:center">${L.map((l,i)=>ce?`<span class="chip locchip">${esc(l)}<a data-act="dayLocDel" data-arg="${d.id}|${i}" title="Remove">✕</a></span>`:`<span class="chip">${esc(l)}</span>`).join('')}${ce?`<span class="locadd"><input id="loc-${d.id}" placeholder="Add a location" list="locs-${p.id}" data-key="dayLoc" data-arg="${d.id}"><a class="btn sm" data-act="dayLocAdd" data-arg="${d.id}">${ic('plus',13)}</a></span>`:''}${!L.length&&!ce?'<span class="faint tiny">—</span>':''}</div>`;
  const l1=`<div class="dl1"><label>Day no.${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:`<div>${d.n}</div>`}</label><label class="grow2">Location${locs}</label><label>Status${ce?`<select data-change="dayF" data-arg="${d.id}|status"><option value="">Automatic</option>${DAY_ST.map(([kk,l])=>`<option value="${kk}" ${d.status===kk?'selected':''}>${l}</option>`).join('')}</select>`:`<div>${dsChip(c.st)}</div>`}</label>${window.hubSzLabel?window.hubSzLabel(p,d):''}<label>Date${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<div>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</div>`}</label></div>`;
- const l2=`<div class="dl2">${DAYCK.map(([kk,l,t],i)=>{const en=i===0||d[DAYCK[i-1][0]];return`<label class="dck ${en?'':'dim'}"><input type="checkbox" ${ce?`data-change="dayF" data-arg="${d.id}|${kk}"`:'disabled'} ${d[kk]?'checked':''} ${en||!ce?'':'disabled'}> ${i+1} · ${t||l}</label>`}).join('')}</div>`;
+ const l2=`<div class="dl2">${DAYCK.map(([kk,l,t,tm],i)=>{const en=i===0||d[DAYCK[i-1][0]];return`<label class="dck ${en?'':'dim'}">${tm?dckT(d,kk,en,ce):`<input type="checkbox" ${ce?`data-change="dayF" data-arg="${d.id}|${kk}"`:'disabled'} ${d[kk]?'checked':''} ${en||!ce?'':'disabled'}>`} ${i+1} · ${t||l}</label>`}).join('')}</div>`;
  const l3=`<label class="dl3">Notes${ce?`<textarea rows="2" data-change="dayF" data-arg="${d.id}|note" placeholder="Cast, unit, equipment, weather…">${esc(d.note||'')}</textarea>`:`<div>${esc(d.note||'')||'—'}</div>`}</label>`;
  const add=ce&&Array.isArray(p.episodes)?`<div class="addsc"><select id="ns-ep-${d.id}">${epOpts(p,V.lastEp||1)}</select><input id="ns-n-${d.id}" placeholder="${TYPES[p.type].dayHint||(TYPES[p.type].unit+' no.')}"><a class="btn sm pri" data-act="dayNewScene" data-arg="${d.id}">${ic('plus',13)}New ${TYPES[p.type].unit.toLowerCase()}</a>${p.type==='show'?`<a class="btn sm" data-act="dayWholeEpisode" data-arg="${d.id}">Whole episode</a>`:''}<a class="btn sm" data-act="dayPick" data-arg="${d.id}">Pick existing</a></div>`:'';
  const sc=c.sc.slice().sort((a,b)=>(b.s.dayOrd||0)-(a.s.dayOrd||0));
@@ -5267,19 +5274,46 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 
 /* ---------- 4. project actions that used to change things silently now tell the team ---------- */
 const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a scene duration','breakdown'],importEDL:['imported an EDL','breakdown'],addScene:['added a scene','breakdown'],delScene:['deleted a scene','breakdown'],addVer:['added a scene version','breakdown'],selVer:['selected a scene version','breakdown'],delVer:['removed a scene version','breakdown'],lockScene:['locked / unlocked a scene','breakdown'],addShot:['added a VFX shot','briefs'],delShot:['removed a VFX shot','briefs'],addSnd:['added a sound item','briefs'],delSnd:['removed a sound item','briefs'],projRole:['changed a crew role','overview'],pvDel:['removed a preview','overview'],projDate:['changed the project dates','overview'],projAir:['changed the airing details','overview'],dlvSpec:['updated the delivery spec','overview'],drvDel:['removed a drive','drives'],dayAdd:['added a shooting day','overview'],dayF:['edited a shooting day','breakdown'],dayPick:['changed a shooting day','breakdown'],dayDel:['removed a shooting day','breakdown'],dayDelOk:['removed a shooting day','overview'],dayLocAdd:['added a shooting location','overview'],dayLocDel:['removed a shooting location','overview'],dayNewScene:['added a scene to the shooting schedule','overview'],ccDel:['removed someone from the client side','overview',1],cpSet:['changed a client-side person’s access','overview',1]};
-function pjNotify(p,what,tab,mgmtOnly){const me0=me();if(!p||!me0)return;const text=`${me0.name} ${what} — ${p.name}`;const now=Date.now();
+let PNX=0;
+/* reads what really changed in a project (scenes, days, versions) and says it in a few words */
+const pjScn=(e,s)=>`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
+function pjDiff(b,a){const out=[];try{
+ const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
+ const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
+ const dayOf=(src,id)=>{const d=((src.days||[]).find(z=>z.id===id));return d?'Day'+d.n:''};
+ ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;if(!o){out.push(D+' added');return}
+  if(o.n!==d.n)out.push('Day'+o.n+' → '+D);
+  if(dl(o)!==dl(d))out.push(D+' · location '+(dl(d)||'cleared'));
+  if((o.date||'')!==(d.date||''))out.push(D+' · date '+(d.date||'cleared'));
+  if((o.status||'')!==(d.status||''))out.push(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase())});
+ bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
+ const bs=new Map(),as=new Map();
+ (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
+ as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k);
+  if(!o){out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`);return}
+  const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
+  if(t.day!==s.day)out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`);
+  if(nv>ov){const v=s.versions[nv-1];out.push(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`)}
+  else if(nv<ov)out.push(`${L} version removed`);
+  else{if(t.sel!==s.sel&&s.sel)out.push(`${L} version selected`);
+   if((t.st||0)!==(s.st||0)&&typeof scStat==='function')out.push(`${L} · ${String(scStat(s)[0]).toLowerCase()}`);
+   if((t.dur||0)!==(s.dur||0))out.push(`${L} duration ${mmss(s.dur||0)}`)}
+  if(!!t.locked!==!!s.locked)out.push(`${L} ${s.locked?'locked':'unlocked'}`)});
+ bs.forEach(([e,s],k)=>{if(!as.has(k))out.push(`deleted ${pjScn(e,s)}`)});
+}catch(x){console.warn('[hub] diff',x)}return out}
+function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;const use=lines&&lines.length?lines:[what];const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
  let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...prods(p)]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
- to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;notify(to,text,{v:'project',p:p.id,tab});save()}
+ to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};window.__notifyL(to,text,lk,use.map(t=>({t,l:lk})));save()}
 [ACT,CHG,FORM].forEach(map=>Object.keys(PN).forEach(name=>{const f=map[name];if(typeof f!=='function'||f.__pn)return;
  const w=function(){const a=arguments[0];let pid=(V.v==='project'&&V.p)||String(typeof a==='string'?a:'').split('|')[0];if(!P(pid)&&typeof arguments[1]==='string')pid=arguments[1].split('|')[0];
-  const p0=P(pid);const before=p0?JSON.stringify(p0):null;const r=f.apply(this,arguments);
-  try{const p1=P(pid);if(p1&&before!==null&&JSON.stringify(p1)!==before)pjNotify(p1,PN[name][0],PN[name][1],PN[name][2])}catch(e){console.warn('[hub] notify',e)}return r};
+  const p0=P(pid);const before=p0?JSON.stringify(p0):null;let r;PNX++;try{r=f.apply(this,arguments)}finally{PNX--}
+  try{const p1=P(pid);if(p1&&before!==null&&JSON.stringify(p1)!==before){const ls=pjDiff(JSON.parse(before),p1);if(ls.length||name!=='dayF')pjNotify(p1,PN[name][0],PN[name][1],PN[name][2],ls)}}catch(e){console.warn('[hub] notify',e)}return r};
  w.__pn=1;map[name]=w}));
 
 /* any other episode / scene / shot edit tells the team too (once per person every few minutes, never on top of a specific message) */
 const _bk10=bkSave;bkSave=function(p,e){const r=_bk10.apply(this,arguments);try{const u=me();if(PREVIEW||!u||!p||!isStaff(u))return r;const now=Date.now();
- if(S.notifs.some(n=>n.link&&n.link.p===p.id&&String(n.text).startsWith(u.name)&&now-n.ts<4000))return r;
- pjNotify(p,`updated ${e?'EP'+pad2(e.n):'the breakdown'}`,'breakdown')}catch(x){console.warn('[hub] bk notify',x)}return r};
+ if(PNX||S.notifs.some(n=>n.link&&n.link.p===p.id&&String(n.text).startsWith(u.name)&&now-n.ts<4000))return r;
+ pjNotify(p,`edited ${e?epL(e.n):'the breakdown'}`,'breakdown')}catch(x){console.warn('[hub] bk notify',x)}return r};
 /* notifications: one list, newest first — nothing buried under older "decisions" */
 bellListHTML=function(u){const my=S.notifs.filter(n=>n.to===u.id).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,80);if(!my.length)return'<div class="empty">No notifications</div>';
  const isDec=n=>/review|approve|approval|assigned you|asked|request|mentioned|@/i.test(n.text||'');
@@ -6029,10 +6063,10 @@ function hdFix(p,x){if(!x.classList.contains('phead'))return x;let h=x.innerHTML
  const d=document.createElement('div');d.className=x.className;d.innerHTML=h;return d}
 function sharedProjectSummary(p){const days=pDays(p),cs=days.map(d=>dayCalc(p,d)),eps=p.episodes||[],units=eps.flatMap(e=>e.scenes||[]),items=p.deliv||[],tasks=S.tasks.filter(t=>t.project===p.id),done=p.status==='done'?STG(p).length:Math.min(STG(p).length,p.stage||0),u=TYPES[p.type]?.unit||'Item';const cell=(v,l)=>`<div class="bc"><b>${v}</b><span>${l}</span></div>`;
  const ep=Array.isArray(p.episodes);const cpy=!!TYPES[p.type]?.copies;const first=ep?cell(eps.length,EPL(p))+(cpy?cell(eps.reduce((a,e)=>a+(e.cutdowns||[]).length,0),'Cutdowns'):cell(units.length,u+'s'))+cell(mmss(eps.reduce((a,e)=>a+(cpy?(e.target||0):epRun(e)),0)),cpy?'Total length':'Runtime')+cell(eps.filter(epDone).length,'Delivered'):cell(STG(p).length,'Stages')+cell(done,'Completed')+cell(items.length,'Deliverables')+cell(tasks.length,'Tasks');
- const noShoot=['branding','design','aivfx'].includes(p.type);return`<div class="ovsum60"><div class="grid g2 bothk"${noShoot?' style="grid-template-columns:1fr"':''}><div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${ep?EPL(p):'Production'}</div><div class="bdr">${first}</div></div>${noShoot?'':`<div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(ep?unsched(p).length:days.filter(d=>!d.date).length,'Unscheduled')}</div></div>`}</div>${kpis(ep?[['Show progress',projProg(p)+'%'],[EPL(p)+' delivered',eps.filter(epDone).length+'/'+eps.length],[u+'s locked',units.filter(s=>s.locked).length+'/'+units.length],['VFX shots',eps.flatMap(shotsOf).length||'None']]:[['Project progress',projProg(p)+'%'],['Stages completed',done+'/'+STG(p).length],['Tasks completed',tasks.filter(t=>t.status==='done').length+'/'+tasks.length],['Deliverables',items.length]])}</div>`}
+ const noShoot=['branding','design','aivfx'].includes(p.type);return`<div class="ovsum60"><div class="grid g2 bothk"${noShoot?' style="grid-template-columns:1fr"':''}><div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${ep?EPL(p):'Production'}</div><div class="bdr">${first}</div></div>${noShoot?'':`<div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===DAYCK.length).length+'/'+days.length,'Ready')}${cell(ep?unsched(p).length:days.filter(d=>!d.date).length,'Unscheduled')}</div></div>`}</div>${kpis(ep?[['Show progress',projProg(p)+'%'],[EPL(p)+' delivered',eps.filter(epDone).length+'/'+eps.length],[u+'s locked',units.filter(s=>s.locked).length+'/'+units.length],['VFX shots',eps.flatMap(shotsOf).length||'None']]:[['Project progress',projProg(p)+'%'],['Stages completed',done+'/'+STG(p).length],['Tasks completed',tasks.filter(t=>t.status==='done').length+'/'+tasks.length],['Deliverables',items.length]])}</div>`}
 function badgeFix(p,ovs){const b=ovs.querySelector('.bothk');if(!b){const t=document.createElement('template');t.innerHTML=sharedProjectSummary(p);const badges=t.content.querySelector('.bothk');if(badges)ovs.prepend(badges);return}const days=pDays(p);const cs=days.map(d=>dayCalc(p,d));const sc=(p.episodes||[]).flatMap(e=>e.scenes||[]);const tot=[...(p.episodes||[]),...(p.epX?[p.epX]:[])].reduce((a,e)=>a+epRun(e),0);const un=unsched(p).length;
  const cell=(v,l)=>`<div class="bc"><b>${v}</b><span>${l}</span></div>`;
- b.innerHTML=`<div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${EPL(p)}</div><div class="bdr">${cell(p.episodes.length,EPL(p))}${cell(sc.length,(TYPES[p.type].unit||'Scene')+'s')}${cell(mmss(tot),'Runtime')}${cell(p.episodes.filter(epDone).length,'Delivered')}</div></div><div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===4).length+'/'+days.length,'Ready')}${cell(un,'Unscheduled')}</div></div>`}
+ b.innerHTML=`<div class="card bdg bdg-ep"><div class="bdh">${ic('film',16)}${EPL(p)}</div><div class="bdr">${cell(p.episodes.length,EPL(p))}${cell(sc.length,(TYPES[p.type].unit||'Scene')+'s')}${cell(mmss(tot),'Runtime')}${cell(p.episodes.filter(epDone).length,'Delivered')}</div></div><div class="card bdg bdg-sd"><div class="bdh">${ic('clip',16)}Shooting</div><div class="bdr">${cell(days.length,'Days')}${cell(cs.filter(c=>c.st==='wrapped').length,'Wrapped')}${cell(days.filter(d=>dayCk(d)===DAYCK.length).length+'/'+days.length,'Ready')}${cell(un,'Unscheduled')}</div></div>`}
 function crFix(x){let h=x.innerHTML;const team=/Inhouse Team/.test(h);h=h.replace('Inhouse Team','Team');const d=document.createElement('div');d.className=x.className+(team?' tm-team':' tm-crew');d.innerHTML=h.replace(/(<span class="faint">[▾▸]<\/span>)/,'$1 '+ic(team?'users':'brief',17));return d}
 function prevWrap(rest){const out=[];let i=0;while(i<rest.length){const x=rest[i];if(x.classList&&x.classList.contains('sec-title')&&/Previews/.test(x.textContent)){const g=rest[i+1];out.push(`<div class="prevwrap">${x.outerHTML}${g?g.outerHTML:''}</div>`);i+=2;continue}out.push(x.outerHTML);i++}return out}
 
@@ -6529,6 +6563,7 @@ const css=document.createElement('style');css.id='dw-css';css.textContent=`
 .dayblk .dln>label{flex:1 1 150px;min-width:0}
 .dayblk .dln1>label:first-child{flex:0 0 130px}
 .dayblk .dln2>label{flex:1 1 100%}
+.tmr{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:12.5px}.tmr.ok{color:var(--ok,#5bd69a)}.tmr.run .tmrv{color:var(--gold,#d6a03d)}.tmr a:not(.btn){cursor:pointer;opacity:.7}
 .daypop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font:700 34px var(--display,inherit);color:#f3cf7e;text-shadow:0 0 18px rgba(245,192,75,.55),0 4px 20px #000;z-index:300;pointer-events:none;animation:dwpop 1.9s ease both;white-space:nowrap}
 @keyframes dwpop{0%{opacity:0;transform:translate(-50%,-40%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}`;
 document.head.appendChild(css);
@@ -6536,22 +6571,41 @@ const dwPop=t=>{const el=document.createElement('div');el.className='daypop';el.
 const dwSec=v=>{const s=String(v||'').trim();if(!s)return 0;if(s.includes(':')){const q=s.split(':').map(x=>+x||0);return q.length===3?q[0]*3600+q[1]*60+q[2]:q[0]*60+q[1]}const n=Math.round(+s.replace(/\D/g,'')||0);return Math.floor(n/10000)*3600+Math.floor(n/100)%100*60+n%100};
 const dwPeople=(p,kind)=>{const team=(p.team||[]).filter(Boolean);if(kind==='main')return team.filter(id=>pRole(p,id)==='main');if(kind==='post')return [...new Set([...prods(p),...team.filter(id=>{const u=U(id);return u&&/post/i.test(u.title||'')})].filter(Boolean))];return team.filter(id=>EDIT_ROLES[pRole(p,id)])};
 const dwAll=p=>[...new Set([...dwPeople(p,'post'),...dwPeople(p,'edit')])];
-const dwLink=p=>({v:'project',p:p.id,tab:'tasks'});
-const dwAsk=(p,d)=>modal('Convert time · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><label class="full">Convert time<input name="ct" placeholder="hh:mm:ss, e.g. 00:45:00" autofocus></label><div class="full row" style="justify-content:flex-end;gap:8px"><a class="btn sm" data-act="closeModal">Cancel</a><button class="btn sm pri" type="submit">Start convert</button></div></form>`);
-FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=p&&pDays(p).find(x=>x.id===String(fd.get('did')));if(!p||!d)return;const sec=dwSec(fd.get('ct'));if(!sec){toast('Enter the convert time','bad');return}
- d.received=true;const ppl=dwAll(p);
- S.tasks.push({id:uid('t'),project:p.id,title:'Convert · DAY '+pad2(d.n),assignee:ppl[0]||null,assignees:ppl,stage:0,status:'doing',due:Date.now()+sec*1000,prio:'high',timer:{start:Date.now(),dur:sec,dayId:d.id},brief:'Convert running for DAY '+pad2(d.n)+'. Stops when Convert is ticked on the day.'});
- notify(ppl,`${me().name} started Convert for DAY ${pad2(d.n)} · ${mmss(sec)}`,dwLink(p));
- save();closeModal();dwPop('Thank you !');render()};
+const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
+const dwSay=(p,ids,lines)=>window.__notifyL(ids,`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
+const dwNm=k=>k==='copy'?'Copy':'Convert';
+const dwAsk=(p,d,k)=>modal(dwNm(k)+' time · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><label class="full">Expected time<input name="ct" placeholder="hh:mm:ss, e.g. 00:45:00" autofocus></label><div class="full row" style="justify-content:flex-end;gap:8px"><a class="btn sm" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">Skip</a><button class="btn sm pri" type="submit">Start</button></div></form>`);
+const dwStart=(p,d,sec,k)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
+ S.tasks.push(Object.assign({id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:ppl[0]||null,assignees:ppl,stage:0,status:'doing',prio:'high',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. Press End on the day when it finishes.'},sec?{due:Date.now()+sec*1000}:{}));
+ dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);save()};
+const dwFind=(p,id)=>p&&pDays(p).find(x=>x.id===id);
+FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.get('did')));const k=String(fd.get('st')||'convert');if(!d)return;const raw=String(fd.get('ct')||'').trim();const sec=dwSec(raw);if(raw&&!sec){toast('Use hh:mm:ss, or press Skip','bad');return}
+ dwStart(p,d,sec,k);closeModal();render()};
+/* the set time is up: one alert per stage, from whichever team member's Hub is open first */
+setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
+ (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
+  if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;const ppl=dwAll(p);if(!ppl.includes(u.id)&&!isOwner())return;
+  t.al=1;ch=true;const line='Day'+d.n+' · '+k+' time done';const n0=S.notifs.length;dwSay(p,ppl,[line]);
+  S.notifs.slice(0,Math.max(0,S.notifs.length-n0)).forEach(n=>{if(U(t.by))n.by=t.by});toast(line,'ok')})));
+ if(ch)save()}catch(e){console.warn('[hub] timers',e)}},20000);
+const dwReady=(a)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwFind(p,id);return p&&d&&canEditFlow(p)&&(k==='copy'||k==='convert')?{p,d,k}:null};
+Object.assign(ACT,{
+ dwSkip:a=>{const[pid,did,k]=String(a).split('|');const p=P(pid);const d=dwFind(p,did);if(!d)return;dwStart(p,d,0,k);closeModal();render()},
+ dayStart:a=>{const x=dwReady(a);if(x)dwAsk(x.p,x.d,x.k)},
+ dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;
+  const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
+  dwSay(p,dwAll(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
+ dayTmReset:a=>{const x=dwReady(a);if(!x)return;const{d,k}=x;const i=DAYCK.findIndex(q=>q[0]===k);DAYCK.slice(i).forEach(([q])=>{d[q]=false;if(d.tm)delete d.tm[q]});
+  S.tasks.forEach(q=>{if(q.timer&&q.timer.dayId===d.id&&q.status==='doing')q.status='done'});save();render()}});
 const _dwBase=CHG.dayF;
 CHG.dayF=(a,el)=>{const[id,f]=String(a).split('|');if(!DAYCK.some(x=>x[0]===f))return _dwBase(a,el);
  const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return _dwBase(a,el);
  if(f==='received'&&el.checked&&!d.received){const r0=_dwBase(a,el);dwPop('👍');return r0}
  const on=!!el.checked;const rc=el.getBoundingClientRect();
  const r=_dwBase(a,el);
- if(on&&f==='convert'){const t=S.tasks.find(x=>x.timer&&x.timer.dayId===d.id&&x.status==='doing');if(t){t.status='done';t.timer.stopped=Date.now();notify(dwAll(p),`Convert finished · DAY ${pad2(d.n)} · ran ${mmss((Date.now()-t.timer.start)/1000)}`,dwLink(p));save()}}
- if(on&&f==='sync'){confetti(rc.left+rc.width/2,rc.top+rc.height/2);notify(dwAll(p),`Sync done · DAY ${pad2(d.n)}`,dwLink(p));save()}
- if(on&&f==='assigned'){dwPop('Good luck !');notify([...new Set([...dwAll(p),...dwPeople(p,'main')])],`Scenes moved to episodes · DAY ${pad2(d.n)}`,dwLink(p));save()}
+ const D='Day'+d.n;
+ if(on&&f==='sync'){confetti(rc.left+rc.width/2,rc.top+rc.height/2);dwSay(p,dwAll(p),[D+' · sync done']);save()}
+ if(on&&f==='assigned'){dwPop('Good luck !');dwSay(p,[...new Set([...dwAll(p),...dwPeople(p,'main')])],[D+' · scenes assigned to episodes']);save()}
  return r};
 const _dwDB=dayBlock;
 dayBlock=function(p,d,ce,mg){const h=_dwDB(p,d,ce,mg);
@@ -6560,7 +6614,7 @@ dayBlock=function(p,d,ce,mg){const h=_dwDB(p,d,ce,mg);
  const pick=re=>[...l1.children].find(x=>re.test((x.textContent||'').trim()));
  const mk=(cls,items)=>{const dv=document.createElement('div');dv.className=cls;items.forEach(x=>x&&dv.appendChild(x));return dv};
  const r1=mk('dln dln1',[pick(/^Day no/),pick(/^Date/)]),r2=mk('dln dln2',[pick(/^Location/)]),r3=mk('dln dln3',[pick(/^Status/),pick(/^Data size/)]);
- if(dl2)dl2.querySelectorAll('label.dck').forEach((lb,i)=>{const inp=lb.querySelector('input');if(inp)lb.innerHTML=inp.outerHTML+' '+(i===3?'to Episode':(DAYCK[i]||[])[1]||'')});
+ if(dl2)dl2.querySelectorAll('label.dck').forEach((lb,i)=>{const inp=lb.querySelector('input');if(inp)lb.innerHTML=inp.outerHTML+' '+(i===DAYCK.length-1?'to Episode':(DAYCK[i]||[])[1]||'')});
  const rest=[...body.children].filter(x=>x!==l1&&x!==dl2&&x!==dl3&&x!==add);
  const isFoot=x=>!x.classList.contains('tablewrap')&&!!x.querySelector('[data-act="dayDel"]');
  const foot=rest.filter(isFoot),mid=rest.filter(x=>!isFoot(x));
@@ -8645,44 +8699,66 @@ const _renderUN=render;render=function(){_renderUN();try{if(!me()||!isOwner()||P
  S.users.forEach(u=>{if(!u.username&&!u.removed){u.username=unameSuggest(u.name,u.id);ch=true}});if(ch)setTimeout(save,0)}catch(e){console.warn('[hub] usernames',e)}};
 
 
-/* ===== one notification format everywhere: WHO · WHERE, then dashed lines of what happened ===== */
+/* ===== one notification format everywhere: FULL NAME · WHERE, then thin dashed lines (what happened, no name repeated) ===== */
 const NB_MS=5*60000;
-const NCX={o:null};
+const NCX={o:null,ln:null};
 const NV_CTX={finance:'Finance',team:'Team',storage:'Storage',rooms:'Rooms',calendar:'Calendar',session:'Sessions',marketing:'Marketing',client:'Clients',clients:'Clients',admin:'Admin',home:'Hub',dm:'Messages',group:'Chat',profile:'Profile',rewards:'Rewards'};
 const nFirst=u=>String(u&&u.name||'').split(' ')[0];
 const nWhere=n=>{const l=n.link||{};if(l.v==='project'&&P(l.p))return P(l.p).name;return NV_CTX[l.v]||''};
-const nNames=(orig,to)=>{const a=[...new Set(orig||[])].filter(i=>U(i));const nm=a.map(i=>i===to?'you':nFirst(U(i)));return nm.length>3?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', ')};
+const nNames=(orig,to)=>{const a=[...new Set(orig||[])].filter(i=>U(i));const nm=a.map(i=>i===to?'you':U(i).name);return nm.length>3?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', ')};
 const nRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-/* text from the call site -> one short action line. `who` = who it was done to ("you" for the receiver, names for owner copies) */
+const nTail='(?: — [^—]*)?$';
+/* the workflow dictionary: what each kind of alert means, in a few words (W = who it was done to) */
+const NR=[
+ [/^New review for you: (.+?)(?: — [^—]*)?$/,(m,W)=>'review for '+W+' · '+m[1]],
+ [/^New preview for you: (.+?)(?: — [^—]*)?$/,(m,W)=>'preview for '+W+' · '+m[1]],
+ [/^Preview ready: (.+?)(?: — [^—]*)?$/,m=>'preview ready · '+m[1]],
+ [/^New version ready: (.+?)(?: — [^—]*)?$/,m=>'new version · '+m[1]],
+ [/^New (preview|link) on [^:]*: (.+)$/,m=>m[1]+' · '+m[2]],
+ [/^Approved: (.+?) can now open “(.+?)”(?: — [^—]*)?$/,m=>'access approved for '+m[1]+' · '+m[2]],
+ [/^Declined: access to “(.+?)” for (.+?)(?: — [^—]*)?$/,m=>'access declined for '+m[2]+' · '+m[1]],
+ [/^asked to give (.+?) access to “(.+?)”(?: — [^—]*)?$/,m=>'access asked for '+m[1]+' · '+m[2]],
+ [/^You now have access to .*$/,(m,W)=>'added '+W],
+ [/^You(?:’|')re now the (.+?) producer on .*$/,(m,W)=>'added '+W+' as '+m[1]+' producer'],
+ [/^(?:added|removed) you (?:to|from) .*$/,(m,W,t)=>(/^added/.test(t)?'added ':'removed ')+W],
+ [/^assigned you (?:a task: )?[“"](.+?)[”"](?: on .*)?$/,(m,W)=>'task “'+m[1]+'” → '+W],
+ [/^assigned you a task: (.+?)(?: · [^:]*)?$/,(m,W)=>'task “'+m[1]+'” → '+W],
+ [/^handed you (.+?)(?: — [^—]*)?$/,(m,W)=>m[1]+' → '+W],
+ [/^moved [“"](.+?)[”"] to (.+)$/,m=>'task “'+m[1]+'” → '+m[2]],
+ [/^uploaded files(?: to .*)?$/,()=>'files uploaded'],
+ [/^moved a scene from (.+?) to (.+?)(?: — [^—]*)?$/,m=>'scene moved · '+m[1]+' → '+m[2]],
+ [/^set .* to (.+)$/,m=>'status → '+m[1]],
+ [/^(replied on|commented on) [“"](.+?)[”"](?: at (\S+))?(?: · [^:]*)?: [“"](.+)[”"]$/,m=>(m[1]==='replied on'?'reply':'comment')+' · '+m[2]+(m[3]?' '+m[3]:'')+' “'+m[4]+'”'],
+ [/^mentioned you in [“"](.+?)[”"](?: · [^:]*)?: [“"](.+)[”"]$/,(m,W)=>'mentioned '+W+' · '+m[1]+' “'+m[2]+'”'],
+ [/^mentioned you(?: in [^:]*)?: [“"](.+)[”"]$/,(m,W)=>'mentioned '+W+' “'+m[1]+'”']
+];
 const nLine=(text,by,pn,who)=>{
  let t=String(text||'').trim(),m;const a=by&&U(by);let verb=false;
  if(a)for(const nm of [a.name,nFirst(a)]){if(!nm)continue;if(t.startsWith(nm+' ')){t=t.slice(nm.length+1);verb=true;break}if(t.startsWith(nm+': ')){t=t.slice(nm.length+2);break}}
  const W=who||'you';
- if(m=/^New review for you: (.+?)(?: — [^—]*)?$/.exec(t))return'access to '+W+' at '+m[1];
- if(m=/^New preview for you: (.+?)(?: — [^—]*)?$/.exec(t))return'preview for '+W+': '+m[1];
- if(/^You now have access to /.test(t))return'added '+W;
- if(m=/^You(?:’|')re now the (.+?) producer on /.exec(t))return'made '+W+' the '+m[1]+' producer';
+ for(const[re,fn]of NR){if(m=re.exec(t)){const o=fn(m,W,t);return o.length>130?o.slice(0,127)+'…':o}}
  if(who&&who!=='you')t=t.replace(/\byou(?:’|')re\b/gi,who+' is').replace(/\byour\b/gi,who+'’s').replace(/\byou\b/gi,who);
  if(pn){const q=nRe(pn);t=t.replace(new RegExp('\\s*[—·-]\\s*'+q+'(?=\\s*(?::|$))'),'').replace(new RegExp('\\s+(?:on|in|to|for|of)\\s+'+q+'(?=\\W|$)'),'').replace(new RegExp('^'+q+'\\s*[:·]?\\s*'),'')}
  t=t.replace(/^[\s:·—-]+|[\s·—-]+$/g,'');if(!t)t=String(text||'');
  if(verb&&/^[A-Z][a-z]/.test(t))t=t[0].toLowerCase()+t.slice(1);
  return t.length>130?t.slice(0,127)+'…':t};
 const nLinesOf=n=>n.lines&&n.lines.length?n.lines:[{t:nLine(n.text,n.by,n.link&&n.link.v==='project'&&P(n.link.p)?P(n.link.p).name:'','')}];
-const nBody=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?nFirst(a):'',wh=nWhere(n);
+const nBody=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);
  const head=(w||wh)?`<div class="nhd">${w?`<b class="nname">${esc(w)}</b>`:''}${w&&wh?'<span class="nsep"> · </span>':''}${wh?`<span class="nwh">${esc(wh)}</span>`:''}</div>`:'';
- return head+`<ul class="nl">${L.slice(0,6).map((x,i)=>`<li data-act="nline" data-arg="${n.id}|${i}">${esc(x.t)}${x.c>1?` <i>×${x.c}</i>`:''}</li>`).join('')}${L.length>6?`<li class="nmore">+${L.length-6} more</li>`:''}</ul>`};
-const nBrief=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?nFirst(a):'',wh=nWhere(n);return esc([w,wh].filter(Boolean).join(' · ')+(w||wh?': ':'')+L[0].t+(L.length>1?` +${L.length-1} more`:''))};
+ return head+`<ul class="nl">${L.slice(0,8).map((x,i)=>`<li data-act="nline" data-arg="${n.id}|${i}">${esc(x.t)}${x.c>1?` <i>×${x.c}</i>`:''}</li>`).join('')}${L.length>8?`<li class="nmore">+${L.length-8} more</li>`:''}</ul>`};
+const nBrief=n=>{const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);return esc([w,wh].filter(Boolean).join(' · ')+(w||wh?': ':'')+L[0].t+(L.length>1?` +${L.length-1} more`:''))};
 window.__nBrief=nBrief;
-const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.length;const r=_notifyBatch(ids,text,link);
+/* explicit lines from a workflow step (the system knows exactly what happened) */
+const notifyL=(ids,text,link,lines)=>{NCX.ln=lines;try{notify(ids,text,link)}finally{NCX.ln=null}};window.__notifyL=notifyL;
+const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.length;const ex=NCX.ln;const r=_notifyBatch(ids,text,link);
  const added=S.notifs.slice(0,Math.max(0,S.notifs.length-n0));const orig=NCX.o;
  added.forEach(n=>{const proj=n.link&&n.link.v==='project'&&n.link.p;const pn=proj?((P(n.link.p)||{}).name||''):'';
   const who=orig&&!orig.includes(n.to)?nNames(orig,n.to):'';
-  n.lines=[{t:nLine(n.text,n.by,pn,who),l:Object.assign({},n.link)}];
+  n.lines=ex&&ex.length?ex.map(x=>({t:x.t||x,l:Object.assign({},x.l||n.link)})):[{t:nLine(n.text,n.by,pn,who),l:Object.assign({},n.link)}];
   if(!proj||!n.by)return;
   const prev=S.notifs.find(o=>o!==n&&!o.read&&o.to===n.to&&o.by===n.by&&o.bt&&o.lines&&o.link&&o.link.p===n.link.p&&Date.now()-o.bt<NB_MS);
   if(!prev){n.bt=Date.now();return}
-  const L=prev.lines,ln=n.lines[0],same=L.find(x=>x.t===ln.t);
-  if(same)same.c=(same.c||1)+1;else L.push(ln);
+  const L=prev.lines;n.lines.forEach(ln=>{const same=L.find(x=>x.t===ln.t);if(same)same.c=(same.c||1)+1;else L.push(ln)});
   prev.bn=(prev.bn||1)+1;prev.ts=Date.now();
   if(L.length>1)prev.link={v:'project',p:prev.link.p,tab:'overview'};
   prev.text=`${(U(n.by)||{}).name||'Someone'} · ${pn||'project'}: ${L.map(x=>x.t).join(' · ')}`;
@@ -8691,7 +8767,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 /* the bell list: same look for every alert (new and old) */
 {const _bl=bellListHTML;bellListHTML=function(u){const h=_bl(u);const t=document.createElement('template');t.innerHTML=h;
   t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);const g=el.querySelector('.grow');const d=g&&g.firstElementChild;if(!n||!d)return;d.className='nbody';d.innerHTML=nBody(n)});return t.innerHTML};
- if(!document.getElementById('sd-nfmt')){const st=document.createElement('style');st.id='sd-nfmt';st.textContent='.n .nhd{line-height:1.3;margin-bottom:2px}.n .nhd .nname{font-weight:700}.n .nsep{opacity:.45}.n .nwh{color:var(--gold,#d6a03d);font-weight:600}.n .nl{list-style:none;margin:0;padding:0}.n .nl li{position:relative;padding:1px 0 1px 12px;font-size:11.5px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere}.n .nl li::before{content:"–";position:absolute;left:2px;opacity:.55}.n .nl li i{opacity:.6;font-style:normal;font-size:11px}.n .nl li:active{opacity:.7}.n .nl .nmore{cursor:default;opacity:.55}.n .nl .nmore::before{content:""}';document.head.appendChild(st)}
+ if(!document.getElementById('sd-nfmt')){const st=document.createElement('style');st.id='sd-nfmt';st.textContent='.n .nhd{line-height:1.3;margin-bottom:2px}.n .nhd .nname{font-weight:700}.n .nsep{opacity:.45}.n .nwh{color:var(--gold,#d6a03d);font-weight:600}.n .nl{list-style:none;margin:0;padding:0;text-align:left}.n .nl li{position:relative;padding:0 0 0 11px;font-size:11.5px;font-weight:300;letter-spacing:.01em;line-height:1.45;cursor:pointer;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:rgba(255,255,255,.16);text-underline-offset:3px}.n .nl li::before{content:"-";position:absolute;left:1px;opacity:.6;text-decoration:none}.n .nl li i{opacity:.6;font-style:normal;font-size:10.5px}.n .nl li:active{opacity:.65}.n .nl .nmore{cursor:default;opacity:.55;text-decoration:none}.n .nl .nmore::before{content:""}';document.head.appendChild(st)}
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=x.l||n.link||{};goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
