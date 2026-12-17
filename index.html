@@ -6578,11 +6578,11 @@ const dwAll=p=>[...new Set([...dwPeople(p,'post'),...dwPeople(p,'edit')])];
 const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
 const dwSay=(p,ids,lines)=>window.__notifyL(ids,`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
 const dwNm=k=>k==='copy'?'Copy':'Convert';
-const dwTM=(sec)=>{sec=Math.max(0,Math.min(99*3600+59*60,Math.round(sec||0)));return{h:Math.floor(sec/3600),m:Math.floor(sec/60)%60}};
-const dwPick=(sec,note)=>{const{h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');return`<div class="dwt"><div class="dwbig"><div class="u"><div class="st"><a data-act="dwAdj" data-arg="3600">▲</a><a data-act="dwAdj" data-arg="-3600">▼</a></div><b data-u="h">${q(h)}</b><small>hr</small></div><span class="sep">:</span><div class="u"><div class="st"><a data-act="dwAdj" data-arg="300">▲</a><a data-act="dwAdj" data-arg="-300">▼</a></div><b data-u="m">${q(m)}</b><small>min</small></div></div><div class="dwch">${[[900,'15 min'],[1800,'30 min'],[2700,'45 min'],[3600,'1 hr'],[7200,'2 hr']].map(([v,l])=>`<a data-act="dwSet" data-arg="${v}">${l}</a>`).join('')}${note||''}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
+const dwTM=(sec)=>{sec=Math.max(0,Math.min(99*86400+23*3600+59*60,Math.round(sec||0)));return{d:Math.floor(sec/86400),h:Math.floor(sec/3600)%24,m:Math.floor(sec/60)%60}};
+const dwPick=(sec)=>{const{d,h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');const U=(u,v,l,st)=>`<div class="u"><a data-act="dwAdj" data-arg="${st}">▲</a><b data-u="${u}">${q(v)}</b><a data-act="dwAdj" data-arg="-${st}">▼</a><small>${l}</small></div>`;return`<div class="dwt"><div class="dwbig">${U('d',d,'days',86400)}<span class="sep">:</span>${U('h',h,'hrs',3600)}<span class="sep">:</span>${U('m',m,'min',300)}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
 /* suggested time: this project's past runs of the same step, scaled by the day's data size */
 const dwSuggest=(p,d,k)=>{try{const gb=daySize(p,d.id);if(!gb)return 0;let t=0,g=0;pDays(p).forEach(x=>{const r=(x.tm||{})[k];const z=daySize(p,x.id);if(x.id!==d.id&&r&&r.s&&r.e&&z){t+=(r.e-r.s)/1000;g+=z}});if(!g)return 0;return Math.max(300,Math.round(t/g*gb/300)*300)}catch(e){return 0}};
-const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><div class="full">${dwPick(0,sg?`<a data-act="dwSet" data-arg="${sg}" title="From this project's earlier days">≈ ${tmHms(sg).slice(0,5)} suggested</a>`:'')}<div class="dwn" style="margin-top:12px">Set how long it should take — the team is told when time is up.</div></div><div class="full dwf"><a class="btn sm ghost" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">No timer</a><span class="sp"></span><button class="btn sm pri" type="submit">▶ Start</button></div></form>`)};
+const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><div class="full">${dwPick(sg)}<div class="dwf"><a class="skip" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">Skip »</a><button class="hero" type="submit">▶ Start</button></div></div></form>`)};
 const dwStart=(p,d,sec,k)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
  S.tasks.push(Object.assign({id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:ppl[0]||null,assignees:ppl,stage:0,status:'doing',prio:'high',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. Press End on the day when it finishes.'},sec?{due:Date.now()+sec*1000}:{}));
  dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);save()};
@@ -6639,7 +6639,6 @@ const css=document.createElement('style');css.id='dp2-css';css.textContent=`
 .dayblk .dn1 .dsp{flex:1}
 .dayblk .dn1 .lkv{width:auto!important;flex:0 0 auto!important;min-width:0;margin:0}
 .dayblk .dn1 .dnm .lkv{font:700 15px var(--display,inherit)}
-.dayblk .dn1 .dpx{width:auto!important;flex:0 0 auto;font-size:12px;padding:4px 8px}
 .dayblk .dn1>label:not(.dnm){margin:0;min-width:110px;flex:0 1 140px}
 .dayblk .dn1>.chip{flex:0 0 auto}
 .dayblk .dn2{margin-bottom:12px}
@@ -6647,23 +6646,38 @@ const css=document.createElement('style');css.id='dp2-css';css.textContent=`
 .dph{display:flex;justify-content:flex-end;margin-bottom:8px}
 .dpc{font-size:12px;font-variant-numeric:tabular-nums}.dpc b{font-weight:700}.dpc span{opacity:.7}.dpg.all .dpc{color:var(--ok,#5bd69a)}
 .dpf5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.dst{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:12px 8px 8px 10px;border:1px solid var(--line);border-radius:10px;min-height:84px;background:color-mix(in srgb,var(--panel,#0c1f1a) 70%,transparent);transition:border-color .2s,background .2s}
-.dst::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--line);transition:background .3s}
-.dsh{display:flex;align-items:center;gap:6px;min-width:0}.dsh b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dsm{font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
-.dsa{display:flex;gap:4px;margin-top:auto;flex-wrap:wrap}
-.dst .dd{flex:0 0 18px;width:18px;min-width:18px;height:18px;border-radius:50%;border:2px solid currentColor;opacity:.4;display:grid;place-items:center;font-size:10px;font-style:normal;line-height:1;box-sizing:border-box}
-.dst a{cursor:pointer;font-size:12px;line-height:1;padding:6px 8px;border-radius:7px;border:1px solid var(--line);white-space:nowrap;min-height:28px;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box}
-.dst a:hover{border-color:var(--gold)}
-.dst a.go{background:var(--gold);color:#16130a;border-color:transparent;font-weight:700}
-.dst a.pen{border:0;padding:4px;min-height:0;opacity:.6;margin:0 -4px 0 0}.dst a.pen:hover{opacity:1;color:var(--gold)}
-.dst.wait{opacity:.5}
-.dst.rdy{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}.dst.rdy::before{background:color-mix(in srgb,var(--gold) 55%,transparent)}.dst.rdy .dd{color:var(--gold);opacity:1}
-.dst.run{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}.dst.run::before{background:var(--gold)}.dst.run .dd{color:var(--gold);opacity:1;background:var(--gold);animation:dppulse 1.6s ease-out infinite}.dst.run .dsm{color:var(--gold);font-weight:700;opacity:1;font-size:13px}
-.dst.done{border-color:color-mix(in srgb,var(--ok,#5bd69a) 45%,var(--line));background:color-mix(in srgb,var(--ok,#5bd69a) 8%,transparent)}.dst.done::before{background:var(--ok,#5bd69a)}.dst.done .dd{color:#0c1f1a;background:var(--ok,#5bd69a);border-color:var(--ok,#5bd69a);opacity:1}.dst.done b{color:var(--ok,#5bd69a)}
+.dst{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;min-height:76px;background:color-mix(in srgb,#000 28%,transparent);transition:border-color .2s,background .2s,box-shadow .25s;user-select:none;-webkit-tap-highlight-color:transparent}
+.dst[data-act]{cursor:pointer}.dst[data-act]:hover{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}.dst[data-act]:active{transform:scale(.985)}
+.dsh{display:flex;align-items:center;gap:8px;min-width:0}.dsh b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsm{font-size:11.5px;opacity:.7;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.dsa{display:flex;gap:4px;margin-top:auto}
+.dst .dd{flex:0 0 20px;width:20px;min-width:20px;height:20px;border-radius:50%;border:2px solid currentColor;opacity:.4;display:grid;place-items:center;font-size:12px;font-weight:700;font-style:normal;line-height:1;box-sizing:border-box;transition:all .2s}
+.dst a.go{cursor:pointer;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 70%,transparent);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.dst a.go:hover{background:var(--gold);color:#16130a}
+.dst.wait{opacity:.4}.dst.wait .dsm{font-size:10.5px}
+.dst.rdy .dd{color:var(--gold);opacity:.9}
+.dst.run{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}.dst.run .dd{color:var(--gold);opacity:1;background:var(--gold);animation:dppulse 1.6s ease-out infinite}.dst.run .dsm{color:var(--gold);font-weight:700;opacity:1;font-size:13px}
+.dst.done{border-color:var(--ok,#5bd69a);background:linear-gradient(160deg,color-mix(in srgb,var(--ok,#5bd69a) 22%,transparent),color-mix(in srgb,var(--ok,#5bd69a) 8%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--ok,#5bd69a) 40%,transparent),0 0 18px color-mix(in srgb,var(--ok,#5bd69a) 22%,transparent)}.dst.done .dd{color:#0c1f1a;background:var(--ok,#5bd69a);border-color:var(--ok,#5bd69a);opacity:1}.dst.done b{color:#fff}.dst.done .dsm{opacity:.9}
 @keyframes dppulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
-@media (prefers-reduced-motion:reduce){.dst.run .dd{animation:none}}
-@media (max-width:760px){.dpf5{gap:4px}.dst{padding:12px 4px 8px;min-height:92px;align-items:center;text-align:center}.dsh{flex-direction:column;gap:4px;width:100%}.dsh b{font-size:10.5px;flex:none;max-width:100%;white-space:normal;line-height:1.1}.dst.run .dsm{font-size:11px}.dst a.pen{position:absolute;top:8px;right:2px}.dsm{font-size:10px;max-width:100%;white-space:normal;text-align:center;line-height:1.2}.dsa{justify-content:center;width:100%}.dst a{padding:6px;min-width:30px;justify-content:center}.bt{display:none}.dayblk .dn1>label{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){.dst.run .dd{animation:none}.dst{transition:none}}
+@media (max-width:760px){.dpf5{gap:4px}.dst{padding:10px 4px 8px;min-height:88px;align-items:center;text-align:center}.dsh{flex-direction:column;gap:4px;width:100%}.dsh b{font-size:10.5px;flex:none;max-width:100%;white-space:normal;line-height:1.1}.dsm{font-size:10px;max-width:100%;white-space:normal;text-align:center;line-height:1.2}.dst.run .dsm{font-size:11px}.dsa{justify-content:center;width:100%}.dst a.go{padding:6px 8px}.bt{display:none}}
+/* day header row */
+.dayblk .dn1{gap:8px 12px;margin-bottom:8px}
+.dayblk .dn1>.dsp{flex:1}
+.dayblk .dn1>label.sd-fl{flex:0 0 150px!important;min-width:0!important;margin:0}
+@media (max-width:760px){.dayblk .dn1>.dsp{display:none}.dayblk .dn1>label.sd-fl{flex:1 1 100%!important}}
+/* time picker */
+.dwt{display:flex;flex-direction:column;gap:12px}
+.dwbig{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.dwbig .u{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dwbig .u b{font:700 40px var(--display,inherit);font-variant-numeric:tabular-nums;min-width:2ch;text-align:center;line-height:1}
+.dwbig .u small{opacity:.6;font-size:11px}
+.dwbig .u a{width:48px;height:26px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:11px;user-select:none}.dwbig .u a:hover{border-color:var(--gold);color:var(--gold)}.dwbig .u a:active{background:color-mix(in srgb,var(--gold) 20%,transparent)}
+.dwbig .sep{font:700 30px var(--display,inherit);opacity:.35;align-self:center;margin-top:-4px}
+.dwf{display:flex;gap:12px;margin-top:4px}.dwf a,.dwf button{height:46px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px var(--body,inherit);cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit}
+.dwf .skip{flex:1}.dwf .skip:hover{border-color:var(--gold)}
+.dwf .hero{flex:2;background:var(--gold);color:#16130a;border-color:transparent;font-weight:800;box-shadow:0 6px 22px color-mix(in srgb,var(--gold) 38%,transparent)}.dwf .hero:hover{filter:brightness(1.08)}
+.dayblk .dn1>label{flex:1 1 100%}}
 /* time picker */
 .dwt{display:flex;flex-direction:column;gap:12px}
 .dwbig{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--gold) 6%,transparent)}
@@ -6684,27 +6698,24 @@ const dayMig=(p,d)=>{if(d.swm||PREVIEW||!canEditFlow(p))return;
  if(['planned','shooting','wrapped'].includes(d.status))d.status='';
  d.swm=1;clearTimeout(mgT);mgT=setTimeout(()=>{try{save()}catch(e){}},400)};
 /* the day's shoot state follows its steps; only Moved / Cancelled stay manual */
+(DAY_ST.find(z=>z[0]==='shooting')||[])[1]='In progress';
+/* the day's state follows its steps: planned → received → in progress (copy / convert / sync) → wrapped (to episode); only Moved / Cancelled stay manual */
+const dayRun=d=>['copy','convert'].some(k=>((d.tm||{})[k]||{}).s&&!d[k]);
 dayCalc=function(p,d){const m=d.status==='moved'||d.status==='cancelled';const c=_dcRaw(p,m?d:Object.assign({},d,{status:''}));
- if(!m&&(d.received||d.copy||d.convert||d.sync||d.assigned))c.st='wrapped';return c};
+ if(!m)c.st=d.assigned?'wrapped':(d.copy||d.convert||d.sync||dayRun(d))?'shooting':'planned';return c};
 /* the stage the day is in, from the furthest step */
-const dayStage=(d,c)=>{if(d.status==='moved'||d.status==='cancelled')return[(DAY_ST.find(z=>z[0]===d.status)||[])[1],(DAY_ST.find(z=>z[0]===d.status)||[])[2]];
- const run=['copy','convert'].filter(k=>((d.tm||{})[k]||{}).s&&!d[k]);
- if(d.assigned)return['Ready','ok'];if(d.sync)return['Synced','ok'];
- if(d.copy&&d.convert)return['Ready to sync','gold'];
- if(run.length)return[run.map(k=>LAB[k]).join(' + ')+' running','gold'];
- if(d.copy||d.convert)return[(d.copy?'Copy':'Convert')+' done','gold'];
- if(d.received)return['Received','gold'];
- const x=DAY_ST.find(z=>z[0]===c.st)||DAY_ST[0];return[x[1],x[2]]};
+const dayStage=(d,c)=>{if(d.status==='moved'||d.status==='cancelled'){const z=DAY_ST.find(z=>z[0]===d.status)||[];return[z[1],z[2]]}
+ if(d.assigned)return['Wrapped','ok'];if(d.copy||d.convert||d.sync||dayRun(d))return['In progress','gold'];if(d.received)return['Received','gold'];return['Planned',''] };
 const stChip=(d,c)=>{const[l,k]=dayStage(d,c);return`<span class="chip ${k}" style="font-size:11px">${l}</span>`};
 const who=id=>{const u=U(id);return u?String(u.name||'').split(' ')[0]:''};
-const PEN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 const step=(d,k,ce)=>{const t=(d.tm||{})[k]||{};const done=!!d[k],en=dayEn(d,k),timed=k==='copy'||k==='convert';const run=!done&&t.s;
  const cls=done?'done':run?'run':en?'rdy':'wait';let meta='',act='';
  if(done){const dur=t.s&&t.e?tmHms((t.e-t.s)/1000):'';const w=t.by?who(t.by):'';meta=[dur,w].filter(Boolean).join(' · ')||'Done'}
- else if(run){meta=`<span class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</span>`;if(ce)act=`<a class="go" data-act="dayDone" data-arg="${d.id}|${k}" title="Mark done">✓<span class="bt"> Done</span></a>`}
- else if(en){if(ce)act=timed?`<a class="go" data-act="dayStart" data-arg="${d.id}|${k}" title="Start a timer">▶<span class="bt"> Start</span></a><a data-act="dayDone" data-arg="${d.id}|${k}" title="Mark done without a timer">✓<span class="bt"> Done</span></a>`:`<a class="go" data-act="dayStep" data-arg="${d.id}|${k}|1" title="Mark done">✓<span class="bt"> Done</span></a>`}
+ else if(run)meta=`<span class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</span>`;
+ else if(en){if(ce&&timed)act=`<a class="go" data-act="dayStart" data-arg="${d.id}|${k}" title="Start a timer">▶<span class="bt"> Start</span></a>`}
  else meta='after '+(DAYNEED[k]||[]).map(x=>LAB[x]).join(' + ');
- return`<div class="dst ${cls}"><div class="dsh"><i class="dd">${done?'✓':''}</i><b>${LAB[k]}</b>${done&&ce?`<a class="pen" data-act="dayEdit" data-arg="${d.id}|${k}" title="Edit">${PEN}</a>`:''}</div><div class="dsm">${meta}</div><div class="dsa">${act}</div></div>`};
+ const sw=ce&&(en||done)?` data-act="dayTog" data-arg="${d.id}|${k}" title="${done?'Tap to reopen':'Tap to mark done'}"`:'';
+ return`<div class="dst ${cls}"${sw}><div class="dsh"><i class="dd">${done?'✓':''}</i><b>${LAB[k]}</b></div><div class="dsm">${meta}</div><div class="dsa">${act}</div></div>`};
 const prog=(d,ce)=>{const n=dayCk(d),all=n===DAYCK.length;const nx=DAYCK.filter(([k])=>!d[k]&&dayEn(d,k)).map(([k])=>LAB[k]);
  return`<div class="dpg ${all?'all':''}"><div class="dph"><div class="dpc"><b>${n}/${DAYCK.length}</b> <span>${all?'· all done':'· next '+(nx.join(' + ')||'—')}</span></div></div><div class="dpf5">${DAYCK.map(([k])=>step(d,k,ce)).join('')}</div></div>`};
 const _d2=dayBlock;
@@ -6718,14 +6729,11 @@ dayBlock=function(p,d,ce,mg){try{dayMig(p,d)}catch(e){console.warn('[hub] day mi
  const rest=[...body.children].filter(x=>!x.matches('.dln,.dl2')&&x!==dl3&&x!==add);
  const isFoot=x=>!x.classList.contains('tablewrap')&&!!x.querySelector('[data-act="dayDel"]');
  const foot=rest.filter(isFoot),mid=rest.filter(x=>!isFoot(x));
- const ex=ce?`<select class="dpx" data-change="dayF" data-arg="${d.id}|status" title="Status follows the steps; set Moved or Cancelled by hand"><option value="" ${d.status!=='moved'&&d.status!=='cancelled'?'selected':''}>Auto</option><option value="moved" ${d.status==='moved'?'selected':''}>Moved</option><option value="cancelled" ${d.status==='cancelled'?'selected':''}>Cancelled</option></select>`:'';
  const l1=document.createElement('div');l1.className='dn1';
- l1.innerHTML=`<label class="dnm">DAY ${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:pad2(d.n)}</label>${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<span>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</span>`}<span class="dsp"></span>${stChip(d,c)}${ex}${window.hubSzLabel?window.hubSzLabel(p,d):''}`;
+ l1.innerHTML=`<label class="dnm">DAY ${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:pad2(d.n)}</label>${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<span>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</span>`}${stChip(d,c)}<span class="dsp"></span>${window.hubSzLabel?window.hubSzLabel(p,d):''}`;
  loc.className='dn2';const l3=document.createElement('div');l3.innerHTML=prog(d,ce);
  body.innerHTML='';[l1,loc,l3.firstElementChild,...mid,dl3,add,...foot].forEach(x=>x&&body.appendChild(x));return root.outerHTML};
-const dwPut=(f,sec)=>{const{h,m}=dwTM(sec);const v=h*3600+m*60;const q=n=>String(n).padStart(2,'0');const inp=f.querySelector('[name=ct]');inp.value=v?tmHms(v):'';f.querySelector('[data-u=h]').textContent=q(h);f.querySelector('[data-u=m]').textContent=q(m);f.querySelectorAll('.dwch a').forEach(x=>x.classList.toggle('on',+x.dataset.arg===v))};
-FORM.dwEdit=fd=>{const p=P(String(fd.get('pid')));const d=dwF(p,String(fd.get('did')));const k=String(fd.get('k'));const t=d&&(d.tm||{})[k];if(!t)return;const sec=dwSec(String(fd.get('ct')||''));
- if(sec){t.e=t.e||Date.now();t.s=t.e-sec*1000;save()}closeModal();render()};
+const dwPut=(f,sec)=>{const{d,h,m}=dwTM(sec);const v=d*86400+h*3600+m*60;const q=n=>String(n).padStart(2,'0');f.querySelector('[name=ct]').value=v?tmHms(v):'';f.querySelector('[data-u=d]').textContent=q(d);f.querySelector('[data-u=h]').textContent=q(h);f.querySelector('[data-u=m]').textContent=q(m)};
 Object.assign(ACT,{
  dayStep:(a,el)=>{const[id,k,v]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p)||!DAYCK.some(x=>x[0]===k))return;const on=v!=='0';if(on&&!dayEn(d,k))return;
   CHG.dayF(id+'|'+k,{checked:on,getBoundingClientRect:()=>el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0}})},
@@ -6735,9 +6743,8 @@ Object.assign(ACT,{
   const D='Day'+d.n;const lines=[D+' · '+k+' done'+(t.s?' · '+tmHms((t.e-t.s)/1000)+' hrs':'')];if(d.copy&&d.convert)lines.push(D+' · ready for sync');
   dwSay(p,dwAll(p),lines);dwPop('Thank you !');save();render()},
  dwAdj:(a,el)=>{const f=el.closest('form');const inp=f&&f.querySelector('[name=ct]');if(!inp)return;const cur=dwSec(inp.value)||0;dwPut(f,cur+(+a||0))},
- dwSet:(a,el)=>{const f=el.closest('form');if(f)dwPut(f,+a||0)},
- dayEdit:a=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p))return;const t=(d.tm||{})[k]||{};const timed=k==='copy'||k==='convert';const sec=t.s&&t.e?(t.e-t.s)/1000:0;
-  modal(LAB[k]+' · DAY '+pad2(d.n),`<form data-form="dwEdit" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="k" value="${k}"><div class="full">${timed?dwPick(sec).replace('name="ct"','name="ct"')+`<div class="dwn" style="margin-top:12px">Time it took${t.by?' · '+esc(who(t.by)):''}</div>`:`<div class="dwn">Done${t.by?' by '+esc(who(t.by)):''}. Reopen it if it was ticked by mistake.</div>`}</div><div class="full dwf"><a class="btn sm ghost danger" data-act="dayUndo" data-arg="${id}|${k}">↺ Reopen</a><span class="sp"></span>${timed?'<button class="btn sm pri" type="submit">Save</button>':''}</div></form>`)},
+ dayTog:(a,el)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p))return;
+  if(d[k])return ACT.dayUndo(a);if(!dayEn(d,k))return;if(k==='copy'||k==='convert')return ACT.dayDone(a);ACT.dayStep(id+'|'+k+'|1',el)},
  dayUndo:a=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p))return;const dn=(DAYDOWN[k]||[]).filter(q=>d[q]);
   if(dn.length&&!confirm('Undo '+LAB[k]+' and '+dn.map(q=>LAB[q]).join(', ')+'?'))return;
   if(k==='copy'||k==='convert')ACT.dayTmReset(id+'|'+k);else ACT.dayStep(id+'|'+k+'|0');closeModal()}});
