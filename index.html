@@ -1059,6 +1059,33 @@ html body .modal.tkm .tkwho{display:flex;align-items:center;gap:10px;margin:var(
 html body .modal.tkm .tkfacts{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp2);margin:var(--sp2) 0}
 html body .modal.tkm .tkfacts div{padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.2)}
 html body .modal.tkm.tkv-sticky .tkfacts div{background:rgba(0,0,0,.07)}
+.tkm .tkhd{display:flex;align-items:center;gap:var(--sp1);margin:0 0 var(--sp2);font-size:12px;color:var(--muted)}
+.tkm .tkhm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkm .tkhd .iconbtn{width:30px;height:30px;border-radius:10px;flex:none;background:rgba(255,255,255,.12);color:inherit}
+.tkm.tkv-sticky .tkhd .iconbtn{background:rgba(0,0,0,.08)}
+.tkm .tkas{display:flex;flex-wrap:wrap;gap:var(--sp1);margin:0 0 var(--sp2)}
+.tkm .tkas .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px}
+.tkm .tkttl{font-size:24px;line-height:1.15;font-weight:800;margin:0 0 var(--sp2);overflow-wrap:anywhere}
+.tkm .tkdesc{margin:0 0 var(--sp2);padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);font-size:14px;max-height:200px;overflow:auto}
+.tkm.tkv-sticky .tkdesc{background:rgba(0,0,0,.07)}
+.tkm .tknote{margin-top:var(--sp1);padding-top:var(--sp1);border-top:1px solid rgba(255,255,255,.12);font-size:13px}
+.tkm.tkv-sticky .tknote{border-color:rgba(0,0,0,.12)}
+.tkm .tknote small{display:block;color:var(--muted);font-size:11px}
+.tkm .tkdesc>:first-child.tknote{margin-top:0;padding-top:0;border-top:0}
+.tkm .tkneed{margin:0 0 var(--sp2);padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);font-size:13px}
+.tkm.tkv-sticky .tkneed{background:rgba(0,0,0,.07)}
+.tkm .tkneed small{display:block;margin-bottom:var(--sp1);color:var(--muted)}
+.tkm .tkatt{display:grid;gap:var(--sp1);margin:0 0 var(--sp2);max-height:132px;overflow:auto}
+.tkm .tkatt a{display:flex;align-items:center;gap:var(--sp1);padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.2);color:inherit;font-size:13px;cursor:pointer;min-width:0}
+.tkm.tkv-sticky .tkatt a{background:rgba(0,0,0,.07)}
+.tkm .tkatt .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkm .tkby{display:flex;align-items:center;gap:var(--sp1);margin:0 0 var(--sp2);font-size:12px;color:var(--muted)}
+.tkm .tkact1{margin-top:var(--sp2)}
+.tkm .tkact1 .tkcta{width:100%;box-sizing:border-box}
+.tkm .tkact2{display:flex;gap:var(--sp1);margin-top:var(--sp2)}
+.tkm .tkact2 .tkchk{flex:1 1 0;min-width:0;padding:0 var(--sp1);font-size:13px;min-height:42px}
+.tkm .tktiny{display:flex;flex-wrap:wrap;gap:var(--sp2);margin-top:var(--sp1)}
+.tkm .tkneed .tkacts .tkchk,.tkm .tkneed .tkacts .tkcta{min-height:40px;font-size:14px}
 html body .modal.tkm .tkfacts small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 html body .modal.tkm .tkfacts b{font-weight:600;font-size:14px}
 html body .modal.tkm .tkfacts div.hi b{color:var(--tkp,#ff8a5c)}
@@ -9510,6 +9537,97 @@ ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.pr
  }catch(e){console.warn(e)}return r}}
 {const _tf=ACT.tkFinal;ACT.tkFinal=id=>{const t=S.tasks.find(x=>x.id===id);const had=t&&(t.files||[]).length;_tf(id);if(!t||!t.closed||!had)return;
  tkFn({action:'task_delete',task_id:id}).then(()=>{t.files=[];t.filesGone=Date.now();tlLog(t,'removed the files from OneDrive',null,null,'');save();render()}).catch(e=>toast('Approved, but the OneDrive files could not be removed: '+(e.message||e),'bad'))}}
+
+/* ===== Lean task card: header · assignees · title · description + notes · progress · files & links (only when added) · requested by · buttons.
+   Colours, classes and the open animation come from the chain above and are not touched. ===== */
+{const _tmL=taskModal;
+ const tkAdm=t=>!!me()&&(tkMgr()||tkRv()||t.by===meId);
+ const tkRev=t=>!!me()&&(tkRv()||tkIsF(t)||t.by===meId);
+ const tkAsg=t=>[...new Set([t.assignee,...(t.assignees||[])].filter(i=>i&&U(i)))];
+ const tkOpen=t=>!t.closed&&!t.cancelled;
+ const tkDt=ts=>ts?new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+ const tkLinks=t=>[...(t.links||[]).map(l=>({k:'l|'+l.id,title:l.title||l.url,url:l.url})),...(((t.det&&t.det.assets)||[]).map((v,i)=>v?({k:'a|'+i,title:String(v).split(/[\\/]/).filter(Boolean).pop()||v,url:v}):null).filter(Boolean))];
+ taskModal=function(t){const r=_tmL.apply(this,arguments);try{
+  const box=document.querySelector('#modal .modal');if(!t||!box||!box.classList.contains('tkm')||t.qreq)return r;
+  const p=P(t.project)||{name:''},id=esc(t.id),open=tkOpen(t),adm=tkAdm(t),rev=tkRev(t),mine=tAs(t,meId),st=t.status||'todo';
+  const cur=Math.max(0,TK_ORDER.indexOf(st));
+  /* header */
+  const ib=[];if(adm&&open){if(canAssign(P(t.project)))ib.push(`<a class="iconbtn" data-act="taskEdit" data-arg="${id}" title="Edit" aria-label="Edit task">${ic('edit',15)}</a>`);if(canDel('task',t))ib.push(`<a class="iconbtn" data-act="recDel" data-arg="task|${id}" title="Delete" aria-label="Delete task">${ic('trash',15)}</a>`)}
+  if(adm)ib.push(`<a class="iconbtn" data-act="closeModal" title="Close" aria-label="Close">${ic('x',15)}</a>`);
+  const hd=`<div class="tkhd"><span class="tkhm">${esc(p.name)}${t.svc?' · '+esc(sxName(t.svc)):''}${t.due?' · '+esc(tkDt(t.due)):''}</span>${ib.join('')}</div>`;
+  const as=tkAsg(t).map(i=>`<span class="chip">${av(U(i),20)}${esc(first(U(i)))}</span>`).join('');
+  const ttl=`<h2 class="tkttl">${esc(t.title)}</h2>`;
+  /* description + notes */
+  const nt=(t.notes||[]).map(n=>`<div class="tknote"><small>${esc(tlName(n.by))} · ${esc(tkHour(n.at))}</small>${esc(n.text)}</div>`).join('');
+  const ds=t.brief||nt?`<div class="tkdesc">${t.brief?`<div class="tkbrief">${esc(t.brief)}</div>`:''}${nt}</div>`:'';
+  /* needs-you strip: only when something waits for me */
+  const ap=tkApprover(t),z=[];const S0=(l,x)=>z.push(`<div class="tkneed"><small>${l}</small>${x}</div>`);
+  if(tkPending(t))S0('Waiting for approval',ap?`<div class="tkacts"><a class="tkchk" data-act="tkRejectAsk" data-arg="${id}">Reject</a><a class="tkcta" data-act="tkApprove" data-arg="${id}">Approve</a></div>`:'');
+  if(t.appr&&t.appr.state==='rejected')S0('Rejected · '+esc(t.appr.note||''),t.by===meId?`<div class="tkacts"><a class="tkcta" data-act="tkResubmit" data-arg="${id}">Resubmit</a></div>`:'');
+  if(t.delay){const d=t.delay,who=d.state==='creator'?(t.by===meId||ap):ap;S0(`New date · ${esc(tlName(d.by))} asks for ${esc(tkDt(d.to))} · ${esc(d.note||'')}`,who?`<div class="tkacts"><a class="tkchk" data-act="tkDelayNo" data-arg="${id}">Decline</a><a class="tkcta" data-act="tkDelayYes" data-arg="${id}">${d.state==='creator'?'Agree':'Approve'}</a></div>`:'')}
+  (t.chk||[]).filter(c=>c.state==='open'&&(c.to===meId||ap)).forEach(c=>S0(`Check · ${esc(c.link)}`,`<div class="tkacts"><a class="tkchk" data-act="tkChkOk" data-arg="${id}|${esc(c.id)}|changes">Changes</a><a class="tkcta" data-act="tkChkOk" data-arg="${id}|${esc(c.id)}|ok">OK</a></div>`));
+  if(t.cp&&t.cp.state==='mgmt'&&ap)S0('Checkpoint',`<div class="tkacts"><a class="tkcta" data-act="tkCpRelease" data-arg="${id}">Release to client</a></div>`);
+  /* progress */
+  const steps=TK_ORDER.map((k,i)=>`<li class="${i<cur?'past':i===cur?'now':''}"><span>${i<cur?'✓':i+1}</span><b>${TK_LB[k]}</b></li>`).join('');
+  /* files and links: hidden until added */
+  const fl=(t.files||[]).map(f=>`<a data-act="tkFileOpen" data-arg="${id}|${esc(f.id)}">${ic('upload',14)}<span class="grow">${esc(f.name)}</span><small>${esc(tkSize(f.size||0))}</small></a>`).join('');
+  const ln=tkLinks(t).map(l=>`<a data-act="tkLinkGo" data-arg="${id}|${esc(l.k)}">${ic('link',14)}<span class="grow">${esc(l.title)}</span></a>`).join('');
+  const att=fl||ln?`<div class="tkatt">${fl}${ln}</div>`:'';
+  const by=t.by&&U(t.by)?`<div class="tkby">Requested by ${av(U(t.by),18)}<b>${esc(tlName(t.by))}</b></div>`:'';
+  /* buttons */
+  let main='',sec='',tiny='';
+  const A=(a,l,i,c)=>`<a class="${c||'tkchk'}" data-act="${a}" data-arg="${id}">${i?ic(i,16):''}<span>${l}</span></a>`;
+  if(open&&!tkPending(t)){
+   if(rev&&(st==='review'||(st==='done'&&tkApprover(t)))){
+    main=A(st==='done'?'tkFinal':'tkApv',st==='done'?'Close task':'Approve','check','tkcta');
+    sec=A('tkRejAsk','Reject','undo')+A('tkNoteAsk','Comment','chat')+A('tkChkAsk','Review','send')}
+   else if(rev){sec=A('tkNoteAsk','Comment','chat')+A('tkChkAsk','Review','send');if(mine&&st!=='done'&&tkCan(t,TK_ORDER[cur+1]))main=A('taskMove',TK_ASK[st],'check','tkcta').replace('data-arg="'+id+'"','data-arg="'+id+'|1"')}
+   else if(mine){if(st!=='done'&&tkCan(t,TK_ORDER[cur+1]))main=A('taskMove',TK_ASK[st],'check','tkcta').replace('data-arg="'+id+'"','data-arg="'+id+'|1"');sec=A('tkAttach','Attach','upload')+A('tkLinkAsk','Link','link')+A('tkChkAsk','Review','send')}
+   if(rev)tiny+=`<a class="tkback" data-act="tkAttach" data-arg="${id}">Attach</a> <a class="tkback" data-act="tkLinkAsk" data-arg="${id}">Link</a> `;
+   if(mine&&!t.read&&st!=='done')tiny+=`<a class="tkback" data-act="tkGotIt" data-arg="${id}">Got it</a> `;
+   if(mine&&!t.delay&&st!=='done')tiny+=`<a class="tkback" data-act="tkDelayAsk" data-arg="${id}">New date</a> `;
+   const ws=tkTurnIds(t).filter(i=>i&&i!==meId&&U(i));if(ws.length&&(mine||rev)&&!(rev&&st==='review'))tiny+=`<a class="tkback" data-act="tkNudge" data-arg="${id}">Remind ${esc(ws.length>1?'review team':first(U(ws[0])))}</a>`}
+  const note=t.cancelled?`<div class="tkby">Cancelled · ${esc(t.cancelled.reason||'')}</div>`:t.closed?`<div class="tkby">Closed · ${esc(tlName(t.closed.by))} · ${esc(tkHour(t.closed.at))}</div>`:'';
+  box.innerHTML=`${hd}${as?`<div class="tkas">${as}</div>`:''}${ttl}${ds}${z.join('')}<div class="tkprog"><ol class="tksteps">${steps}</ol></div>${att}${by}${note}${main||sec?`<div class="tkact1">${main}</div><div class="tkact2">${sec}</div>`:''}${tiny?`<div class="tktiny">${tiny}</div>`:''}`;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&box.animate)[...box.children].forEach(x=>x.animate([{opacity:0},{opacity:1}],{duration:200,delay:60,fill:'backwards'}));
+ }catch(e){console.warn(e)}return r}}
+/* approve (review → done) for management, the post producer, the follow-up and the one who requested it */
+ACT.tkApv=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.status!=='review'||!(tkRv()||tkIsF(t)||t.by===meId))return;window.__tkTake=!tkCan(t,'done');ACT.taskMove(id+'|1',null,{});window.__tkTake=false;const u=S.tasks.find(x=>x.id===id);if(u&&u.status==='done')try{taskModal(u)}catch(e){}};
+ACT.tkRejAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.closed||!(tkRv()||tkIsF(t)||t.by===meId))return;
+ modal('Reject',`<form data-form="tkRej" data-arg="${esc(id)}" class="formgrid"><label class="full">What needs to change?<textarea name="note" required rows="3" maxlength="300"></textarea></label><div class="full row"><a class="btn ghost" data-act="tkReopenA" data-arg="${esc(id)}">Back</a><button class="btn pri right" type="submit">Send back</button></div></form>`)};
+FORM.tkRej=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t||t.closed)return;const note=String(fd.get('note')||'').trim();if(!note)return toast('Write a reason','bad');
+ const prev=t.status;t.status='doing';t.notes=(t.notes||[]).concat({id:uid('c'),by:meId,at:Date.now(),text:'Rejected · '+note}).slice(-60);tlLog(t,'status',TL_STATUS[prev],TL_STATUS.doing,note);
+ tkSay([...tAsgIds(t),tkFollow(t)].filter(i=>i&&i!==meId),`${me().name} sent "${t.title}" back to In progress`,t);save();closeModal();render();toast('Sent back to In progress','ok')};
+const tAsgIds=t=>[...new Set([t.assignee,...(t.assignees||[])].filter(Boolean))];
+ACT.tkReopenA=id=>{const t=S.tasks.find(x=>x.id===id);if(t)taskModal(t)};
+ACT.tkNoteAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ modal('Comment',`<form data-form="tkNote" data-arg="${esc(id)}" class="formgrid"><label class="full"><textarea name="text" required rows="3" maxlength="300" placeholder="Add a note under the description"></textarea></label><div class="full row"><a class="btn ghost" data-act="tkReopenA" data-arg="${esc(id)}">Back</a><button class="btn pri right" type="submit">Add note</button></div></form>`)};
+FORM.tkNote=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const text=String(fd.get('text')||'').trim();if(!text)return;
+ t.notes=(t.notes||[]).concat({id:uid('c'),by:meId,at:Date.now(),text}).slice(-60);tlLog(t,'note',null,null,text);
+ tkSay([...tAsgIds(t),tkFollow(t),t.by].filter(i=>i&&i!==meId),`${me().name} added a note to "${t.title}"`,t);save();taskModal(t)};
+/* attach: an upload space (OneDrive HUB folder, via the existing upload) */
+ACT.tkAttach=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ modal('Attach files',`<label class="dropzone tkdz" id="tkdz">${ic('upload',28)}<div style="margin-top:8px"><b style="font-weight:500">Drop files or tap to choose</b></div><input type="file" multiple hidden></label><div class="full row" style="margin-top:12px"><a class="btn ghost" data-act="tkReopenA" data-arg="${esc(id)}">Back</a></div>`);
+ const z=document.getElementById('tkdz');if(!z)return;const go=fs=>{if(!fs||!fs.length)return;if(!LIVE){toast('File upload works in the live Hub','bad');return}tkFilesAdd(id,[...fs])};
+ z.querySelector('input').onchange=e=>go(e.target.files);
+ ['dragover','dragenter'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.classList.add('over')}));z.addEventListener('dragleave',()=>z.classList.remove('over'));
+ z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');go(e.dataTransfer&&e.dataTransfer.files)})};
+/* link: a title and a link or NAS path; dropping a file on the link box fills its path */
+ACT.tkLinkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ modal('Add link',`<form data-form="tkLink" data-arg="${esc(id)}" class="formgrid"><label class="full">Title<input name="title" maxlength="60" placeholder="e.g. Final grade"></label><label class="full">Link or NAS path<input name="url" id="tklu" required maxlength="400" placeholder="https://… or /Volumes/…"></label><div class="full tiny faint">Drag a file here to fill its path.</div><div class="full row"><a class="btn ghost" data-act="tkReopenA" data-arg="${esc(id)}">Back</a><button class="btn pri right" type="submit">Add</button></div></form>`);
+ const i=document.getElementById('tklu');if(!i)return;
+ ['dragover','dragenter'].forEach(ev=>i.addEventListener(ev,e=>{e.preventDefault()}));
+ i.addEventListener('drop',e=>{e.preventDefault();const d=e.dataTransfer;if(!d)return;const u=(d.getData('text/uri-list')||d.getData('text/plain')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#');const f=d.files&&d.files[0];
+  let v=u||'';if(/^file:\/\//i.test(v))try{v=decodeURIComponent(v.replace(/^file:\/\//i,''))}catch(x){}
+  if(!v&&f)v=f.path||f.name;i.value=v;const ti=i.form&&i.form.elements.title;if(ti&&!ti.value){const b=String(v).split(/[\\/]/).filter(Boolean).pop()||'';ti.value=b.replace(/\.[a-z0-9]{1,5}$/i,'').slice(0,60)}})};
+FORM.tkLink=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const url=String(fd.get('url')||'').trim();if(!url)return;const title=String(fd.get('title')||'').trim()||url.split(/[\\/]/).filter(Boolean).pop()||url;
+ t.links=(t.links||[]).concat({id:uid('l'),title:title.slice(0,60),url,by:meId,at:Date.now()});tlLog(t,'added a link',null,null,title);save();taskModal(t)};
+ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
+ if(/^https?:\/\//i.test(v)){const l=document.createElement('a');l.href=v;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
+ try{navigator.clipboard.writeText(v).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))}catch(e){toast('Copy blocked','bad')}};
+/* starting work counts as having read it */
+{const _tm5=ACT.taskMove;ACT.taskMove=function(a,el,e){const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(t&&tAs(t,meId)&&!t.read&&t.status==='todo'){t.read=Date.now();tlLog(t,'read',null,'Read')}return _tm5.apply(this,arguments)}}
 
 /* ===== Sign-up with an invite code, approval by management, and a welcome page ===== */
 let SU_ON=false;
