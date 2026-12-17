@@ -1,6 +1,6 @@
 // @ts-nocheck
 // SCENEDROME Hub · task reminders that run without anyone having the hub open (Edge Function "hub-tasks-cron")
-// Called every 15 minutes by pg_cron (see update-2026-12-tasks-cron.sql). Deploy with "Verify JWT" OFF; it needs the
+// Called every 15 minutes by pg_cron (see update-2026-12-tasks-cron.sql; the call's timeout is set in update-2026-12-cron-health.sql). Deploy with "Verify JWT" OFF; it needs the
 // x-cron-secret header (a random secret the database generates, in push_config). Optional secrets: RESEND_API_KEY + MAIL_FROM for the email fallback.
 // Rules (same as the hub). All timings are set by the owner in the Hub (Settings -> Task reminders, saved in settings row 'brand' as tkTiming);
 // the values below are the defaults. Every reminder has a fixed id, so it is never sent twice.
@@ -19,9 +19,11 @@ Deno.serve(async (req) => {
   const c = Object.assign({}, T0, (br && br.data && br.data.tkTiming) || {});
   const now = Date.now(), hr = cairoHour(), a = +c.qFrom, b = +c.qTo;
   const quiet = !!+c.quiet && a !== b && (a > b ? (hr >= a || hr < b) : (hr >= a && hr < b));
-  const { data: tasks } = await sb.from('tasks').select('id,project_id,assignee,data');
-  const { data: projects } = await sb.from('projects').select('id,producer,data');
-  const { data: profs } = await sb.from('profiles').select('id,email,role,job,data,suspended');
+  const [{ data: tasks }, { data: projects }, { data: profs }] = await Promise.all([
+    sb.from('tasks').select('id,project_id,assignee,data'),
+    sb.from('projects').select('id,producer,data'),
+    sb.from('profiles').select('id,email,role,job,suspended'),
+  ]);
   const prod = Object.fromEntries((projects || []).map(p => [p.id, [p.producer, p.data?.cproducer].filter(Boolean)]));
   const top = (profs || []).filter(u => !u.suspended && (u.role === 'owner' || u.job === 'genmgr')).map(u => u.id);
   const rows = [];

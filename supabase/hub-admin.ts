@@ -1,7 +1,7 @@
 // SCENEDROME Hub · Edge Function "hub-admin" — create accounts, passwords, emails, suspend, remove.
 // Rules: the studio account (main owner) can do everything; owners manage everyone except other owners;
 // "Manage users & access" holders manage non-owners; "Add people" holders can create accounts.
-// Only owners remove people. Deploy with Verify JWT ON.
+// Only owners remove people. It checks the caller’s sign-in itself, so Verify JWT may be on or off.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });

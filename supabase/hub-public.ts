@@ -12,7 +12,7 @@ const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("
 // every refused sign-in takes at least this long, so timing does not show whether the username exists
 const FAIL_MS = 900;
 const pause = (since: number) => new Promise((r) => setTimeout(r, Math.max(0, since + FAIL_MS - Date.now()) + Math.random() * 150));
-// Attempt counter kept in the database (hub_rate_hit, functions.sql) so it survives restarts and is shared by
+// Attempt counter kept in the database (hub_rate_hit, update-2026-12-rate-limit-push.sql) so it survives restarts and is shared by
 // all instances. The in-memory counter always runs too, and is the only one if the SQL has not been applied.
 // deno-lint-ignore no-explicit-any
 const over = async (admin: any, k: string, max: number, windowS = 600) => {
