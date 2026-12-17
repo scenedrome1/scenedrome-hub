@@ -6575,19 +6575,26 @@ const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
 const dwSay=(p,ids,lines)=>window.__notifyL(ids,`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
 const dwNm=k=>k==='copy'?'Copy':'Convert';
 const dwAsk=(p,d,k)=>modal(dwNm(k)+' time · DAY '+pad2(d.n),`<form data-form="dwConvert" class="formgrid"><input type="hidden" name="pid" value="${p.id}"><input type="hidden" name="did" value="${d.id}"><input type="hidden" name="st" value="${k}"><label class="full">Expected time<input name="ct" placeholder="hh:mm:ss, e.g. 00:45:00" autofocus></label><div class="full row" style="justify-content:flex-end;gap:8px"><a class="btn sm" data-act="dwSkip" data-arg="${p.id}|${d.id}|${k}">Skip</a><button class="btn sm pri" type="submit">Start</button></div></form>`);
-const dwStart=(p,d,sec,k)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0};
+const dwStart=(p,d,sec,k)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
  S.tasks.push(Object.assign({id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:ppl[0]||null,assignees:ppl,stage:0,status:'doing',prio:'high',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. Press End on the day when it finishes.'},sec?{due:Date.now()+sec*1000}:{}));
- dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' expected':'')]);save()};
+ dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);save()};
 const dwFind=(p,id)=>p&&pDays(p).find(x=>x.id===id);
 FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.get('did')));const k=String(fd.get('st')||'convert');if(!d)return;const raw=String(fd.get('ct')||'').trim();const sec=dwSec(raw);if(raw&&!sec){toast('Use hh:mm:ss, or press Skip','bad');return}
  dwStart(p,d,sec,k);closeModal();render()};
+/* the set time is up: one alert per stage, from whichever team member's Hub is open first */
+setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
+ (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
+  if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;const ppl=dwAll(p);if(!ppl.includes(u.id)&&!isOwner())return;
+  t.al=1;ch=true;const line='Day'+d.n+' · '+k+' time done';const n0=S.notifs.length;dwSay(p,ppl,[line]);
+  S.notifs.slice(0,Math.max(0,S.notifs.length-n0)).forEach(n=>{if(U(t.by))n.by=t.by});toast(line,'ok')})));
+ if(ch)save()}catch(e){console.warn('[hub] timers',e)}},20000);
 const dwReady=(a)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwFind(p,id);return p&&d&&canEditFlow(p)&&(k==='copy'||k==='convert')?{p,d,k}:null};
 Object.assign(ACT,{
  dwSkip:a=>{const[pid,did,k]=String(a).split('|');const p=P(pid);const d=dwFind(p,did);if(!d)return;dwStart(p,d,0,k);closeModal();render()},
  dayStart:a=>{const x=dwReady(a);if(x)dwAsk(x.p,x.d,x.k)},
  dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;
   const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
-  dwSay(p,dwAll(p),['Day'+d.n+' · '+k+' '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
+  dwSay(p,dwAll(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
  dayTmReset:a=>{const x=dwReady(a);if(!x)return;const{d,k}=x;const i=DAYCK.findIndex(q=>q[0]===k);DAYCK.slice(i).forEach(([q])=>{d[q]=false;if(d.tm)delete d.tm[q]});
   S.tasks.forEach(q=>{if(q.timer&&q.timer.dayId===d.id&&q.status==='doing')q.status='done'});save();render()}});
 const _dwBase=CHG.dayF;
