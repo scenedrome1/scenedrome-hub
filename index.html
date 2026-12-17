@@ -8757,7 +8757,7 @@ const nMigrate=()=>{const mine=S.notifs.filter(n=>n.to===meId&&!n.lines);if(!min
  const who=n=>{if(n.by&&U(n.by))return n.by;const a=S.users.filter(u=>u.name&&String(n.text||'').startsWith(u.name)).sort((x,y)=>y.name.length-x.name.length)[0];return a?a.id:null};
  mine.forEach(n=>{if(!n.by){const a=who(n);if(a)n.by=a}const pn=n.link&&n.link.v==='project'&&P(n.link.p)?P(n.link.p).name:'';
   const m=/^.+? made \d+ updates on .+?: (.+)$/.exec(String(n.text||''));const items=m?m[1].split(' · '):[String(n.text||'')];
-  const W=U(n.to)&&U(n.to).role==='owner'?'a team member':'';n.lines=items.map(t=>({t:nLine(t,n.by,pn,W),l:Object.assign({},n.link)}))});
+  const W=n.by&&pn&&U(n.to)&&U(n.to).role==='owner'?'a team member':'';n.lines=items.map(t=>({t:nLine(t,n.by,pn,W),l:Object.assign({},n.link)}))});
  const gone=new Set(),open=new Map();
  mine.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(n=>{if(!n.by||!n.link||n.link.v!=='project'||!n.link.p)return;const k=n.by+'|'+n.link.p;const o=open.get(k);
   if(o&&(n.ts||0)-(o.ts||0)<NB_MS){n.lines.forEach(ln=>{const same=o.lines.find(x=>x.t===ln.t);if(same)same.c=(same.c||1)+1;else o.lines.push(ln)});o.ts=n.ts;o.read=!!(o.read&&n.read);gone.add(n)}else open.set(k,n)});
