@@ -1639,6 +1639,8 @@ const isExt=u=>['client','partner'].includes((u||me()).role);
 const isStaff=u=>!isExt(u||me());
 /* workflow details (days, scenes, steps) go to the studio team only, never to clients or partner studios */
 function wfOk(p,id){const u=U(id);return !!u&&isStaff(u)&&u.role!=='client'&&u.role!=='partner'&&!(window.SIDE&&SIDE.isClient&&p&&SIDE.isClient(p,u))}
+const dayStore=p=>!!p&&isStaff()&&(can('storage.view')||can('storage.manage')||canStorage(p));
+const DSOV={on:0};const _cefS=canEditFlow;canEditFlow=function(p){return _cefS(p)||(DSOV.on>0&&dayStore(p))};
 function can(k,u){u=u||me();if(!u)return false;if(u.role==='owner')return u.job==='founder'||!(u.access&&u.access[k]===false);if(isExt(u))return false;return !!(u.access&&u.access[k])}
 /* the project's two producers: whoever is assigned on the project, whatever their job title — both have the same rights */
 const prods=p=>p?[...new Set([p.producer,p.cproducer].filter(Boolean))]:[];
@@ -3909,7 +3911,7 @@ const dckT=(d,k,en,ce)=>{const t=(d.tm||{})[k]||{};
  if(t.e)return`<span class="tmr ok">✓ ${t.s?tmHms((t.e-t.s)/1000):'done'}${ce?` <a data-act="dayTmReset" data-arg="${d.id}|${k}" title="Reset">↺</a>`:''}</span>`;
  if(t.s)return`<span class="tmr run"><b class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</b>${ce?` <a class="btn sm" data-act="dayEnd" data-arg="${d.id}|${k}">■ End</a>`:''}</span>`;
  return ce&&en?`<a class="btn sm" data-act="dayStart" data-arg="${d.id}|${k}">▶ Start</a>`:'<span class="tiny faint">—</span>'};
-setInterval(()=>{let ex=false;document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{const el=(Date.now()-(+e.dataset.t0))/1000;e.textContent=tmHms(el);if(+e.dataset.x&&el>=+e.dataset.x)ex=true});if(ex&&!(document.getElementById('modal')||{}).innerHTML)render()},1000);
+setInterval(()=>{let ex=false;document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{const el=(Date.now()-(+e.dataset.t0))/1000;const X=+e.dataset.x;e.textContent=tmHms(X?Math.max(0,X-el):el);if(X&&el>=X)ex=true});if(ex&&!(document.getElementById('modal')||{}).innerHTML)render()},1000);
 const dayCk=d=>DAYCK.filter(([k])=>d[k]).length;
 const _dayF29=CHG.dayF;CHG.dayF=(a,el)=>{const[id,f]=a.split('|');if(DAYCK.some(x=>x[0]===f)){const p=bkPrep();const d=p&&pDays(p).find(x=>x.id===id);if(!d||!canEditFlow(p))return;d[f]=el.checked;if(!el.checked)(DAYDOWN[f]||[]).forEach(k=>{d[k]=false;if(d.tm)delete d.tm[k]});save();render();return}_dayF29(a,el)};
 const _db29=dayBlock;dayBlock=function(p,d,ce,mg){let h=_db29(p,d,ce,mg);const n=dayCk(d);
@@ -5604,7 +5606,7 @@ const orig=(p,dayId)=>ST(p).files.filter(f=>f.kind==='original'&&fk(f)===(dayId|
 const dayGB=(p,dayId)=>orig(p,dayId).reduce((a,f)=>a+(+f.gb||0),0);
 const hasSet=d=>d&&d.gbSet!=null&&d.gbSet!==''&&isFinite(+d.gbSet);
 const daySize=(p,id)=>{const d=pDays(p).find(x=>x.id===id);return hasSet(d)?+d.gbSet:dayGB(p,id)};
-const dsEdit=p=>!!p&&isStaff()&&(isMgmt()||isProd(p,meId)||['main','a1'].includes(pRole(p)));
+const dsEdit=p=>!!p&&isStaff()&&(isMgmt()||isProd(p,meId)||['main','a1'].includes(pRole(p))||dayStore(p));
 const parseSz=v=>{const m=String(v||'').trim().replace(',','.').match(/^([\d.]+)\s*(tb|t|gb|g)?$/i);if(!m)return null;const n=parseFloat(m[1]);return isFinite(n)?n*(/^t/i.test(m[2]||'')?1000:1):null};
 const szLabel=(p,d)=>{const auto=dayGB(p,d.id);return`<label>Data size${dsEdit(p)?`<input type="text" inputmode="decimal" placeholder="${auto?fg(auto):'e.g. 850 GB'}" value="${hasSet(d)?esc(fg(+d.gbSet)):''}" data-change="daySz" data-arg="${d.id}">`:`<div>${daySize(p,d.id)?fg(daySize(p,d.id)):'—'}</div>`}</label>`};
 window.hubSzLabel=szLabel;
@@ -6720,7 +6722,7 @@ const step=(d,k,ce)=>{const t=(d.tm||{})[k]||{};const done=!!d[k],en=dayEn(d,k),
  const cls=done?'done':over?'tdn':run?'run':en?'rdy':'wait';let meta='';
  if(done){const dur=t.s&&t.e?tmHms((t.e-t.s)/1000):'';const w=t.by?who(t.by):'';meta=[dur,w].filter(Boolean).join(' · ')||''}
  else if(over)meta='⏱ Ready';
- else if(run)meta=`<span class="tmrv" data-t0="${t.s}" data-x="${t.x||0}">${tmHms((Date.now()-t.s)/1000)}</span>`;
+ else if(run)meta=`<span class="tmrv" data-t0="${t.s}" data-x="${t.x||0}">${tmHms(t.x?Math.max(0,t.x-(Date.now()-t.s)/1000):(Date.now()-t.s)/1000)}</span>`;
  else if(!en)meta='after '+(DAYNEED[k]||[]).map(x=>LAB[x]).join(' + ');
  const tip=done?'Tap to reopen':over?'Tap to approve':run?'Tap when it finishes':timed?'Tap to set a timer':'Tap to mark done';
  const sw=ce&&(en||done)?` data-act="dayTog" data-arg="${d.id}|${k}" title="${tip}"`:'';
@@ -6739,7 +6741,7 @@ dayBlock=function(p,d,ce,mg){try{dayMig(p,d)}catch(e){console.warn('[hub] day mi
  const foot=rest.filter(isFoot),mid=rest.filter(x=>!isFoot(x));
  const l1=document.createElement('div');l1.className='dn1';
  l1.innerHTML=`<label class="dnm">DAY ${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:pad2(d.n)}</label>${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<span>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</span>`}<span class="dsp"></span>${window.hubSzLabel?window.hubSzLabel(p,d):''}`;
- loc.className='dn2';const l3=document.createElement('div');l3.innerHTML=prog(d,ce);
+ loc.className='dn2';const l3=document.createElement('div');l3.innerHTML=prog(d,ce||dayStore(p));
  const ctl=document.createElement('div');ctl.className='dctl';[l1,l3.firstElementChild,loc].forEach(x=>ctl.appendChild(x));
  body.innerHTML='';[ctl,...mid,dl3,add,...foot].forEach(x=>x&&body.appendChild(x));return root.outerHTML};
 const dwPut=(f,sec)=>{const{d,h,m}=dwTM(sec);const v=d*86400+h*3600+m*60;const q=n=>String(n).padStart(2,'0');f.querySelector('[name=ct]').value=v?tmHms(v):'';f.querySelector('[data-u=d]').textContent=q(d);f.querySelector('[data-u=h]').textContent=q(h);f.querySelector('[data-u=m]').textContent=q(m)};
@@ -6765,6 +6767,10 @@ const _c2=CHG.dayF;CHG.dayF=function(a,el){const[id,f]=String(a).split('|');cons
  if(f==='received'&&d&&!was&&d.received&&el&&el.checked){try{dwSay(p,dwAll(p),['Day'+d.n+' · received · ready to copy & convert']);save()}catch(e){console.warn('[hub] recv',e)}}return r};
 }
 
+{const ov=f=>function(){DSOV.on++;try{return f.apply(this,arguments)}finally{DSOV.on--}};
+ ['dayStep','dayDone','dayTog','dayUndo','dwSkip','dayStart','dayEnd','dayTmReset','dwAdj'].forEach(n=>{if(ACT[n])ACT[n]=ov(ACT[n])});
+ if(FORM.dwConvert)FORM.dwConvert=ov(FORM.dwConvert);
+ const _cd=CHG.dayF;CHG.dayF=function(a,el){return DAYCK.some(x=>x[0]===String(a).split('|')[1])?ov(_cd).apply(this,arguments):_cd.apply(this,arguments)}}
 })();
 
 /* opening a storage card or drive row scrolls it to the top of the screen */
