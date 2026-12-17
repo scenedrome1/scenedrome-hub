@@ -6599,7 +6599,7 @@ setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let
   if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;
   const to=[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
   if(!to.includes(u.id)&&!isOwner())return;
-  t.al=1;ch=true;const line=dwNm(k)+' Day'+d.n+' ready';const n0=S.notifs.length;const txt=me().name+' '+line+' — '+p.name;
+  t.al=1;ch=true;const line=dwNm(k)+' Day'+d.n+' ready';const n0=S.notifs.length;const txt=((U(t.by)||me()).name)+' '+line+' — '+p.name;
   const keep=meId;meId='';try{window.__notifyL(to,txt,dwLink(p),[{t:line,l:dwLink(p)}])}finally{meId=keep}
   S.notifs.slice(0,Math.max(0,S.notifs.length-n0)).forEach(n=>{if(U(t.by))n.by=t.by});toast(line,'ok')})));
  if(ch)save()}catch(e){console.warn('[hub] timers',e)}},20000);
