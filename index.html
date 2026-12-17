@@ -10524,13 +10524,11 @@ const backfill=u=>{if(u){const k=new Set();S.notifs=S.notifs.filter(n=>{if(!(n.t
 const grp=k=>items(me()).filter(i=>i.p.id+'|'+i.v.id===k);
 IC.heart='<path d="M12 20.5s-7.5-4.7-9.5-9.4C1.2 7.9 3.2 4.5 6.7 4.5c2 0 3.6 1.1 5.3 3.3 1.7-2.2 3.3-3.3 5.3-3.3 3.5 0 5.5 3.4 4.2 6.6-2 4.7-9.5 9.4-9.5 9.4z"/>';
 const find=id=>items(me()).find(i=>i.id===id);
-/* the other alerts that used to sit in the red card (mentions, approvals, change requests, urgent) — video comments are already covered by the rows above, so alerts that point at one are left out */
-const xs=u=>{try{return window.DBP.H.dbUrgent(u).filter(n=>!(n.link&&n.link.rv))}catch(e){return[]}};
 window.__RU={RU,items};DWDEF.rvu='overview';WID.push('rvu');
 DWR.axr=u=>{const L=((window.__AX&&window.__AX.list())||[]).filter(b=>{const p=P(b.project);return p&&isStaff(u)&&(isOwner(u)||isMgmt(u)||isProd(p,u.id))}).sort((x,y)=>x.start-y.start);if(!L.length)return'';
  return`<div class="card dbc c-coral">${dhd('Access requests','lock',L.length)}${L.map(b=>{const by=U(b.by),fo=U(b.for),p=P(b.project);return`<div class="dbrow"><span class="grow"><b>“${esc(by?by.name:'?')}” — give access to “${esc(fo?fo.name:'?')}”</b><i>${esc(b.label||'')} · ${esc(p?p.name:'')}</i></span><span class="rvuac"><a class="rvuok" data-act="axOk" data-arg="${b.id}" title="Approve" aria-label="Approve">${ic('check',16)}</a><a class="rvuok lk" data-act="axNo" data-arg="${b.id}" title="Decline" aria-label="Decline">${ic('x',16)}</a></span></div>`}).join('')}</div>`};
 DWDEF.axr='overview';WID.push('axr');window.__AXcard=DWR.axr;
-DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length+xs(u).filter(n=>n.ts>s).length;
+DWN.rvu=(u,s)=>items(u).filter(i=>i.ts>s).length;
 const RS=new Set();
 /* swipe a Comments & reviews row to the right to hide it (mark noticed) */
 {let sw=null,moved=false;document.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('.rvur');if(!r||e.button>0||e.target.closest('.rvuok,.rvuck,.rvuac'))return;sw={r,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId};moved=false},true);
@@ -10539,30 +10537,27 @@ const RS=new Set();
  const end=e=>{if(!sw||(e.pointerId!==sw.id))return;const s=sw;sw=null;if(!s.on)return;const k=s.r.dataset.arg;s.r.classList.remove('sw');if(s.dx>Math.min(110,s.r.offsetWidth*.3)){s.r.classList.add('swo');setTimeout(()=>{if(k)ACT.rvuOk(k)},200)}else{s.r.style.transform='';s.r.style.opacity=''}};
  document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
  document.addEventListener('click',e=>{if(moved&&e.target.closest&&e.target.closest('.rvur')){e.stopPropagation();e.preventDefault();moved=false}},true)}
-DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u),X=xs(u);RU.n=L.length;if(!L.length&&!X.length)return'';
+DWR.rvu=u=>{if(!isStaff(u)||['client','partner'].includes(u.role))return'';setTimeout(load,0);const L=items(u);RU.n=L.length;if(!L.length)return'';
  const G=new Map();L.forEach(i=>{const k=i.p.id+'|'+i.v.id;(G.get(k)||G.set(k,{k,p:i.p,v:i.v,L:[]}).get(k)).L.push(i)});
- const P_=new Map();[...G.values()].forEach(g=>(P_.get(g.p.id)||P_.set(g.p.id,{p:g.p,G:[],N:[]}).get(g.p.id)).G.push(g));
- X.forEach(a=>{const l=a.link||{},p=l.v==='project'?P(l.p):null,k=p?p.id:'_';(P_.get(k)||P_.set(k,{p,G:[],N:[]}).get(k)).N.push(a)});
+ const P_=new Map();[...G.values()].forEach(g=>(P_.get(g.p.id)||P_.set(g.p.id,{p:g.p,G:[]}).get(g.p.id)).G.push(g));
  let n=0;const cap=1e9,col=q=>{try{return pcol(q.id)}catch(e){return'var(--gold,#d6a03d)'}};
- const rows=[...P_.values()].map(pp=>{if(n>=cap)return'';const gs=pp.G.slice(0,Math.max(0,cap-n));n+=gs.length+pp.N.length;
-  return`<div class="rvup"><i style="background:${pp.p?col(pp.p):'var(--faint,#8a998f)'}"></i><b>${pp.p?esc(pp.p.name):'General'}</b><span>${pp.G.reduce((a,g)=>a+g.L.length,0)+pp.N.length}</span></div>`+pp.N.map(nt=>{const x=nt.by&&U(nt.by),q=window.__nParts?window.__nParts(nt):{L:[{t:nt.text}],w:''},l0=((q.L[0]||{}).t||'')+(q.L.length>1?' +'+(q.L.length-1)+' more':''),fresh=Date.now()-nt.ts<36e5,cl=/changes|urgent|priority/i.test(nt.text)?'#e0704f':/approved/i.test(nt.text)?'#3fcf9b':'var(--gold,#d6a03d)',sb=[x?first(x):'',pp.p?'':q.w].filter(Boolean).join(' · ');
-   return dRow('rvuN',esc('n:'+nt.id),`<span class="rvuck ph" aria-hidden="true"></span><span class="rvun ${fresh?'nw':''}" style="--rc:${cl}">${x?av(x,30):''}</span>`,l0,(sb?sb+' · ':'')+ago(nt.ts),`<span class="rvuac"><span class="rvuok" data-act="rvuOk" data-arg="${esc('n:'+nt.id)}" title="Done, hide" aria-label="Done, hide">${ic('check',15)}</span></span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')+gs.map(g=>{const a=g.L[0],x=U(a.user),nm=x?first(x):'Someone',ch=g.L.some(i=>!i.c&&!i.ok),ok=!ch&&g.L.every(i=>!i.c&&i.ok),fresh=Date.now()-a.ts<36e5;
+ const rows=[...P_.values()].map(pp=>{if(n>=cap)return'';const gs=pp.G.slice(0,Math.max(0,cap-n));n+=gs.length;
+  return`<div class="rvup"><i style="background:${pp.p?col(pp.p):'var(--faint,#8a998f)'}"></i><b>${pp.p?esc(pp.p.name):'General'}</b><span>${pp.G.reduce((a,g)=>a+g.L.length,0)}</span></div>`+gs.map(g=>{const a=g.L[0],x=U(a.user),nm=x?first(x):'Someone',ch=g.L.some(i=>!i.c&&!i.ok),ok=!ch&&g.L.every(i=>!i.c&&i.ok),fresh=Date.now()-a.ts<36e5;
    const sub=(a.c?`${nm}${a.t!=null?' @'+T(a.t):''}: ${a.text}`:`${nm} ${a.ok?'approved':'asked for changes'}${a.text?': '+a.text:''}`).slice(0,90)+' · '+ago(a.ts);
    return dRow('rvuGo',esc(g.k),`<span class="rvuck ${RS.has(g.k)?'on':''}" data-act="rvuSel" data-arg="${esc(g.k)}" role="checkbox" aria-checked="${RS.has(g.k)}" aria-label="Select"></span><span class="rvun ${fresh?'nw':''}" style="--rc:${ch?'#e0704f':ok?'#3fcf9b':'var(--gold,#d6a03d)'}">${x?av(x,30):''}</span>`,g.v.label+(g.L.length>1?' · '+g.L.length:''),sub,`<span class="rvuac"><span class="rvuok" data-act="rvuReply" data-arg="${esc(g.k)}" title="Reply" aria-label="Reply">${ic('chat',15)}</span><span class="rvuok lk" data-act="rvuOk" data-arg="${esc(g.k)}" title="Like and hide" aria-label="Like and hide">${ic('heart',15)}</span></span>`).replace('class="dbrow"',`class="dbrow rvur" style="--i:${n}"`)}).join('')}).join('');
  const keys=[...G.keys()];[...RS].forEach(k=>{if(!G.has(k))RS.delete(k)});const sn=RS.size,all=sn&&sn===keys.length;
  const na=RU.na;RU.na=0;
- return`<div class="card dbc c-sun${na?' rvno':''}"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length+X.length}">${L.length+X.length}</span><span class="rvubar"><a class="rvuall" data-act="rvuClr" title="Clear all" aria-label="Clear all">${ic('check',14)}Clear all</a><span class="rvuck ${all?'on':sn?'part':''}" data-act="rvuSelAll" role="checkbox" aria-checked="${all?'true':sn?'mixed':'false'}" title="Select all"></span><a class="rvuall ${sn?'':'off'}" data-act="rvuAccSel" title="Who can see the selected videos" aria-label="Who can see the selected videos">${ic('lock',14)}${sn?sn:''}</a></span></div>${rows}</div>`};
+ return`<div class="card dbc c-sun${na?' rvno':''}"><div class="dbh">${ic('chat',16)}Comments &amp; reviews<span class="cnt" data-cnt="${L.length}">${L.length}</span><span class="rvubar"><a class="rvuall" data-act="rvuClr" title="${sn?'Clear selected':'Clear all'}" aria-label="${sn?'Clear selected':'Clear all'}">${ic('check',14)}${sn?'Clear '+sn:'Clear all'}</a><span class="rvuck ${all?'on':sn?'part':''}" data-act="rvuSelAll" role="checkbox" aria-checked="${all?'true':sn?'mixed':'false'}" title="Select all"></span><a class="rvuall ${sn?'':'off'}" data-act="rvuAccSel" title="Who can see the selected videos" aria-label="Who can see the selected videos">${ic('lock',14)}${sn?sn:''}</a></span></div>${rows}</div>`};
 Object.assign(ACT,{
  rvuGo:k=>{const g=items(me()).filter(i=>i.p.id+'|'+i.v.id===k);if(!g.length)return;const i=g[0];mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview',rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}})},
- rvuN:a=>{ACT.dbN(String(a).slice(2))},
- rvuOk:k=>{if(String(k).startsWith('n:')){const q=S.notifs.find(x=>x.id===String(k).slice(2));if(q){q.read=true;save()}render();return}mark(me(),grp(k).map(x=>x.id));render()},
+  rvuOk:k=>{mark(me(),grp(k).map(x=>x.id));render()},
  rvuReply:k=>{const g=grp(k),i=g.find(x=>x.c)||g[0];if(!i)return;mark(me(),g.map(x=>x.id));goLink({v:'project',p:i.p.id,tab:'overview'});window.__rvGo({p:i.p.id,rv:{v:i.v.id,c:i.c?i.c.id:null,ver:i.ver}}).then(()=>{if(i.c)ACT.rvReply(i.c.id)})},
  rvuAcc:k=>{const i=grp(k)[0];if(!i)return;if(i.v.gid)ACT.pvShare(i.p.id+'|'+i.v.gid);else ACT.pvEdit(i.p.id+'|'+i.v.id)},
  rvuSel:k=>{RS.has(k)?RS.delete(k):RS.add(k);RU.na=1;render()},
  rvuSelAll:()=>{RU.na=1;const ks=[...new Set(items(me()).map(i=>i.p.id+'|'+i.v.id))];if(RS.size===ks.length)RS.clear();else ks.forEach(k=>RS.add(k));render()},
  rvuAccSel:()=>{const ks=[...RS];if(!ks.length){toast('Tick videos first');return}const ms=window.__mlsel,gs=ks.map(k=>{const i=grp(k)[0];return i&&{k,pid:i.p.id,gid:i.v.gid}}).filter(Boolean),pid=gs[0]&&gs[0].pid;if(!pid)return;const mine=gs.filter(x=>x.pid===pid&&x.gid);if(!mine.length){toast('These videos have no library access list — use the lock on the video','bad');return}
   ms.pid=pid;ms.f.clear();ms.a.clear();mine.forEach(x=>ms.a.add(x.gid));const rest=gs.length-mine.length;ACT.mlSelAcc();mine.forEach(x=>RS.delete(x.k));if(rest>0)toast(rest+' more selected in other projects — repeat for them')},
- rvuClr:()=>{const L=items(me()),X=xs(me());if(!L.length&&!X.length)return;mark(me(),L.map(x=>x.id));X.forEach(q=>{q.read=true});S.notifs.forEach(q=>{if(q.to===meId&&!q.read&&q.link&&q.link.rv)q.read=true});save();RS.clear();RU.na=1;render();toast('Cleared '+(L.length+X.length),'ok')},
+ rvuClr:()=>{if(RS.size){const ks=[...RS];ks.forEach(k=>mark(me(),grp(k).map(x=>x.id)));RS.clear();RU.na=1;render();toast('Cleared '+ks.length,'ok');return}const L=items(me());if(!L.length)return;mark(me(),L.map(x=>x.id));S.notifs.forEach(q=>{if(q.to===meId&&!q.read&&q.link&&q.link.rv)q.read=true});save();RS.clear();RU.na=1;render();toast('Cleared '+L.length,'ok')},
  rvuX:()=>{V.rvuX=!V.rvuX;render()}});
 }
 /* profile: timeline + motion */
