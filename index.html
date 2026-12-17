@@ -3904,7 +3904,7 @@ const dayEn=(d,k)=>(DAYNEED[k]||[]).every(x=>d[x]);
 const tmHms=s=>{s=Math.max(0,Math.round(+s||0));const q=n=>String(n).padStart(2,'0');return q(Math.floor(s/3600))+':'+q(Math.floor(s/60)%60)+':'+q(s%60)};
 /* Copy and Convert are timed stages: Start (asks the expected time, can be skipped) → live counter → End */
 const dckT=(d,k,en,ce)=>{const t=(d.tm||{})[k]||{};
- if(t.e)return`<span class="tmr ok">✓ ${tmHms((t.e-t.s)/1000)}${ce?` <a data-act="dayTmReset" data-arg="${d.id}|${k}" title="Reset">↺</a>`:''}</span>`;
+ if(t.e)return`<span class="tmr ok">✓ ${t.s?tmHms((t.e-t.s)/1000):'done'}${ce?` <a data-act="dayTmReset" data-arg="${d.id}|${k}" title="Reset">↺</a>`:''}</span>`;
  if(t.s)return`<span class="tmr run"><b class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</b>${ce?` <a class="btn sm" data-act="dayEnd" data-arg="${d.id}|${k}">■ End</a>`:''}</span>`;
  return ce&&en?`<a class="btn sm" data-act="dayStart" data-arg="${d.id}|${k}">▶ Start</a>`:'<span class="tiny faint">—</span>'};
 setInterval(()=>{document.querySelectorAll('.tmrv[data-t0]').forEach(e=>{e.textContent=tmHms((Date.now()-(+e.dataset.t0))/1000)})},1000);
@@ -6624,6 +6624,106 @@ dayBlock=function(p,d,ce,mg){const h=_dwDB(p,d,ce,mg);
  const foot=rest.filter(isFoot),mid=rest.filter(x=>!isFoot(x));
  body.innerHTML='';[r1,r2,r3,dl2,...mid,dl3,add,...foot].forEach(x=>x&&body.appendChild(x));
  return root.outerHTML};
+
+/* ================= Day panel v2: 3 lines (day · date · status · size / locations / progress strip). Start runs a timer, Done approves with or without it. Status follows the steps. ================= */
+{
+const css=document.createElement('style');css.id='dp2-css';css.textContent=`
+.dayblk .dn1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
+.dayblk .dn1 .dnm{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0;width:auto!important;flex:0 0 auto!important;font:700 15px var(--display,inherit);letter-spacing:.05em;white-space:nowrap}
+.dayblk .dn1 .dnm input{width:64px!important;font:700 15px var(--display,inherit)}
+.dayblk .dn1 input[type=date]{width:150px!important;flex:0 0 auto}
+.dayblk .dn1 .dsp{flex:1}
+.dayblk .dn1 .lkv{width:auto!important;flex:0 0 auto!important;min-width:0;margin:0}
+.dayblk .dn1 .dnm .lkv{font:700 15px var(--display,inherit)}
+.dayblk .dn1 .dpx{width:auto!important;flex:0 0 auto;font-size:12px;padding:4px 8px}
+.dayblk .dn1>label:not(.dnm){margin:0;min-width:110px;flex:0 1 140px}
+.dayblk .dn1>.chip{flex:0 0 auto}
+.dayblk .dn2{margin-bottom:12px}
+.dpg{margin-bottom:12px}
+.dph{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.dpbar{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.dpbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--gold) 70%,#fff));transition:width .5s cubic-bezier(.2,.8,.2,1)}.dpg.all .dpbar i{background:var(--ok,#5bd69a)}
+.dpc{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.dpc b{font-weight:700}.dpc span{opacity:.7}.dpg.all .dpc{color:var(--ok,#5bd69a)}
+.dpf5{display:flex;flex-wrap:wrap;align-items:center;gap:0}
+.dpa{flex:0 0 12px;height:2px;margin:0 4px;border-radius:2px;background:var(--line)}.dpa.on{background:var(--ok,#5bd69a)}
+.dpfork{display:flex;flex-direction:column;gap:4px;padding-left:8px;border-left:2px solid var(--line);margin-left:-4px}
+.dpfork.on{border-left-color:var(--ok,#5bd69a)}
+.dst{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 8px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-height:36px;background:color-mix(in srgb,var(--panel,#0c1f1a) 70%,transparent)}
+.dst b{font-weight:600;letter-spacing:.01em}.dst small,.dst em{font-style:normal;font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums}
+.dst .dd{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid currentColor;opacity:.45;display:grid;place-items:center;font-size:10px;font-style:normal;line-height:1;box-sizing:border-box}
+.dst a{cursor:pointer;font-size:12px;line-height:1;padding:6px 8px;border-radius:7px;border:1px solid var(--line);white-space:nowrap;min-height:28px;display:inline-flex;align-items:center;box-sizing:border-box}
+.dst a:hover{border-color:var(--gold)}
+.dst a.go{background:var(--gold);color:#16130a;border-color:transparent;font-weight:700}
+.dst a.u{border:0;opacity:.5;padding:6px 4px}.dst a.u:hover{opacity:1}
+.dst.wait{opacity:.5}
+.dst.rdy{border-color:color-mix(in srgb,var(--gold) 65%,var(--line))}.dst.rdy .dd{color:var(--gold);opacity:1}
+.dst.run{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}.dst.run .dd{color:var(--gold);opacity:1;background:var(--gold);animation:dppulse 1.6s ease-out infinite}.dst.run em{color:var(--gold);font-weight:600;opacity:1}
+.dst.done{border-color:color-mix(in srgb,var(--ok,#5bd69a) 45%,var(--line));background:color-mix(in srgb,var(--ok,#5bd69a) 9%,transparent)}.dst.done .dd{color:#0c1f1a;background:var(--ok,#5bd69a);border-color:var(--ok,#5bd69a);opacity:1}.dst.done b{color:var(--ok,#5bd69a)}
+@keyframes dppulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){.dst.run .dd{animation:none}.dpbar i{transition:none}}
+@media (max-width:760px){.dph{flex-wrap:wrap;gap:4px 12px}.dpbar{flex:1 1 100%;order:2}.dpc{white-space:normal}.dpf5{flex-direction:column;align-items:stretch;gap:8px}.dpa{display:none}.dpfork{margin-left:0}.dst{width:100%}.dst b{flex:1}.dayblk .dn1>label{flex:1 1 100%}}`;
+document.head.appendChild(css);
+const LAB={received:'Received',copy:'Copy',convert:'Convert',sync:'Sync',assigned:'To Episode'};
+const dwF=(p,id)=>p&&pDays(p).find(x=>x.id===id);
+/* one-time: wrapped days get Copy + Convert done, manual shoot status is dropped (status now follows the steps) */
+const _dcRaw=dayCalc;let mgT=0;
+const dayMig=(p,d)=>{if(d.swm||PREVIEW||!canEditFlow(p))return;
+ if(d.sync||d.assigned||_dcRaw(p,Object.assign({},d,{received:false,convert:false,sync:false})).st==='wrapped'){d.copy=true;d.convert=true}
+ if(['planned','shooting','wrapped'].includes(d.status))d.status='';
+ d.swm=1;clearTimeout(mgT);mgT=setTimeout(()=>{try{save()}catch(e){}},400)};
+/* the day's shoot state follows its steps; only Moved / Cancelled stay manual */
+dayCalc=function(p,d){const m=d.status==='moved'||d.status==='cancelled';const c=_dcRaw(p,m?d:Object.assign({},d,{status:''}));
+ if(!m&&(d.received||d.copy||d.convert||d.sync||d.assigned))c.st='wrapped';return c};
+/* the stage the day is in, from the furthest step */
+const dayStage=(d,c)=>{if(d.status==='moved'||d.status==='cancelled')return[(DAY_ST.find(z=>z[0]===d.status)||[])[1],(DAY_ST.find(z=>z[0]===d.status)||[])[2]];
+ const run=['copy','convert'].filter(k=>((d.tm||{})[k]||{}).s&&!d[k]);
+ if(d.assigned)return['Ready','ok'];if(d.sync)return['Synced','ok'];
+ if(d.copy&&d.convert)return['Ready to sync','gold'];
+ if(run.length)return[run.map(k=>LAB[k]).join(' + ')+' running','gold'];
+ if(d.copy||d.convert)return[(d.copy?'Copy':'Convert')+' done','gold'];
+ if(d.received)return['Received','gold'];
+ const x=DAY_ST.find(z=>z[0]===c.st)||DAY_ST[0];return[x[1],x[2]]};
+const stChip=(d,c)=>{const[l,k]=dayStage(d,c);return`<span class="chip ${k}" style="font-size:11px">${l}</span>`};
+const who=id=>{const u=U(id);return u?String(u.name||'').split(' ')[0]:''};
+const step=(d,k,ce)=>{const t=(d.tm||{})[k]||{};const done=!!d[k],en=dayEn(d,k),timed=k==='copy'||k==='convert';const run=!done&&t.s;
+ const cls=done?'done':run?'run':en?'rdy':'wait';let h=`<i class="dd">${done?'✓':''}</i><b>${LAB[k]}</b>`;
+ if(done){const dur=t.s&&t.e?tmHms((t.e-t.s)/1000):'';const w=t.by?who(t.by):'';h+=(dur||w)?`<small>${[dur,w].filter(Boolean).join(' · ')}</small>`:'';if(ce)h+=`<a class="u" data-act="dayUndo" data-arg="${d.id}|${k}" title="Undo">↺</a>`}
+ else if(run){h+=`<em class="tmrv" data-t0="${t.s}">${tmHms((Date.now()-t.s)/1000)}</em>`;if(ce)h+=`<a class="go" data-act="dayDone" data-arg="${d.id}|${k}">✓ Done</a>`}
+ else if(en&&ce)h+=timed?`<a class="go" data-act="dayStart" data-arg="${d.id}|${k}" title="Start a timer">▶ Start</a><a data-act="dayDone" data-arg="${d.id}|${k}" title="Mark done without a timer">✓ Done</a>`:`<a class="go" data-act="dayStep" data-arg="${d.id}|${k}|1">✓ Done</a>`;
+ return`<div class="dst ${cls}">${h}</div>`};
+const prog=(d,ce)=>{const n=dayCk(d),all=n===DAYCK.length;const nx=DAYCK.filter(([k])=>!d[k]&&dayEn(d,k)).map(([k])=>LAB[k]);
+ const cd=d.copy&&d.convert;
+ return`<div class="dpg ${all?'all':''}"><div class="dph"><div class="dpbar"><i style="width:${Math.round(n/DAYCK.length*100)}%"></i></div><div class="dpc"><b>${n}/${DAYCK.length}</b> <span>${all?'· all done':'· next '+(nx.join(' + ')||'—')}</span></div></div><div class="dpf5">${step(d,'received',ce)}<span class="dpa ${d.received?'on':''}"></span><div class="dpfork ${cd?'on':''}">${step(d,'copy',ce)}${step(d,'convert',ce)}</div><span class="dpa ${cd?'on':''}"></span>${step(d,'sync',ce)}<span class="dpa ${d.sync?'on':''}"></span>${step(d,'assigned',ce)}</div></div>`};
+const _d2=dayBlock;
+dayBlock=function(p,d,ce,mg){try{dayMig(p,d)}catch(e){console.warn('[hub] day mig',e)}
+ const h=_d2(p,d,ce,mg);const t=document.createElement('template');t.innerHTML=h;const root=t.content.firstElementChild;if(!root)return h;
+ const c=dayCalc(p,d);const hd=root.querySelector('.dyrow');
+ if(hd){const lb=(DAY_ST.find(z=>z[0]===_dcRaw(p,d).st)||DAY_ST[0])[1];const old=[...hd.querySelectorAll('.chip')].find(x=>DAY_ST.some(z=>z[1]===x.textContent.trim()));if(old)old.outerHTML=stChip(d,c)}
+ const body=root.querySelector('.ep-body');if(!body||!body.querySelector('.dln2'))return root.outerHTML;
+ const loc=body.querySelector('.dln2');const lab=loc.querySelector('label');if(lab&&lab.firstChild&&lab.firstChild.nodeType===3)lab.removeChild(lab.firstChild);
+ const dl3=body.querySelector('.dl3'),add=body.querySelector('.addsc');
+ const rest=[...body.children].filter(x=>!x.matches('.dln,.dl2')&&x!==dl3&&x!==add);
+ const isFoot=x=>!x.classList.contains('tablewrap')&&!!x.querySelector('[data-act="dayDel"]');
+ const foot=rest.filter(isFoot),mid=rest.filter(x=>!isFoot(x));
+ const ex=ce?`<select class="dpx" data-change="dayF" data-arg="${d.id}|status" title="Status follows the steps; set Moved or Cancelled by hand"><option value="" ${d.status!=='moved'&&d.status!=='cancelled'?'selected':''}>Auto</option><option value="moved" ${d.status==='moved'?'selected':''}>Moved</option><option value="cancelled" ${d.status==='cancelled'?'selected':''}>Cancelled</option></select>`:'';
+ const l1=document.createElement('div');l1.className='dn1';
+ l1.innerHTML=`<label class="dnm">DAY ${ce?`<input type="number" min="1" value="${d.n}" data-change="dayF" data-arg="${d.id}|n">`:pad2(d.n)}</label>${ce?`<input type="date" value="${esc(d.date||'')}" data-change="dayF" data-arg="${d.id}|date">`:`<span>${d.date?esc(dstr(new Date(d.date).getTime())):'—'}</span>`}<span class="dsp"></span>${stChip(d,c)}${ex}${window.hubSzLabel?window.hubSzLabel(p,d):''}`;
+ loc.className='dn2';const l3=document.createElement('div');l3.innerHTML=prog(d,ce);
+ body.innerHTML='';[l1,loc,l3.firstElementChild,...mid,dl3,add,...foot].forEach(x=>x&&body.appendChild(x));return root.outerHTML};
+Object.assign(ACT,{
+ dayStep:(a,el)=>{const[id,k,v]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p)||!DAYCK.some(x=>x[0]===k))return;const on=v!=='0';if(on&&!dayEn(d,k))return;
+  CHG.dayF(id+'|'+k,{checked:on,getBoundingClientRect:()=>el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0}})},
+ /* Done: approves the step now, with the timer running or without ever starting it */
+ dayDone:a=>{const x=dwReady(a);if(!x||!dayEn(x.d,x.k))return;const{p,d,k}=x;d.tm=d.tm||{};const t=d.tm[k]||(d.tm[k]={});if(t.e)return;t.e=Date.now();t.by=t.by||meId;d[k]=true;
+  const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
+  const D='Day'+d.n;const lines=[D+' · '+k+' done'+(t.s?' · '+tmHms((t.e-t.s)/1000)+' hrs':'')];if(d.copy&&d.convert)lines.push(D+' · ready for sync');
+  dwSay(p,dwAll(p),lines);dwPop('Thank you !');save();render()},
+ dayUndo:a=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dwF(p,id);if(!d||!canEditFlow(p))return;const dn=(DAYDOWN[k]||[]).filter(q=>d[q]);
+  if(dn.length&&!confirm('Undo '+LAB[k]+' and '+dn.map(q=>LAB[q]).join(', ')+'?'))return;
+  if(k==='copy'||k==='convert')ACT.dayTmReset(id+'|'+k);else ACT.dayStep(id+'|'+k+'|0')}});
+/* Received tells the copy / convert people it is their turn */
+const _c2=CHG.dayF;CHG.dayF=function(a,el){const[id,f]=String(a).split('|');const p=bkPrep();const d=p&&dwF(p,id);const was=d&&d.received;const r=_c2.apply(this,arguments);
+ if(f==='received'&&d&&!was&&d.received&&el&&el.checked){try{dwSay(p,dwAll(p),['Day'+d.n+' · received · ready to copy & convert']);save()}catch(e){console.warn('[hub] recv',e)}}return r};
+}
 
 })();
 
