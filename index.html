@@ -5354,6 +5354,9 @@ function pjDiff(b,a){const out=[];try{
  as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k);
   if(!o){out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`);return}
   const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
+   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
+    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)out.push('merged '+tg(m)+' to Sc'+s.n+' '+epL(e.n))}});
+    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)out.push('unmerged '+tg(m)+' from Sc'+s.n+' '+epL(e.n))}})}
   if(t.day!==s.day)out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`);
   if(nv>ov){const v=s.versions[nv-1];out.push(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`)}
   else if(nv<ov)out.push(`${L} version removed`);
@@ -11094,7 +11097,12 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
  mergeCalc(p);toast('Unmerged — each scene is back to its own duration','ok');bkSave(p,hs[0])};
 {const _av=ACT.addVer;ACT.addVer=function(a){const[n,sid]=a.split('|');const p0=P(V.p);const f=p0&&scFindM(p0,n,sid);const s0=f&&f[1];const had=s0?(s0.versions||[]).length:0;_av.call(this,a);
  if(s0&&(s0.inc||[]).length&&(s0.versions||[]).length>had){const v=s0.versions[s0.versions.length-1];v.m=1;if(s0.mdur!=null)v.dur=s0.mdur;save()}}}
-/* sd-merge:end */
+
+ /* merging / unmerging tells the team in the same short format: "merged Sc13B to Sc14 EP06" */
+ {const mw=(map,name,label)=>{const f=map[name];if(typeof f!=='function'||f.__mn)return;const w=function(){const p0=P(V.p),before=p0?JSON.stringify(p0):null;let r;PNX++;try{r=f.apply(this,arguments)}finally{PNX--}
+  try{const p1=P(V.p);if(p1&&before!==null&&JSON.stringify(p1)!==before){const ls=pjDiff(JSON.parse(before),p1).filter(x=>/^(un)?merged /.test(x));if(ls.length)pjNotify(p1,label,'breakdown',false,ls)}}catch(e){console.warn('[hub] notify',e)}return r};w.__mn=1;map[name]=w};
+  mw(CHG,'scInc','merged scenes');mw(ACT,'scExc','unmerged scenes')}
+ /* sd-merge:end */
 
 })();
 
