@@ -8908,6 +8908,14 @@ const NCX={o:null,ln:null};
 const NV_CTX={finance:'Finance',team:'Team',storage:'Storage',rooms:'Rooms',calendar:'Calendar',session:'Sessions',marketing:'Marketing',client:'Clients',clients:'Clients',admin:'Admin',home:'Hub',dm:'Messages',group:'Chat',profile:'Profile',rewards:'Rewards'};
 const nFirst=u=>String(u&&u.name||'').split(' ')[0];
 const nWhere=n=>{const l=n.link||{};if(l.v==='project'&&P(l.p))return P(l.p).name;return NV_CTX[l.v]||''};
+/* copies for people it is not addressed to (owners, studio accounts) read as: "X assigned Y for Z", "X added Y to P" */
+const nThird=(text,by,W)=>{let t=String(text||'').trim();const a=by&&U(by);if(!W||!t)return t;let lead='';
+ if(a)for(const nm of [a.name,nFirst(a)]){if(nm&&t.startsWith(nm+' ')){lead=a.name;t=t.slice(nm.length+1);break}}
+ let m;const L=x=>lead?lead+' '+x:x;
+ if(m=/^assigned you (?:a task: )?[“"](.+?)[”"](?: on (.+))?$/.exec(t))return L('assigned '+W+' for “'+m[1]+'”'+(m[2]?' · '+m[2]:''));
+ if(m=/^assigned you a task: (.+?)(?: · (.+))?$/.exec(t))return L('assigned '+W+' for “'+m[1]+'”'+(m[2]?' · '+m[2]:''));
+ t=t.replace(/\byou(?:’|')re\b/gi,W+' is').replace(/\byour\b/gi,W+'’s').replace(/\byou\b/gi,W);
+ return L(t)};
 const nNames=(orig,to)=>{const a=[...new Set(orig||[])].filter(i=>U(i));const nm=a.map(i=>i===to?'you':U(i).name);return nm.length>3?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', ')};
 const nRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const nTail='(?: — [^—]*)?$';
@@ -8924,8 +8932,8 @@ const NR=[
  [/^You now have access to .*$/,(m,W)=>'added '+W],
  [/^You(?:’|')re now the (.+?) producer on .*$/,(m,W)=>'added '+W+' as '+m[1]+' producer'],
  [/^(?:added|removed) you (?:to|from) .*$/,(m,W,t)=>(/^added/.test(t)?'added ':'removed ')+W],
- [/^assigned you (?:a task: )?[“"](.+?)[”"](?: on .*)?$/,(m,W)=>'task “'+m[1]+'” → '+W],
- [/^assigned you a task: (.+?)(?: · [^:]*)?$/,(m,W)=>'task “'+m[1]+'” → '+W],
+ [/^assigned you (?:a task: )?[“"](.+?)[”"](?: on .*)?$/,(m,W)=>W==='you'?'assigned you “'+m[1]+'”':'assigned '+W+' for “'+m[1]+'”'],
+ [/^assigned you a task: (.+?)(?: · [^:]*)?$/,(m,W)=>W==='you'?'assigned you “'+m[1]+'”':'assigned '+W+' for “'+m[1]+'”'],
  [/^handed you (.+?)(?: — [^—]*)?$/,(m,W)=>m[1]+' → '+W],
  [/^moved [“"](.+?)[”"] to (.+)$/,m=>'task “'+m[1]+'” → '+m[2]],
  [/^uploaded files(?: to .*)?$/,()=>'files uploaded'],
@@ -8970,13 +8978,14 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
  added.forEach(n=>{const proj=n.link&&n.link.v==='project'&&n.link.p;const pn=proj?((P(n.link.p)||{}).name||''):'';
   const who=orig&&!orig.includes(n.to)?nNames(orig,n.to):'';
   n.lines=ex&&ex.length?ex.map(x=>({t:x.t||x,l:Object.assign({},x.l||n.link)})):[{t:nLine(n.text,n.by,pn,who),l:Object.assign({},n.link)}];
+  if(who)try{n.text=nThird(n.text,n.by,who)}catch(e){}
   if(!proj||!n.by)return;
   const prev=S.notifs.find(o=>o!==n&&!o.read&&o.to===n.to&&o.by===n.by&&o.bt&&o.lines&&o.link&&o.link.p===n.link.p&&Date.now()-o.bt<NB_MS);
   if(!prev){n.bt=Date.now();return}
   const L=prev.lines;n.lines.forEach(ln=>{const same=L.find(x=>x.t===ln.t);if(same)same.c=(same.c||1)+1;else L.push(ln)});
   prev.bn=(prev.bn||1)+1;prev.ts=Date.now();
   if(L.length>1)prev.link={v:'project',p:prev.link.p,tab:'overview'};
-  prev.text=`${(U(n.by)||{}).name||'Someone'} · ${pn||'project'}: ${L.map(x=>x.t).join(' · ')}`;
+  {const nm=(U(n.by)||{}).name||'Someone',jn=L.map(x=>x.t).join(' · ');prev.text=/^(assigned|added|removed|mentioned|moved|created|handed|sent|set|asked)\b/.test(jn)?`${nm} ${jn} · ${pn||'project'}`:`${nm} · ${pn||'project'}: ${jn}`}
   S.notifs=S.notifs.filter(x=>x!==n)});
  return r};
 /* the bell list: same look for every alert (new and old) */
