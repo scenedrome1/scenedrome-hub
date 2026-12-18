@@ -8118,7 +8118,7 @@ Object.assign(ACT,{
  mlM:a=>{const[op,pid,id]=String(a).split('|');closeMenu();const s=S_(pid);
   if(op==='upa'){UT={pid,folder:id||null};pickFiles()}
   else if(op==='upf'){UT={pid,folder:id||null};pickFolder()}
-  else if(op==='nf'){s.cur=id||null;ACT.mlNewFolder(pid)}
+  else if(op==='nf'){s.cur=id||null;s.nfp=id||null;ACT.mlNewFolder(pid)}
   else if(op==='go')ACT.mlGo(pid+'|'+id)
   else if(op==='fe')ACT.mlFolderEdit(pid+'|'+id)
   else if(op==='fd')ACT.mlFolderDel(pid+'|'+id)
@@ -8456,7 +8456,7 @@ Object.assign(ACT,{
   ACT.rvOpen(pid+'|'+pv.id)}
 });
 Object.assign(FORM,{
- mlFolder:async(fd,a)=>{const[pid,fid]=String(a).split('|');const s=S_(pid);const users=fd.getAll('acc').map(String);let name=String(fd.get('name')||'').trim();try{if(fid){const f=s.folders.find(x=>x.id===fid);if(fd.has('keepname'))name=f.name;if(!name)return;const body={action:'folder_update',id:fid,name};const was=((f.access||{}).users||[]);if(!fd.has('noacc'))body.users=users;await call(body);f.name=name;if(!fd.has('noacc')){f.access={users};window.accNote(P(pid),users.filter(i=>!was.includes(i)),`Folder “${name}” is now open to you`)}}else{if(!name)return;const r=await call({action:'folder_create',project_id:pid,name,parent:(OV&&OV.pid===pid?OV.cur:s.cur)||null,users});s.folders.push(r.folder);window.accNote(P(pid),users,`Folder “${name}” is now open to you`)}closeModal();render()}catch(e){toast(String(e.message||e),'bad')}},
+ mlFolder:async(fd,a)=>{const[pid,fid]=String(a).split('|');const s=S_(pid);const users=fd.getAll('acc').map(String);let name=String(fd.get('name')||'').trim();try{if(fid){const f=s.folders.find(x=>x.id===fid);if(fd.has('keepname'))name=f.name;if(!name)return;const body={action:'folder_update',id:fid,name};const was=((f.access||{}).users||[]);if(!fd.has('noacc'))body.users=users;await call(body);f.name=name;if(!fd.has('noacc')){f.access={users};window.accNote(P(pid),users.filter(i=>!was.includes(i)),`Folder “${name}” is now open to you`)}}else{if(!name)return;const r=await call({action:'folder_create',project_id:pid,name,parent:(s.nfp&&s.folders.some(x=>x.id===s.nfp)?s.nfp:null),users});s.folders.push(r.folder);window.accNote(P(pid),users,`Folder “${name}” is now open to you`)}closeModal();render()}catch(e){toast(String(e.message||e),'bad')}},
  mlFMove:async(fd,a)=>{const[pid,fid]=String(a).split('|');const to=String(fd.get('to')||'')||null;try{await call({action:'folder_update',id:fid,parent:to});await reload(pid);closeModal();toast('Moved','ok')}catch(e){toast(String(e.message||e),'bad')}},
  mlMove:async(fd,a)=>{const[pid,id]=String(a).split('|');const to=String(fd.get('to')||'')||null;const mode=String(fd.get('mode')||'move');const s=S_(pid);const f=s.files.find(x=>x.id===id);try{if(mode==='mirror'){if(!to){toast('Pick a folder to mirror into','bad');return}await call({action:'file_mirror',group_id:f.group_id,folder_id:to})}else await call({action:'file_move',id,folder_id:to});await reload(pid);closeModal();toast(mode==='mirror'?'Mirrored':'Moved','ok')}catch(e){toast(String(e.message||e),'bad')}},
  mlAV:async(fd,a)=>{const[pid,id]=String(a).split('|');await asVersion(pid,id,String(fd.get('to')||''));closeModal()}
