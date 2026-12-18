@@ -10622,9 +10622,8 @@ Object.assign(ACT,{sesCancel:async id=>{if(!confirm('Cancel this request?'))retu
 const _n=ACT.notif,_d=ACT.dbN;ACT.notif=id=>{if(!open(S.notifs.find(x=>x.id===id)))_n(id)};if(_d)ACT.dbN=id=>{if(!open(S.notifs.find(x=>x.id===id)))_d(id)}}
 /* comments & reviews card: last 7 days, noticed per person */
 {const WK=6048e5,D3=3*864e5,RU={cm:[],vw:[],at:0,busy:0,n:-1};
-const OKX=/^[\s\W_]*(ok(ay)?|okey|k|good|great|nice|approved?|thanks?|thank you|done|fine|perfect|👍|تمام|اوكي|أوكي|اوك|موافق|ممتاز|حلو|شكرا|شكراً)[\s\W_]*$/iu;
-/* auto-resolved: a plain OK, a reply or like from someone else (or me), or someone else opened the video since */
-const auto=(c,v,u)=>OKX.test(String(c.text||''))||RU.cm.some(x=>(x.re===c.id&&!x.like&&(x.user!==c.user||x.user===u.id))||(x.like&&x.vid===c.vid&&x.user!==c.user&&x.ts>c.ts))||!!(v.gid&&RU.vw.some(w=>w.group_id===v.gid&&w.user_id!==c.user&&Date.parse(w.started)>c.ts));
+/* auto-resolved: a reply or like from someone else (or me), or someone else opened the video since */
+const auto=(c,v,u)=>RU.cm.some(x=>(x.re===c.id&&!x.like&&(x.user!==c.user||x.user===u.id))||(x.like&&x.vid===c.vid&&x.user!==c.user&&x.ts>c.ts))||!!(v.gid&&RU.vw.some(w=>w.group_id===v.gid&&w.user_id!==c.user&&Date.parse(w.started)>c.ts));
 /* cleared items are also kept on this device and merged back in, so a stale server copy can never bring them back */
 const rvLK=u=>'sd-rvseen-'+u.id;const seenOf=u=>{const s=u.rvSeen||(u.rvSeen={});if(!s.__ls){Object.defineProperty(s,'__ls',{value:1});try{const l=JSON.parse(localStorage.getItem(rvLK(u))||'{}');for(const k in l)if(!(s[k]>=l[k]))s[k]=l[k]}catch(e){}}return s};
 const T=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
