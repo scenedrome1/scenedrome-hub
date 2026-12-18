@@ -717,6 +717,11 @@ html.still .content>*,html.still .content.entering,html.still .msg,html.still .m
 .sbx.open .sbx-list{display:block}
 .sbx-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;cursor:pointer}
 .sbx-opt i{font-style:normal;font-size:12px;opacity:.6;white-space:nowrap}
+.sbx[data-src=scmerge] .sbx-list{right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 48px)}
+.sbx-ln{display:flex;align-items:center;min-width:0;width:100%;white-space:nowrap}
+.sbx-c{overflow:hidden;text-overflow:ellipsis;min-width:0}.sbx-c0{font-weight:700;flex:none}
+.sbx-c:last-child:not(.sbx-c0){flex:1 1 auto}
+.sbx-sp{flex:none;width:2px;height:16px;margin:0 10px;border-radius:2px;background:var(--gold,#d6a03d)}
 .sbx-opt.on,.sbx-opt:hover{background:color-mix(in srgb,var(--sig-clients,#79aec2) 16%,transparent)}
 .sbx-opt.new{color:var(--gold);font-weight:500}.sbx-empty{padding:9px 12px;opacity:.6;font-size:13px}
 .modal:has(.sbx.open){overflow:visible}
@@ -5002,11 +5007,12 @@ const _pvh61=previewsHTML;previewsHTML=function(p){return _pvh61(p)};
 /* searchable fields: type to filter, pick with arrows/Enter, or add what isn't there */
 const COMBO={};
 function combo(o){return`<div class="sbx" data-src="${o.src}" data-arg="${esc(o.arg||'')}"><input name="${o.name}" value="${esc(o.value||'')}" placeholder="${esc(o.ph||'Search…')}" autocomplete="off" spellcheck="false" ${o.req?'required':''}>${o.idName?`<input type="hidden" name="${o.idName}" value="${esc(o.idValue||'')}">`:''}<span class="sbx-ar" aria-hidden="true">⌕</span><div class="sbx-list" role="listbox"></div></div>`}
+function sbxLine(a){return`<span class="sbx-ln">${a.map((t,i)=>`<span class="sbx-c${i?'':' sbx-c0'}">${esc(t)}</span>`).join('<b class="sbx-sp"></b>')}</span>`}
 function sbxOpen(box){const src=COMBO[box.dataset.src];if(!src)return;const inp=box.querySelector('input:not([type=hidden])');const q=inp.value.trim().toLowerCase();
  let it=src.items(box.dataset.arg).filter(x=>!q||(x.l+' '+(x.s||'')).toLowerCase().includes(q)).slice(0,14);
  if(q&&src.newLabel&&!it.some(x=>x.l.toLowerCase()===q))it.push({v:'',l:inp.value.trim(),nl:src.newLabel(inp.value.trim()),isNew:true});
  box._it=it;box._i=it.length?0:-1;const L=box.querySelector('.sbx-list');
- L.innerHTML=it.map((x,i)=>`<div class="sbx-opt ${x.isNew?'new':''} ${i===0?'on':''}" data-i="${i}" role="option">${x.isNew?esc(x.nl):`<span>${esc(x.l)}</span>${x.s?`<i>${esc(x.s)}</i>`:''}`}</div>`).join('')||'<div class="sbx-empty">Type to add</div>';box.classList.add('open')}
+ L.innerHTML=it.map((x,i)=>`<div class="sbx-opt ${x.isNew?'new':''} ${i===0?'on':''}" data-i="${i}" role="option">${x.isNew?esc(x.nl):`${x.p?sbxLine(x.p):`<span>${esc(x.l)}</span>${x.s?`<i>${esc(x.s)}</i>`:''}`}`}</div>`).join('')||'<div class="sbx-empty">Type to add</div>';box.classList.add('open')}
 function sbxPick(box,x){const inp=box.querySelector('input:not([type=hidden])'),hid=box.querySelector('input[type=hidden]');inp.value=x.l;if(hid)hid.value=x.v||'';box.dataset.new=x.isNew?'1':'';box.classList.remove('open');const src=COMBO[box.dataset.src];if(src&&src.pick)src.pick(box,x)}
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('.sbx');if(b&&e.target.type!=='hidden')sbxOpen(b)});
 document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest('.sbx');if(!b)return;const h=b.querySelector('input[type=hidden]');if(h)h.value='';b.dataset.new='';const src=COMBO[b.dataset.src];if(src&&src.pick)src.pick(b,null);sbxOpen(b)});
@@ -11076,7 +11082,7 @@ function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!s
    box=`<div class="scsub"><div class="lbl" style="margin-bottom:4px">Merged with</div><div class="row wrap" style="gap:6px;align-items:center">${mem.map(([me,ms])=>`<span class="chip locchip">${me.n===e.n?'':epL(me.n)+' '}Sc ${esc(ms.n)} · ${mmss(ms.dur)}${ed?`<a data-act="scExc" data-arg="${e.n}|${s.id}|${me.n}|${ms.id}" title="Unmerge">✕</a>`:''}</span>`).join('')||'<span class="tiny faint">No merged scenes</span>'}${ed&&cand.length?combo({src:'scmerge',arg:e.n+'|'+s.id,name:'mrg_'+s.id,ph:'＋ Merge another scene — search EP / scene no.'}):''}</div>${mem.length?`<div class="tiny faint" style="margin-top:6px">${s.mest?'Total ≈ '+mmss(s.mdur)+' from the original scenes. Add a version below to set the real merged duration.':'Using the selected merged version.'} Unmerging gives every scene back its own duration.</div>`:''}</div>`}
   return h.replace(/<\/div><\/td><\/tr>$/,box+'</div></td></tr>')}catch(x){console.error('[hub] merge ui',x);return h}}}
 COMBO.scmerge={items:arg=>{const[n,sid]=String(arg).split('|');const p=P(V.p);if(!p)return[];const f=scFindM(p,n,sid);if(!f)return[];const h=f[1];const out=[];
- (p.episodes||[]).forEach(x=>(x.scenes||[]).forEach(y=>{if(y.id===h.id||y.mrg||(y.inc||[]).length)return;out.push({v:x.n+'|'+y.id,l:epL(x.n)+' · Sc '+y.n,s:mmss(y.dur)+(y.loc&&y.loc!=='—'?' · '+y.loc:'')})}));return out},
+ (p.episodes||[]).forEach(x=>(x.scenes||[]).forEach(y=>{if(y.id===h.id||y.mrg||(y.inc||[]).length)return;out.push({v:x.n+'|'+y.id,l:epL(x.n)+' · Sc '+y.n,s:mmss(y.dur)+(y.loc&&y.loc!=='—'?' · '+y.loc:''),p:['Sc '+y.n,epL(x.n)].concat(y.loc&&y.loc!=='—'?[y.loc]:[])})}));return out},
  pick:(box,x)=>{if(!x||!x.v)return;CHG.scInc(box.dataset.arg,{value:x.v})}};
 CHG.scInc=(a,el)=>{const[n,sid]=a.split('|');const v=el.value;if(!v)return;const[tn,tid]=v.split('|');const p=bkPrep();if(!p||!(canEditFlow(p)||canManage(p)))return;const hs=scFindM(p,n,sid),ts=scFindM(p,tn,tid);if(!hs||!ts||hs[1]===ts[1])return;
  if(hs[1].mrg||ts[1].mrg||(ts[1].inc||[]).length){toast('That scene is already part of a merge','bad');return}
