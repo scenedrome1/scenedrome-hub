@@ -739,6 +739,8 @@ html.still .content>*,html.still .content.entering,html.still .msg,html.still .m
 </style>
 <style id="scene-card-design">
 html[data-ui-scene="1"] .csrow.open>.sccell{background:linear-gradient(165deg,#0a2119 0%,#06170f 50%,#030d08 100%);border:1px solid #1f5a45;border-radius:16px;margin:8px 4px;overflow:visible}
+html:not([data-theme=dark]) body .csrow.open>.sccell{--bg:#030806;--panel:#0B1A14;--panel2:#10241B;--card2:#10241B;--field:#050E0A;--line:#1C3B2E;--line2:#2B5646;--text:#F4F7F0;--muted:#B8D1C2;--faint:#86A595;--hover:#12291F;--sel:#163A2B;color:var(--text)}
+html:not([data-theme=dark]) body .csrow.open>.sccell :is(input,select,textarea){background:var(--field);color:var(--text);border-color:var(--line)}
 html[data-ui-scene="1"] .csrow.open .scbar{background:linear-gradient(90deg,rgba(245,192,75,.12),rgba(245,192,75,0) 60%);padding:14px 18px;border-bottom:1px solid #1d4a3b}
 html[data-ui-scene="1"] .csrow.open .scbar .scn{font-size:20px;font-weight:600}
 html[data-ui-scene="1"] .csrow.open .scbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:16px;align-items:start}
@@ -793,15 +795,21 @@ html .csrow.open .tplist{order:7;flex:0 0 100%;display:flex;flex-direction:colum
 html .csrow.open .tpadd{order:8;margin-left:auto}
 html .csrow.open .tpsum{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 12px;background:rgba(214,160,61,.10);border-radius:10px 10px 0 0}
 html .csrow.open .tptab{border:1px solid #17392d;border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
-html .tpcols,html .tprow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) 84px 76px 112px 30px;gap:12px;align-items:center;padding:6px 12px}
+html .tpcols,html .tprow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) 112px 76px 112px 30px;gap:12px;align-items:center;padding:6px 12px}
 html .tpcols{font-size:11px;color:var(--muted,#8a9a90);background:rgba(255,255,255,.04)}
 html .tpit{background:rgba(0,0,0,.18);border-top:1px solid #17392d}
 html .tpit.susp{opacity:.55}
-html .tpit .tpn{font-weight:700}
-html .tpvc{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid #2c4034;border-radius:6px;padding:2px 8px;width:fit-content;font-size:12px}
+html .tpit .tpn{font-weight:500;font-size:14px}
+html .tpit .tprow input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0;padding:4px 0!important;min-height:0;box-shadow:none}
+html .tpit .tprow input:hover,html .tpit .tprow input:focus{border-bottom-color:var(--gold2,#d6a03d)!important}
+html .tpit .tpc{font-size:12px;color:var(--muted,#8a9a90)}
+html .tpvw{display:inline-flex;gap:6px;align-items:center}
+html .tpva{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;border:1px dashed #6b5520;border-radius:6px;color:var(--gold2,#d6a03d);cursor:pointer}
+html .tpva:hover{background:rgba(214,160,61,.14)}
+html .tpvc{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--gold2,#d6a03d);border-radius:6px;padding:2px 8px;height:24px;font-size:12px;color:var(--gold2,#d6a03d)}
 html .tpvc b{color:var(--gold2,#d6a03d);font-weight:500}
 html .tpvc i{font-style:normal;color:var(--muted,#8a9a90)}
-html .tpd{font-weight:700;text-align:right;color:var(--gold2,#d6a03d)}
+html .tpd{font-weight:500;font-size:14px;text-align:right;color:var(--gold2,#d6a03d)}
 html .tpfl{display:flex;gap:6px}
 html .tpg,html .csrow.open .scflag{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:28px;height:28px;border:1px solid #2c4034;border-radius:6px;color:#9fb0a5;cursor:pointer;padding:0 6px}
 html .tpg input,html .csrow.open .scflag input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
@@ -11217,7 +11225,7 @@ const tpIdx=p=>{const m=new Map();(p.episodes||[]).forEach(e=>(e.scenes||[]).for
   const row=t=>{const vs=t.versions||[];const on=ce;const sv=vs.find(v=>v.id===t.sel);const open=window.__tpOpen&&window.__tpOpen.has(t.id);
    const vers=vs.map(v=>{const sel=v.id===t.sel;return`<div class="cs-v ${sel?'on':''}">${on?`<a class="cs-pick" data-act="tpSel" data-arg="${A(t,v.id)}" title="${sel?'This version counts':'Use this version'}"><span class="vdot">${sel?'✓':''}</span></a><input class="cs-vl" value="${esc(v.l)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.l')}"><input class="cs-vd" value="${mmss(v.dur)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.dur')}" title="hh:mm:ss — 142 = 00:01:42"><a class="vdots" data-act="tpVerDel" data-arg="${A(t,v.id)}" title="Delete this version" aria-label="Delete this version">✕</a>`:`<span class="vdot">${sel?'✓':''}</span><b>${esc(v.l)}</b> <span class="num">${mmss(v.dur)}</span>`}</div>`}).join('');
    const flag=(f,l,i)=>`<label class="tpg" title="${l}"><input type="checkbox" ${t[f]?'checked':''} ${on?`data-change="tpFlag" data-arg="${A(t,f)}"`:'disabled'}>${ic(i,15)}</label>`;
-   return`<div class="tpit${t.susp?' susp':''}${open?' x':''}" data-tp="${t.id}"><div class="tprow">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<a class="tpvc" data-tpx="${t.id}" title="Versions">${sv?`<b>${esc(sv.l)}</b>`:'—'}${vs.length>1?`<i>+${vs.length-1}</i>`:''}</a><span class="num tpd" ${t.mest?'title="Estimated from the merged topics — add a version to set the real duration"':''}>${t.mest?'≈ ':''}${mmss(tpDur(t))}</span><span class="tpfl">${flag('locked','Locked','lock')}${flag('vfx','VFX','vfx')}${flag('snd','Sound','sound')}</span><a class="tpxb" data-tpx="${t.id}" title="Details" aria-label="Details">${ic('chev',14)}</a></div>
+   return`<div class="tpit${t.susp?' susp':''}${open?' x':''}" data-tp="${t.id}"><div class="tprow">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<span class="tpvw"><a class="tpvc" data-tpx="${t.id}" title="Versions">${sv?`${ic('check',12)}<b>${esc(sv.l)}</b>`:'—'}${vs.length>1?`<i>+${vs.length-1}</i>`:''}</a>${on?`<a class="tpva" data-act="tpAddVer" data-arg="${A(t,'')}" title="Add a version">${ic('plus',13)}</a>`:''}</span><span class="num tpd" ${t.mest?'title="Estimated from the merged topics — add a version to set the real duration"':''}>${t.mest?'≈ ':''}${mmss(tpDur(t))}</span><span class="tpfl">${flag('locked','Locked','lock')}${flag('vfx','VFX','vfx')}${flag('snd','Sound','sound')}</span><a class="tpxb" data-tpx="${t.id}" title="Details" aria-label="Details">${ic('chev',14)}</a></div>
    <div class="tpdet"><div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><div class="tpf">${mergeUI(t)}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div></div>`};
   return`<div class="tplist"><div class="tpsum"><b>Topics</b> <span class="faint">${tp.length}</span>${ce?`<a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" style="margin-left:auto">＋ topic</a>`:''}</div><div class="tptab"><div class="tpcols"><span>Topic</span><span>Location</span><span>Version</span><span>Time</span><span>Flags</span><span></span></div>${tp.map(row).join('')}</div></div>`};
  Object.assign(IC,{vfx:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',sound:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 010 6"/>',chev:'<path d="M6 9l6 6 6-6"/>'});
