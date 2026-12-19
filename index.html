@@ -758,6 +758,35 @@ html[data-ui-scene="1"] .csrow.open .scbody>.scfull{grid-column:1;grid-row:3}
 }
 html[data-ui-scene="1"] .vmore{position:relative;display:inline-flex}
 html[data-ui-scene="1"] .vdots{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #1d4a3b;border-radius:8px;background:#0f2a20;color:#e5f2ec;cursor:pointer;font-size:16px;line-height:1}
+/* compact segment / scene card: one line on top, one footer line (decisions + suspend + move) */
+html .csrow.open>.sccell>.scbody{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px!important;grid-template-columns:none!important}
+html .csrow.open>.sccell>.scbody>.scl1,html .csrow.open>.sccell>.scbody>.scl3,html .csrow.open>.sccell>.scbody>.scft,html .csrow.open>.sccell>.scbody>.scft>.row,html .csrow.open>.sccell>.scbody>.scl1>label:not(.grow2):last-child{display:contents!important}
+html .csrow.open>.sccell>.scbody label{font-size:0!important;margin:0}
+html .csrow.open>.sccell>.scbody label>input,html .csrow.open>.sccell>.scbody label>select,html .csrow.open>.sccell>.scbody label>div,html .csrow.open>.sccell>.scbody label>.lkv{font-size:13px!important;min-height:0}
+html .csrow.open>.sccell>.scbody .scl1>label:nth-child(1){order:1;flex:0 0 auto}
+html .csrow.open>.sccell>.scbody .scl1>label:nth-child(1) input{width:64px}
+html .csrow.open>.sccell>.scbody .scl1>.grow2{order:2;flex:0 1 260px;min-width:110px;border-left:2px solid var(--gold,#d6a03d);padding-left:12px}
+html .csrow.open>.sccell>.scbody .scl1>label:last-child>select,html .csrow.open>.sccell>.scbody .scl1>label:last-child>div{order:3;width:auto;min-width:56px}
+html .csrow.open>.sccell>.scbody .scl3>.grow{order:4;flex:1 1 260px;min-width:0;border-left:2px solid var(--gold,#d6a03d);padding-left:12px}
+html .csrow.open>.sccell>.scbody .scl3>.grow>.lbl{display:none}
+html .csrow.open>.sccell>.scbody>.scfull{order:5;flex:0 0 100%}
+html .csrow.open>.sccell>.scbody::before{content:"";order:6;flex:0 0 100%;height:0;border-top:1px solid #1d4a3b}
+html .csrow.open>.sccell>.scbody>.scsub:not(.scft),html .csrow.open>.sccell>.scbody>.shot{order:7;flex:0 0 100%;margin:0}
+html .csrow.open>.sccell>.scbody .sclock,html .csrow.open>.sccell>.scbody .scflag{order:8;margin:0!important;padding:5px 10px;border:1px solid var(--line);border-radius:9px;font:500 13px var(--body)!important;color:var(--text)!important;display:inline-flex!important;align-items:center;gap:7px;cursor:pointer}
+html .csrow.open>.sccell>.scbody .scflags{display:contents}
+html .csrow.open>.sccell>.scbody .scft select{order:8;width:auto;max-width:190px;font-size:13px}
+html .csrow.open>.sccell>.scbody .scft label{order:8;flex:0 0 auto}
+html .csrow.open>.sccell>.scbody .scft .btn{order:9;margin-left:auto}
+html .csrow.open>.sccell>.scbody .scft .tiny{display:none}
+html .csrow.open>.sccell>.scbody>.scdel{order:10;flex:0 0 100%;margin:0}
+/* versions: one per line, the add button sits on the first line */
+html .csrow.open .scvers{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+html .csrow.open .scvers>.cs-v{grid-column:1}
+html .csrow.open .scvers>.cs-add{grid-column:2;grid-row:1;margin:0!important;padding:5px 10px!important;font-size:12.5px!important}
+/* click a version name or duration to edit it in place */
+html .cs-v .lkv.lkpen{padding:4px 6px!important;min-height:0;width:auto;cursor:text;border-bottom:1px dotted transparent;border-radius:6px}
+html .cs-v .lkv.lkpen:hover{border-bottom-color:var(--gold2,#d6a03d)}
+html .cs-v .lkp{display:none!important}
 html[data-ui-scene="1"] .vmenu{position:absolute;right:0;top:36px;width:200px;padding:8px;border-radius:12px;background:#0f2a20;border:1px solid #1d4a3b;box-shadow:0 18px 50px -12px rgba(10,35,29,.35);z-index:30;display:flex;flex-direction:column}
 html[data-ui-scene="1"] .vmenu a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px;color:#eafaf2;cursor:pointer}
 html[data-ui-scene="1"] .vmenu a:hover{background:#173a2e}
@@ -4478,7 +4507,7 @@ scRow=function(p,e,s,ctx,d){if(!hasDays(p)&&ctx!=='day')return'';const ce=canEdi
  const vfx=s.vfx&&s.vfx!=='none'?`<div class="scsub">${shotsSec(p,e,s,et).replace(/<div class="tiny faint" style="margin-top:6px">Shots are named[\s\S]*?<\/div>/,'').replace(!(s.shots||[]).length?/$^/:/(<div class="sb">|<div class="sec-b[^"]*">)/,'$1<div class="shot shothd"><span>#</span><span>Name</span><span>Duration</span><span>Artist</span><span>Status</span><span>Approval</span></div>')}</div>`:'';
  const snd=s.snd&&s.snd!=='none'?`<div class="scsub"><label class="scfull">Scene sound (notes)${et?`<textarea rows="2" ${B('sndBrief')} placeholder="Timecode, what to build or fix, references…">${esc(s.sndBrief||'')}</textarea>`:`<div>${esc(s.sndBrief||'')||'—'}</div>`}</label></div>`:'';
  const del=(ce||mg)&&ctx!=='ep'?`<div class="scdel"><a class="btn sm ghost danger" data-act="delScene" data-arg="${e.n}|${s.id}">${ic('trash',15)}Delete scene</a></div>`:'';
- const mv=(ce||mg)&&(p.episodes||[]).some(x=>x.n!==e.n)?`<div class="scsub"><div class="row wrap" style="gap:10px;align-items:flex-end"><label class="scfull grow">Move this scene to an episode<select data-change="scMove" data-arg="${e.n}|${s.id}"><option value="">Choose the episode…</option>${p.episodes.filter(x=>x.n!==e.n).map(x=>`<option value="${x.n}">${epL(x.n)}</option>`).join('')}</select></label><a class="btn sm ${s.susp?'':'ghost'}" data-act="scSusp" data-arg="${e.n}|${s.id}" title="A suspended scene stays listed but is not counted in the episode or day duration">${s.susp?'Resume scene':'Suspend scene'}</a></div>${s.susp?'<div class="tiny faint" style="margin-top:6px">Suspended — not counted in the episode or shooting-day duration.</div>':''}</div>`:'';
+ const mv=(ce||mg)?`<div class="scsub scft"><div class="row wrap" style="gap:10px;align-items:flex-end">${(p.episodes||[]).some(x=>x.n!==e.n)?`<label class="scfull grow">Move this scene to an episode<select data-change="scMove" data-arg="${e.n}|${s.id}"><option value="">Move to episode…</option>${p.episodes.filter(x=>x.n!==e.n).map(x=>`<option value="${x.n}">${epL(x.n)}</option>`).join('')}</select></label>`:''}<a class="btn sm ${s.susp?'':'ghost'}" data-act="scSusp" data-arg="${e.n}|${s.id}" title="A suspended scene stays listed but is not counted in the episode or day duration">${s.susp?'Resume scene':'Suspend scene'}</a></div>${s.susp?'<div class="tiny faint" style="margin-top:6px">Suspended — not counted in the episode or shooting-day duration.</div>':''}</div>`:'';
  return`<tr class="csrow open"><td class="sccell">${bar}<div class="scbody">${l1}${l2}${l3}${vfx}${snd}${mv}${del}</div></td></tr>`};
 const _scRowShow=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowShow(p,e,s,ctx,d);if(s.susp){h=h.replace(/(<b class="scn">[^<]*<\/b>)/,'$1 <span class="chip warn" style="font-size:10.5px">Suspended</span>').replace('<tr class="csrow open">','<tr class="csrow open" style="opacity:.62">')}const u=TYPES[p.type]?.unit||'Scene';if(u==='Scene')return h;return h.replace(`<b class="scn">Sc ${esc(s.n)}</b>`,`<b class="scn">${s.n==='Whole episode'?'Whole episode':u+' '+esc(s.n)}</b>`).replace('<label>Sc no.',`<label>${u} no.`).replace('>Scene notes',`>${u} notes`).replace('>Scene sound (notes)',`>${u} sound (notes)`).replace('Delete scene</a>',`Delete ${u.toLowerCase()}</a>`).replace('Move this scene to an episode',`Move this ${u.toLowerCase()} to an episode`)};
 CHG.scMove=(a,el)=>{const[n,sid]=a.split('|');const to=+el.value;if(!to)return;const p=bkPrep();if(!p||!(canEditFlow(p)||canManage(p)))return;const from=epFind(p,n);const dest=p.episodes.find(x=>x.n===to);const i=from?from.scenes.findIndex(x=>x.id===sid):-1;if(i<0||!dest)return;
@@ -7717,9 +7746,9 @@ Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id=
  const unlock=(el,focus)=>{const v=view(el);if(v)v.style.display='none';el.classList.remove('lk-h');if(focus){el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}};
  const decorate=()=>{document.querySelectorAll('.lkv').forEach(v=>{const i=v.previousElementSibling;if(!(i&&i.dataset&&i.dataset.lk))v.remove()});document.querySelectorAll('#app '+SEL_APP.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk){const v=view(el);if(v&&v.style.display!=='none'&&el.classList.contains('lk-h'))paint(el,v);return}if(skip(el)||!wants(el))return;el.dataset.lk='1';lock(el)})};
  document.addEventListener('click',e=>{const t=e.target;const v=t.closest&&t.closest('.lkv');if(!v)return;const el=v.previousElementSibling;if(!(el&&el.dataset.lk))return;
-  if(v.classList.contains('lkpen')){if(t.closest('.lkp')){e.stopPropagation();e.preventDefault();unlock(el,true)}return}
+  if(v.classList.contains('lkpen')){if(t.closest('.lkp')||v.closest('.cs-v')){e.stopPropagation();e.preventDefault();unlock(el,true)}return}
   unlock(el,true)},true);
- document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('lkp')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=t.closest('.lkv').previousElementSibling;if(el)unlock(el,true);return}
+ document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Escape'&&t&&t.closest&&t.closest('.cs-v')&&t.dataset&&t.dataset.lk&&t.tagName==='INPUT'){t.value=t.defaultValue;t.blur();return}if(t&&t.classList&&t.classList.contains('lkp')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=t.closest('.lkv').previousElementSibling;if(el)unlock(el,true);return}
   const v=t.classList&&t.classList.contains('lkv')&&!t.classList.contains('lkpen')?t:null;if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const el=v.previousElementSibling;if(el)unlock(el,true);return}
   if(e.key==='Enter'&&t&&t.dataset&&t.dataset.lk&&t.tagName==='INPUT'&&inApp(t)){t.blur()}},true);
  document.addEventListener('focusin',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.lk&&el.classList.contains('lk-h'))unlock(el,false)});
@@ -9021,7 +9050,7 @@ CHG.scDup=(a,el)=>{const[n,sid]=a.split('|');const to=+el.value;if(!to)return;co
  V.open['sc'+p.id+dest.n]=true;save();render();toast(`Duplicated to ${epL(to)} — the original stays in ${epL(+n)}`,'ok')};
 const _scRowDup=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDup(p,e,s,ctx,d);try{const others=(p.episodes||[]).filter(x=>x.n!==e.n);
  if(!others.length||!h.includes('data-change="scMove"'))return h;
- const dup=`<label class="scfull grow">Duplicate to another episode (keeps this one)<select data-change="scDup" data-arg="${e.n}|${s.id}"><option value="">Choose the episode…</option>${others.map(x=>`<option value="${x.n}">${epL(x.n)}</option>`).join('')}</select></label>`;
+ const dup=`<label class="scfull grow">Duplicate to another episode (keeps this one)<select data-change="scDup" data-arg="${e.n}|${s.id}"><option value="">Duplicate to episode…</option>${others.map(x=>`<option value="${x.n}">${epL(x.n)}</option>`).join('')}</select></label>`;
  h=h.replace(/(<label class="scfull grow">Move this scene[\s\S]*?<\/label>)/,'$1'+dup)}catch(x){}return h};
 
 
