@@ -10501,9 +10501,9 @@ const evNote=(ids,e,kind,lead,self)=>{const pj=e.project&&P(e.project),pn=pj?pj.
 const evRoleC=i=>(U(i)||{}).role==='client';
 const evWhoOpts=pid=>{const opt=x=>`<option value="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):x.title?' · '+esc(x.title):''}</option>`;
  const pj=P(pid);if(!pj){const st=S.users.filter(x=>x.role!=='client'&&isStaff(x)&&x.id!==meId&&!x.suspended&&!x.pending);return`<optgroup label="Team (no project)">${st.map(opt).join('')}</optgroup>`}
- const crew=new Set([...(pj.team||[]),...(pj.partners||[]),pj.client,pj.producer,pj.cproducer].filter(Boolean));
+ const crew=new Set([...(pj.team||[]),...(pj.partners||[]),pj.client,pj.producer,pj.cproducer,...S.tasks.filter(t=>t.project===pj.id).map(t=>t.assignee)].filter(Boolean));
  const live=x=>x&&x.id!==meId&&!x.suspended&&!x.pending&&(crew.has(x.id)||(x.role!=='client'&&isStaff(x)&&onProject(pj,x)));
- const staff=S.users.filter(x=>x.role!=='client'&&isStaff(x)&&live(x)),cl=S.users.filter(x=>x.role==='client'&&live(x)&&x.id===pj.client);
+ const staff=S.users.filter(x=>x.role!=='client'&&live(x)),cl=S.users.filter(x=>x.role==='client'&&live(x)&&x.id===pj.client);
  return(cl.length?`<optgroup label="Client">${cl.map(opt).join('')}</optgroup>`:'')+(staff.length?`<optgroup label="Team on this project">${staff.map(opt).join('')}</optgroup>`:'')||`<option value="" disabled>No one on this project yet</option>`};
 function evForm(e,st){const s0=e?e.start:st,e0=e?e.end:st+HRMS,loc=e?e.loc:'room',pl=e?e.platform:'';
  const ps=visibleProjects().filter(p=>p.status==='active'||!p.status),rooms=dRM().filter(r=>r.active!==false);
