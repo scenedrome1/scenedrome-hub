@@ -10515,7 +10515,7 @@ function evForm(e,st){const s0=e?e.start:st,e0=e?e.end:st+HRMS,loc=e?e.loc:'room
  const spaces=[...new Set(EV().map(x=>x.place).filter(Boolean))];
  const rd=(n,v,t,c)=>`<label class="evc"><input type="radio" name="${n}" value="${v}" ${c?'checked':''} data-change="${n==='loc'?'evLoc':'evChk'}"><span>${t}</span></label>`;
  return`<form data-form="ev" data-arg="${e?e.id:''}" class="formgrid evf"><input class="evt full" name="title" required maxlength="80" placeholder="New event" value="${esc(e?e.title:'')}" autocomplete="off">
-<label>Date<input type="date" name="d" value="${cYmd(s0)}" data-change="evChk"></label><label>Start<input type="time" name="s" step="900" value="${hhmm(s0)}" data-change="evChk"></label><label>End<input type="time" name="e" step="900" value="${hhmm(e0)}" data-change="evChk"></label>
+<label>Date<input type="date" name="d" value="${cYmd(s0)}" data-change="evChk"></label><label>Start<input type="time" name="s" step="900" value="${hhmm(s0)}" data-change="evChk"></label><label>End<span class="evnx tiny" style="color:var(--gold2,#d6a03d);margin-inline-start:6px">${cYmd(e0)!==cYmd(s0)?'+1 day':''}</span><input type="time" name="e" step="900" value="${hhmm(e0)}" data-change="evChk"></label>
 <div class="full evdur">${[['30m',30],['1h',60],['2h',120],['4h',240]].map(([t,m])=>`<a class="evc2" data-act="evDur" data-arg="${m}">${t}</a>`).join('')}<a class="evc2" data-act="evDay" data-arg="0">Today</a><a class="evc2" data-act="evDay" data-arg="1">Tomorrow</a></div>
 <label class="full">Project<select name="project" data-change="evProj"><option value="">— none —</option>${ps.map(p=>`<option value="${p.id}" ${e&&e.project===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
 <div class="full evloc">${rd('loc','room','Room',loc==='room')}${rd('loc','space','Space',loc==='space')}${rd('loc','online','Online',loc==='online')}</div>
@@ -10526,7 +10526,7 @@ function evForm(e,st){const s0=e?e.start:st,e0=e?e.end:st+HRMS,loc=e?e.loc:'room
 <label class="full">Notes<textarea name="note" rows="2" maxlength="400" placeholder="Task or notes">${esc(e?e.note||'':'')}</textarea></label>
 <label>Alert<select name="alert">${[['','None'],['0','At time'],['15','15 min before'],['60','1 hour before'],['1440','1 day before']].map(([v,t])=>`<option value="${v}" ${String(e?e.alert:'15')===v?'selected':''}>${t}</option>`).join('')}</select></label>
 <div class="full" id="evw"></div><div class="full row">${e?`<a class="btn ghost" data-act="evDel" data-arg="${e.id}">Delete</a>`:''}<a class="btn ghost right" data-act="closeModal">Cancel</a><button class="btn pri" type="submit">${e?'Save':'Add'}</button></div></form>`}
-const evRead=()=>{const f=document.querySelector('#modal .evf');if(!f)return null;const g=n=>(f.elements[n]||{}).value||'';if(!g('d')||!g('s')||!g('e'))return null;const st=tsOf(g('d'),g('s'));let en=tsOf(g('d'),g('e'));if(en<=st)en=st+30*6e4;const loc=(f.querySelector('[name=loc]:checked')||{}).value||'room';return{f,g,start:st,end:en,loc,room:loc==='room'?g('room'):'',people:g('people').split(',').filter(Boolean),id:f.dataset.arg}};
+const evRead=()=>{const f=document.querySelector('#modal .evf');if(!f)return null;const g=n=>(f.elements[n]||{}).value||'';if(!g('d')||!g('s')||!g('e'))return null;const st=tsOf(g('d'),g('s'));let en=tsOf(g('d'),g('e'));if(en<st)en+=864e5;else if(en===st)en=st+30*6e4;const loc=(f.querySelector('[name=loc]:checked')||{}).value||'room';return{f,g,start:st,end:en,loc,room:loc==='room'?g('room'):'',people:g('people').split(',').filter(Boolean),id:f.dataset.arg}};
 const tsOf=(d,t)=>new Date(d+'T'+t).getTime();
 const evPaint=()=>{const o=evRead();if(!o)return;const b=document.getElementById('evpp');if(b)b.innerHTML=o.people.map(i=>`<span class="cotag">${esc(first(U(i)))}${evRoleC(i)?' · client':''}<a data-act="evPplDel" data-arg="${i}" aria-label="Remove">✕</a></span>`).join('')};
 const evSetPpl=a=>{const f=document.querySelector('#modal .evf');if(!f)return;f.elements.people.value=[...new Set(a)].join(',');evPaint();CHG.evChk()};
@@ -10538,7 +10538,7 @@ Object.assign(CHG,{
 Object.assign(ACT,{
  evNew:t=>{const[a,b]=String(t||'').split('|'),n=+a||Math.ceil(Date.now()/HRMS)*HRMS;modal('New event',evForm(null,n));setTimeout(()=>{const f=document.querySelector('#modal .evf');if(f&&+b)f.elements.e.value=hhmm(+b);evPaint();CHG.evChk();const i=document.querySelector('#modal .evt');if(i)i.focus()},60)},
  evEdit:id=>{const e=EV().find(x=>x.id===id);if(!e)return;closeModal();modal('Edit event',evForm(e));setTimeout(()=>{evPaint();CHG.evChk()},60)},
- evDur:m=>{const o=evRead();if(!o)return;o.f.elements.e.value=hhmm(Math.min(o.start+(+m)*6e4,tsOf(o.g('d'),'23:59')));CHG.evChk()},
+ evDur:m=>{const o=evRead();if(!o)return;o.f.elements.e.value=hhmm(o.start+(+m)*6e4);CHG.evChk()},
  evDay:n=>{const o=evRead();if(!o)return;o.f.elements.d.value=cYmd(addD(Date.now(),+n));CHG.evChk()},
  evPplDel:i=>{const o=evRead();if(o)evSetPpl(o.people.filter(x=>x!==i))},
  evDel:id=>{const i=dBK().findIndex(x=>x.id===id&&x.ev);if(i<0||!confirm('Delete this event?'))return;const gone=dBK()[i];evNote(gone.people||[],gone,'cancel');dBK().splice(i,1);save();closeModal();render()},
@@ -10548,6 +10548,7 @@ Object.assign(ACT,{
   <div class="row">${inv?`<a class="btn ${rs==='yes'?'ok':'ghost'}" data-act="evRsvp" data-arg="${e.id}|yes">Accept</a><a class="btn ${rs==='no'?'bad':'ghost'}" data-act="evRsvp" data-arg="${e.id}|no">Decline</a>`:''}${own?`<a class="btn pri right" data-act="evEdit" data-arg="${e.id}">Edit</a>`:''}</div></div>`)},
  cdGo:n=>{const b=+V.p||Date.now();V.p=n==='t'?cDay0(Date.now()):addD(b,+n);render()},
  cdSet:t=>{V.p=+t;render()}});
+{const _ck=CHG.evChk;CHG.evChk=function(){const r=_ck.apply(this,arguments);try{const o=evRead(),n=document.querySelector('#modal .evnx');if(o&&n)n.textContent=cYmd(o.end)!==cYmd(o.start)?'+1 day':''}catch(e){}return r}}
 Object.assign(FORM,{ev:(fd,id)=>{const o=evRead();if(!o)return;const title=String(fd.get('title')||'').trim();if(!title)return;const old=id?EV().find(x=>x.id===id):null;
  const people=o.people.filter(i=>U(i)&&i!==meId),prev=old?old.people||[]:[];const rsvp=Object.assign({},old&&old.rsvp);people.forEach(i=>{if(!prev.includes(i))delete rsvp[i]});rsvp[meId]='yes';const was=old?[old.start,old.end,evPlace(old),old.link||''].join('|'):'';
  const v={ev:1,status:o.loc==='room'&&o.room?(rmMgr()?'confirmed':'requested'):'event',by:old?old.by:meId,title:title.slice(0,80),start:o.start,end:o.end,project:String(fd.get('project')||''),loc:o.loc,room:o.room,place:String(fd.get('place')||'').trim(),platform:String(fd.get('platform')||''),link:String(fd.get('link')||'').trim(),people,note:String(fd.get('note')||'').trim(),alert:String(fd.get('alert')||''),rsvp};
