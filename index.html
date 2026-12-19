@@ -791,22 +791,31 @@ html .cs-v .lkp{display:none!important}
 html .csrow.open .scbody:has(>.tplist)>.scl3>.grow{display:none}
 html .csrow.open .tplist{order:7;flex:0 0 100%;display:flex;flex-direction:column;gap:8px}
 html .csrow.open .tpadd{order:8;margin-left:auto}
-html .csrow.open .tpsum{display:flex;align-items:center;gap:8px;font-size:13px}
-html .csrow.open .tpit{border:1px solid #17392d;border-radius:12px;padding:8px 12px;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:6px}
-html .csrow.open .tpit.susp{opacity:.55}
-html .csrow.open .tpl1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-html .csrow.open .tpl1 .tpn{width:140px;font-weight:700}
-html .csrow.open .tpl1 .tpc{width:150px}
-html .csrow.open .tpl1 .scvers{flex:1 1 240px;min-width:0}
-html .csrow.open .tpd{font-weight:700;min-width:70px;text-align:right}
-html .csrow.open .tpf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed var(--line);padding-top:6px}
+html .csrow.open .tpsum{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 12px;background:rgba(214,160,61,.10);border-radius:10px 10px 0 0}
+html .csrow.open .tptab{border:1px solid #17392d;border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+html .tpcols,html .tprow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) 84px 76px 112px 30px;gap:12px;align-items:center;padding:6px 12px}
+html .tpcols{font-size:11px;color:var(--muted,#8a9a90);background:rgba(255,255,255,.04)}
+html .tpit{background:rgba(0,0,0,.18);border-top:1px solid #17392d}
+html .tpit.susp{opacity:.55}
+html .tpit .tpn{font-weight:700}
+html .tpvc{display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:1px solid #2c4034;border-radius:6px;padding:2px 8px;width:fit-content;font-size:12px}
+html .tpvc b{color:var(--gold2,#d6a03d);font-weight:500}
+html .tpvc i{font-style:normal;color:var(--muted,#8a9a90)}
+html .tpd{font-weight:700;text-align:right;color:var(--gold2,#d6a03d)}
+html .tpfl{display:flex;gap:6px}
+html .tpg,html .csrow.open .scflag{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:28px;height:28px;border:1px solid #2c4034;border-radius:6px;color:#9fb0a5;cursor:pointer;padding:0 6px}
+html .tpg input,html .csrow.open .scflag input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+html .tpg:has(input:checked),html .csrow.open .scflag:has(input:checked){background:var(--gold2,#d6a03d);border-color:var(--gold2,#d6a03d);color:#1a1405;font-weight:500}
+html .tpxb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;cursor:pointer;color:#9fb0a5;transition:transform .2s}
+html .tpit.x .tpxb{transform:rotate(180deg);color:var(--gold2,#d6a03d)}
+html .tpdet{display:none;padding:8px 12px 12px;background:rgba(255,255,255,.025);border-top:1px dashed #17392d;flex-direction:column;gap:8px}
+html .tpit.x .tpdet{display:flex}
+html .tpf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html .tpf .sbx{flex:1 1 200px;min-width:160px;max-width:300px}
 html .tpit .lkv.lkpen{padding:4px 6px!important;min-height:0;width:auto;cursor:text;border-bottom:1px dotted transparent;border-radius:6px}
 html .tpit .lkv.lkpen:hover{border-bottom-color:var(--gold2,#d6a03d)}
 html .tpit .lkp{display:none!important}
-html .tpf .sbx{flex:1 1 200px;min-width:160px;max-width:300px;order:0}
-html .tpf .chip{order:0}
-html .csrow.open>.sccell>.scbody .tpf .scflag{order:0}
-html .csrow.open>.sccell>.scbody .tpf .btn{order:1}
+@media(max-width:640px){html .tpcols{display:none}html .tprow{grid-template-columns:minmax(0,1fr) 76px 30px;gap:8px}html .tprow .tpc{grid-column:1/3}html .tprow .tpvc{grid-column:3;grid-row:2}html .tprow .tpfl{grid-column:1/3}}
 
 html[data-ui-scene="1"] .vmenu{position:absolute;right:0;top:36px;width:200px;padding:8px;border-radius:12px;background:#0f2a20;border:1px solid #1d4a3b;box-shadow:0 18px 50px -12px rgba(10,35,29,.35);z-index:30;display:flex;flex-direction:column}
 html[data-ui-scene="1"] .vmenu a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px;color:#eafaf2;cursor:pointer}
@@ -11200,17 +11209,20 @@ const tpIdx=p=>{const m=new Map();(p.episodes||[]).forEach(e=>(e.scenes||[]).for
    done(g,`edited ${t.n||'a topic'} · ${where(g)}`)},
   tpFlag:(a,el)=>{const g=get(a);if(!g)return;const f=g.x[3];if(!['vfx','snd','locked'].includes(f))return;g.t[f]=!!el.checked;done(g,`${f==='locked'?(g.t.locked?'locked':'unlocked'):'set '+f.toUpperCase()+' on'} ${g.t.n||'a topic'} · ${where(g)}`)}});
  const tpHTML=(p,e,s,tp,ce)=>{if(!tp.length)return ce?`<div class="tpadd"><a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" title="Split this ${UN(p).toLowerCase()} into topics, each with its own versions and duration">＋ topic</a></div>`:'';
-  const A=(t,f)=>`${e.n}|${s.id}|${t.id}|${f}`;const tot=tp.filter(t=>!t.susp).reduce((a,t)=>a+tpDur(t),0);const ixm=tpIdx(p);
+  const A=(t,f)=>`${e.n}|${s.id}|${t.id}|${f}`;const ixm=tpIdx(p);
   const mergeUI=t=>{if(!ce&&!t.mrg&&!(t.inc||[]).length)return'';const h=t.mrg&&ixm.get(t.mrg.e+'|'+t.mrg.s+'|'+t.mrg.id);
    if(h)return`<span class="chip warn">Merged into ${esc(h[2].n||'Topic')}${h[1].id===s.id?'':' · '+UN(p)+' '+esc(h[1].n)}${h[0].n===e.n?'':' '+epL(h[0].n)}</span>${ce?`<a class="btn sm ghost" data-act="tpExc" data-arg="${h[0].n}|${h[1].id}|${h[2].id}|${e.n}|${s.id}|${t.id}">Unmerge</a>`:''}`;
    const mem=(t.inc||[]).map(r=>ixm.get(r.e+'|'+r.s+'|'+r.id)).filter(Boolean);
    return mem.map(m=>`<span class="chip locchip">${esc(m[2].n||'Topic')}${m[1].id===s.id?'':' · '+UN(p)+' '+esc(m[1].n)}${m[0].n===e.n?'':' '+epL(m[0].n)} · ${mmss(m[2].dur)}${ce?`<a data-act="tpExc" data-arg="${e.n}|${s.id}|${t.id}|${m[0].n}|${m[1].id}|${m[2].id}" title="Unmerge">✕</a>`:''}</span>`).join('')+(ce?combo({src:'tpmerge',arg:e.n+'|'+s.id+'|'+t.id,name:'mt_'+t.id,ph:'＋ Merge a topic'}):'')};
-  const row=t=>{const vs=t.versions||[];const on=ce;
+  const row=t=>{const vs=t.versions||[];const on=ce;const sv=vs.find(v=>v.id===t.sel);const open=window.__tpOpen&&window.__tpOpen.has(t.id);
    const vers=vs.map(v=>{const sel=v.id===t.sel;return`<div class="cs-v ${sel?'on':''}">${on?`<a class="cs-pick" data-act="tpSel" data-arg="${A(t,v.id)}" title="${sel?'This version counts':'Use this version'}"><span class="vdot">${sel?'✓':''}</span></a><input class="cs-vl" value="${esc(v.l)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.l')}"><input class="cs-vd" value="${mmss(v.dur)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.dur')}" title="hh:mm:ss — 142 = 00:01:42"><a class="vdots" data-act="tpVerDel" data-arg="${A(t,v.id)}" title="Delete this version" aria-label="Delete this version">✕</a>`:`<span class="vdot">${sel?'✓':''}</span><b>${esc(v.l)}</b> <span class="num">${mmss(v.dur)}</span>`}</div>`}).join('');
-   const flag=(f,l)=>`<label class="scflag"><input type="checkbox" ${t[f]?'checked':''} ${on?`data-change="tpFlag" data-arg="${A(t,f)}"`:'disabled'}> ${l}</label>`;
-   return`<div class="tpit${t.susp?' susp':''}"><div class="tpl1">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><span class="num tpd" ${t.mest?'title="Estimated from the merged topics — add a version to set the real duration"':''}>${t.mest?'≈ ':''}${mmss(tpDur(t))}</span></div>
-   <div class="tpf">${flag('locked','Locked')}${flag('vfx','VFX')}${flag('snd','Sound')}${mergeUI(t)}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div>`};
-  return`<div class="tplist"><div class="tpsum"><b>Topics</b> <span class="faint">${tp.length} · ${mmss(tot)}</span>${ce?`<a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" style="margin-left:auto">＋ topic</a>`:''}</div>${tp.map(row).join('')}</div>`};
+   const flag=(f,l,i)=>`<label class="tpg" title="${l}"><input type="checkbox" ${t[f]?'checked':''} ${on?`data-change="tpFlag" data-arg="${A(t,f)}"`:'disabled'}>${ic(i,15)}</label>`;
+   return`<div class="tpit${t.susp?' susp':''}${open?' x':''}" data-tp="${t.id}"><div class="tprow">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<a class="tpvc" data-tpx="${t.id}" title="Versions">${sv?`<b>${esc(sv.l)}</b>`:'—'}${vs.length>1?`<i>+${vs.length-1}</i>`:''}</a><span class="num tpd" ${t.mest?'title="Estimated from the merged topics — add a version to set the real duration"':''}>${t.mest?'≈ ':''}${mmss(tpDur(t))}</span><span class="tpfl">${flag('locked','Locked','lock')}${flag('vfx','VFX','vfx')}${flag('snd','Sound','sound')}</span><a class="tpxb" data-tpx="${t.id}" title="Details" aria-label="Details">${ic('chev',14)}</a></div>
+   <div class="tpdet"><div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><div class="tpf">${mergeUI(t)}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div></div>`};
+  return`<div class="tplist"><div class="tpsum"><b>Topics</b> <span class="faint">${tp.length}</span>${ce?`<a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" style="margin-left:auto">＋ topic</a>`:''}</div><div class="tptab"><div class="tpcols"><span>Topic</span><span>Location</span><span>Version</span><span>Time</span><span>Flags</span><span></span></div>${tp.map(row).join('')}</div></div>`};
+ Object.assign(IC,{vfx:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',sound:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 010 6"/>',chev:'<path d="M6 9l6 6 6-6"/>'});
+ window.__tpOpen=window.__tpOpen||new Set();
+ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-tpx]');if(!a)return;e.stopPropagation();e.preventDefault();const id=a.dataset.tpx,it=a.closest('.tpit');if(!it)return;const o=it.classList.toggle('x');o?window.__tpOpen.add(id):window.__tpOpen.delete(id)},true);
  const _rt=scRow;scRow=function(p,e,s,ctx,d){let h=_rt(p,e,s,ctx,d);try{if(UN(p)==='Scene')return h;const tp=tpOf(s);if(tp.length)h=h.replace('<span class="faint">No versions</span>',`${tp.length} topic${tp.length>1?'s':''}`);if(tp.length&&!s.locked&&tp.some(t=>(t.versions||[]).length))h=h.replace('>Not cut<','>In edit<');
   if(!/class="csrow open"/.test(h)||ctx==='ep'&&false)return h;const ce=canEditFlow(p);const add=tpHTML(p,e,s,tp,ce);return add?h.replace(/<\/div><\/td><\/tr>$/,add+'</div></td></tr>'):h}catch(x){console.error('[hub] topics ui',x);return h}}}
 
