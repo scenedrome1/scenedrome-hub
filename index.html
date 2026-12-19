@@ -717,7 +717,7 @@ html.still .content>*,html.still .content.entering,html.still .msg,html.still .m
 .sbx.open .sbx-list{display:block}
 .sbx-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;cursor:pointer}
 .sbx-opt i{font-style:normal;font-size:12px;opacity:.6;white-space:nowrap}
-.sbx[data-src=scmerge] .sbx-list{right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 48px)}
+.sbx[data-src=scmerge] .sbx-list,.sbx[data-src=tpmerge] .sbx-list{right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 48px)}
 .sbx-ln{display:flex;align-items:center;min-width:0;width:100%;white-space:nowrap}
 .sbx-c{overflow:hidden;text-overflow:ellipsis;min-width:0}.sbx-c0{font-weight:700;flex:none}
 .sbx-c:last-child:not(.sbx-c0){flex:1 1 auto}
@@ -803,6 +803,8 @@ html .csrow.open .tpf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;bor
 html .tpit .lkv.lkpen{padding:4px 6px!important;min-height:0;width:auto;cursor:text;border-bottom:1px dotted transparent;border-radius:6px}
 html .tpit .lkv.lkpen:hover{border-bottom-color:var(--gold2,#d6a03d)}
 html .tpit .lkp{display:none!important}
+html .tpf .sbx{flex:1 1 200px;min-width:160px;max-width:300px;order:0}
+html .tpf .chip{order:0}
 html .csrow.open>.sccell>.scbody .tpf .scflag{order:0}
 html .csrow.open>.sccell>.scbody .tpf .btn{order:1}
 
@@ -11152,7 +11154,22 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
   mw(CHG,'scInc','merged scenes');mw(ACT,'scExc','unmerged scenes')}
 /* ===== topics: a TV-show segment can hold several topics; each one is a small scene of its own (versions, duration, VFX / Sound / Locked / Suspend) ===== */
 {const tpOf=s=>Array.isArray(s.tp)?s.tp:[];const UN=p=>(TYPES[p.type]||{}).unit||'Scene';
- const _c0=scCalc;scCalc=function(s){if(s&&tpOf(s).length){s.tp.forEach(t=>{t.versions=t.versions||[];_c0(t)});const act=s.tp.filter(t=>!t.susp);s.dur=act.reduce((a,t)=>a+(+t.dur||0),0);const nv=act.reduce((a,t)=>a+t.versions.length,0);s.st=s.locked?3:nv?Math.min(2,nv):0;return}return _c0(s)};
+ const _c0=scCalc;scCalc=function(s){if(s&&tpOf(s).length){s.tp.forEach(t=>{t.versions=t.versions||[];_c0(t)});const act=s.tp.filter(t=>!t.susp);s.dur=act.reduce((a,t)=>a+(t.mdur!=null?+t.mdur:(+t.dur||0)),0);const nv=act.reduce((a,t)=>a+t.versions.length,0);s.st=s.locked?3:nv?Math.min(2,nv):0;return}return _c0(s)};
+const tpIdx=p=>{const m=new Map();(p.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>tpOf(s).forEach(t=>m.set(e.n+'|'+s.id+'|'+t.id,[e,s,t]))));return m};
+ const tpDur=t=>t.mdur!=null?+t.mdur:(+t.dur||0);
+ function tpMerge(p){const ix=tpIdx(p);if(!ix.size)return;
+  ix.forEach(([e,s,t])=>{if(t.msusp){t.susp=false;t.msusp=false}delete t.mdur;delete t.mest;delete t.mrg;t.versions=t.versions||[];_c0(t)});
+  const claimed=new Set();
+  ix.forEach(([e,s,t],key)=>{const inc=t.inc||[];if(!inc.length||claimed.has(key))return;let tot=+t.dur||0,any=false;
+   inc.forEach(r=>{const k2=r.e+'|'+r.s+'|'+r.id,m=ix.get(k2);if(!m||m[2]===t||claimed.has(k2)||(m[2].inc||[]).length)return;claimed.add(k2);m[2].mrg={e:e.n,s:s.id,id:t.id};if(!m[2].susp){m[2].susp=true;m[2].msusp=true}tot+=(+m[2].dur||0);any=true});
+   if(any){const sv=t.versions.find(v=>v.id===t.sel);t.mdur=(sv&&sv.m)?(+sv.dur||0):tot;t.mest=!(sv&&sv.m)}});
+  (p.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>{if(tpOf(s).length)scCalc(s)}))}
+ {const _ne2=normEp;normEp=function(p,e){const r=_ne2(p,e);try{tpMerge(p)}catch(x){console.error('[hub] topic merge',x)}return r}}
+ {const _bs=bkSave;bkSave=function(p,e){try{if(p)tpMerge(p)}catch(x){console.error('[hub] topic merge',x)}return _bs.apply(this,arguments)}}
+ const tpLbl=(p,e0,f)=>`${f[2].n||'Topic'}${f[1].id===(e0&&e0.sid)?'':' · '+UN(p)+' '+f[1].n}${e0&&f[0].n===e0.n?'':' '+epL(f[0].n)}`;
+ COMBO.tpmerge={items:arg=>{const[n,sid,tid]=String(arg).split('|');const p=P(V.p);if(!p)return[];const ix=tpIdx(p);const h=ix.get(n+'|'+sid+'|'+tid);if(!h)return[];const out=[];
+  ix.forEach(([e,s,t],k)=>{if(t===h[2]||t.mrg||(t.inc||[]).length||(h[2].inc||[]).some(r=>r.e===e.n&&r.s===s.id&&r.id===t.id))return;out.push({v:e.n+'|'+s.id+'|'+t.id,l:`${t.n||'Topic'} · ${UN(p)} ${s.n} · ${epL(e.n)}`,s:mmss(t.dur)+(t.loc?' · '+t.loc:''),p:[t.n||'Topic',UN(p)+' '+s.n,epL(e.n)].concat(t.loc?[t.loc]:[])})});return out},
+  pick:(box,x)=>{if(!x||!x.v)return;CHG.tpInc(box.dataset.arg,{value:x.v})}};
  const get=(a,n=4)=>{const p=bkPrep();if(!p||!canEditFlow(p))return null;const x=a.split('|');const e=epFind(p,x[0]);const s=e&&e.scenes.find(y=>y.id===x[1]);if(!s||UN(p)==='Scene')return null;const t=n>=3&&x[2]?tpOf(s).find(y=>y.id===x[2]):null;if(n>=3&&!t)return null;return{p,e,s,t,x}};
  const done=(g,line)=>{const H=window.__PNH;H&&H.inc();try{bkSave(g.p,g.e)}finally{H&&H.dec()}try{H&&H.notify(g.p,'topics','breakdown',false,[line])}catch(x){console.warn('[hub] notify',x)}};
  const where=g=>`${UN(g.p)} ${g.s.n} ${epL(g.e.n)}`;
@@ -11161,14 +11178,21 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
    if(!s.tp.length&&(s.versions||[]).length){s.tp.push({id:uid('t'),n:'Topic 1',loc:s.loc||'',versions:s.versions,sel:s.sel,dur:s.dur||0});s.versions=[];s.sel=null}
    else s.tp.push({id:uid('t'),n:'Topic '+(s.tp.length+1),loc:'',versions:[],sel:null,dur:0});
    done(g,`added ${s.tp[s.tp.length-1].n} to ${where(g)}`);toast(s.tp[s.tp.length-1].n+' added','ok')},
-  tpDel:a=>{const g=get(a);if(!g)return;const{s,t}=g;if(!confirm(`Delete ${t.n||'this topic'} with its ${t.versions.length} version(s)?`))return;
+  tpDel:a=>{const g=get(a);if(!g)return;const{s,t}=g;if(t.mrg||(t.inc||[]).length){toast('Unmerge this topic first','bad');return}if(!confirm(`Delete ${t.n||'this topic'} with its ${t.versions.length} version(s)?`))return;
    s.tp=s.tp.filter(y=>y.id!==t.id);if(!s.tp.length){s.versions=t.versions||[];s.sel=t.sel||null;delete s.tp}
    done(g,`removed ${t.n||'a topic'} from ${where(g)}`)},
-  tpAddVer:a=>{const g=get(a);if(!g)return;const t=g.t;const v={id:uid('v'),l:'v'+(t.versions.length+1),dur:t.dur||0};t.versions.push(v);t.sel=v.id;done(g,`new version · ${t.n||'topic'} · ${where(g)}`);toast(v.l+' added and selected','ok')},
+  tpAddVer:a=>{const g=get(a);if(!g)return;const t=g.t;const v={id:uid('v'),l:'v'+(t.versions.length+1),dur:t.dur||0};if((t.inc||[]).length){v.m=1;if(t.mdur!=null)v.dur=t.mdur}t.versions.push(v);t.sel=v.id;done(g,`new version · ${t.n||'topic'} · ${where(g)}`);toast(v.l+' added and selected','ok')},
   tpSel:a=>{const g=get(a);if(!g)return;g.t.sel=g.x[3];done(g,`selected a version · ${g.t.n||'topic'} · ${where(g)}`)},
   tpVerDel:a=>{const g=get(a);if(!g)return;const t=g.t;t.versions=t.versions.filter(v=>v.id!==g.x[3]);if(t.sel===g.x[3])t.sel=null;done(g,`removed a version · ${t.n||'topic'} · ${where(g)}`)},
+  tpExc:a=>{const g=get(a);if(!g)return;const[,,,mn,ms,mid]=g.x;const t=g.t;const m=tpIdx(g.p).get(mn+'|'+ms+'|'+mid);t.inc=(t.inc||[]).filter(r=>!(r.e===+mn&&r.s===ms&&r.id===mid));
+   if(!t.inc.length){const mv=(t.versions||[]).filter(v=>v.m);if(mv.length){t.mstash=[...(t.mstash||[]),...mv];t.versions=t.versions.filter(v=>!v.m);t.sel=t.versions.length?t.versions[t.versions.length-1].id:null}}
+   tpMerge(g.p);done(g,`unmerged ${m?m[2].n||'a topic':'a topic'} from ${t.n||'a topic'} · ${where(g)}`);toast('Unmerged — each topic is back to its own duration','ok')},
   tpSusp:a=>{const g=get(a);if(!g)return;g.t.susp=!g.t.susp;done(g,`${g.t.susp?'suspended':'resumed'} ${g.t.n||'a topic'} · ${where(g)}`)}});
  Object.assign(CHG,{
+  tpInc:(a,el)=>{const g=get(a);if(!g)return;const v=el.value;if(!v)return;const[tn,ts,tt]=v.split('|');const f=tpIdx(g.p).get(tn+'|'+ts+'|'+tt);if(!f||f[2]===g.t)return;
+   if(g.t.mrg||f[2].mrg||(f[2].inc||[]).length){toast('That topic is already part of a merge','bad');return}
+   const t=g.t;t.inc=[...(t.inc||[]),{e:+tn,s:ts,id:tt}];if((t.mstash||[]).length&&t.inc.length===1){t.versions=[...t.versions,...t.mstash];t.mstash=[]}
+   tpMerge(g.p);done(g,`merged ${tpLbl(g.p,{n:g.e.n,sid:g.s.id},f)} to ${t.n||'a topic'} · ${where(g)}`);toast(`${f[2].n||'Topic'} merged into ${t.n||'topic'} — ${mmss(tpDur(t))}`,'ok')},
   tpf:(a,el)=>{const g=get(a);if(!g)return;const t=g.t,f=g.x[3];let v=el.value;
    if(f==='n'||f==='loc'){t[f]=String(v).trim()}
    else{const m=/^v([^.]+)\.(l|dur)$/.exec(f);const ver=m&&t.versions.find(y=>y.id===m[1]);if(!ver){render();return}
@@ -11176,12 +11200,16 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
    done(g,`edited ${t.n||'a topic'} · ${where(g)}`)},
   tpFlag:(a,el)=>{const g=get(a);if(!g)return;const f=g.x[3];if(!['vfx','snd','locked'].includes(f))return;g.t[f]=!!el.checked;done(g,`${f==='locked'?(g.t.locked?'locked':'unlocked'):'set '+f.toUpperCase()+' on'} ${g.t.n||'a topic'} · ${where(g)}`)}});
  const tpHTML=(p,e,s,tp,ce)=>{if(!tp.length)return ce?`<div class="tpadd"><a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" title="Split this ${UN(p).toLowerCase()} into topics, each with its own versions and duration">＋ topic</a></div>`:'';
-  const A=(t,f)=>`${e.n}|${s.id}|${t.id}|${f}`;const tot=tp.filter(t=>!t.susp).reduce((a,t)=>a+(+t.dur||0),0);
+  const A=(t,f)=>`${e.n}|${s.id}|${t.id}|${f}`;const tot=tp.filter(t=>!t.susp).reduce((a,t)=>a+tpDur(t),0);const ixm=tpIdx(p);
+  const mergeUI=t=>{if(!ce&&!t.mrg&&!(t.inc||[]).length)return'';const h=t.mrg&&ixm.get(t.mrg.e+'|'+t.mrg.s+'|'+t.mrg.id);
+   if(h)return`<span class="chip warn">Merged into ${esc(h[2].n||'Topic')}${h[1].id===s.id?'':' · '+UN(p)+' '+esc(h[1].n)}${h[0].n===e.n?'':' '+epL(h[0].n)}</span>${ce?`<a class="btn sm ghost" data-act="tpExc" data-arg="${h[0].n}|${h[1].id}|${h[2].id}|${e.n}|${s.id}|${t.id}">Unmerge</a>`:''}`;
+   const mem=(t.inc||[]).map(r=>ixm.get(r.e+'|'+r.s+'|'+r.id)).filter(Boolean);
+   return mem.map(m=>`<span class="chip locchip">${esc(m[2].n||'Topic')}${m[1].id===s.id?'':' · '+UN(p)+' '+esc(m[1].n)}${m[0].n===e.n?'':' '+epL(m[0].n)} · ${mmss(m[2].dur)}${ce?`<a data-act="tpExc" data-arg="${e.n}|${s.id}|${t.id}|${m[0].n}|${m[1].id}|${m[2].id}" title="Unmerge">✕</a>`:''}</span>`).join('')+(ce?combo({src:'tpmerge',arg:e.n+'|'+s.id+'|'+t.id,name:'mt_'+t.id,ph:'＋ Merge a topic'}):'')};
   const row=t=>{const vs=t.versions||[];const on=ce;
    const vers=vs.map(v=>{const sel=v.id===t.sel;return`<div class="cs-v ${sel?'on':''}">${on?`<a class="cs-pick" data-act="tpSel" data-arg="${A(t,v.id)}" title="${sel?'This version counts':'Use this version'}"><span class="vdot">${sel?'✓':''}</span></a><input class="cs-vl" value="${esc(v.l)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.l')}"><input class="cs-vd" value="${mmss(v.dur)}" data-change="tpf" data-arg="${A(t,'v'+v.id+'.dur')}" title="hh:mm:ss — 142 = 00:01:42"><a class="vdots" data-act="tpVerDel" data-arg="${A(t,v.id)}" title="Delete this version" aria-label="Delete this version">✕</a>`:`<span class="vdot">${sel?'✓':''}</span><b>${esc(v.l)}</b> <span class="num">${mmss(v.dur)}</span>`}</div>`}).join('');
    const flag=(f,l)=>`<label class="scflag"><input type="checkbox" ${t[f]?'checked':''} ${on?`data-change="tpFlag" data-arg="${A(t,f)}"`:'disabled'}> ${l}</label>`;
-   return`<div class="tpit${t.susp?' susp':''}"><div class="tpl1">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><span class="num tpd">${mmss(t.dur||0)}</span></div>
-   <div class="tpf">${flag('locked','Locked')}${flag('vfx','VFX')}${flag('snd','Sound')}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div>`};
+   return`<div class="tpit${t.susp?' susp':''}"><div class="tpl1">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><span class="num tpd" ${t.mest?'title="Estimated from the merged topics — add a version to set the real duration"':''}>${t.mest?'≈ ':''}${mmss(tpDur(t))}</span></div>
+   <div class="tpf">${flag('locked','Locked')}${flag('vfx','VFX')}${flag('snd','Sound')}${mergeUI(t)}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div>`};
   return`<div class="tplist"><div class="tpsum"><b>Topics</b> <span class="faint">${tp.length} · ${mmss(tot)}</span>${ce?`<a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" style="margin-left:auto">＋ topic</a>`:''}</div>${tp.map(row).join('')}</div>`};
  const _rt=scRow;scRow=function(p,e,s,ctx,d){let h=_rt(p,e,s,ctx,d);try{if(UN(p)==='Scene')return h;const tp=tpOf(s);if(tp.length)h=h.replace('<span class="faint">No versions</span>',`${tp.length} topic${tp.length>1?'s':''}`);if(tp.length&&!s.locked&&tp.some(t=>(t.versions||[]).length))h=h.replace('>Not cut<','>In edit<');
   if(!/class="csrow open"/.test(h)||ctx==='ep'&&false)return h;const ce=canEditFlow(p);const add=tpHTML(p,e,s,tp,ce);return add?h.replace(/<\/div><\/td><\/tr>$/,add+'</div></td></tr>'):h}catch(x){console.error('[hub] topics ui',x);return h}}}
