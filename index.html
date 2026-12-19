@@ -825,6 +825,8 @@ html .rmrow{padding:8px 12px}
 html .rmcols{font-size:11px;color:var(--muted,#8a9a90);background:rgba(255,255,255,.04)}
 html .rmseg{display:inline-flex;border:1px solid #2c4034;border-radius:6px;overflow:hidden;font-size:12px;width:fit-content}
 html .rmseg a{padding:4px 10px;color:#9fb0a5;cursor:pointer}
+html .rmseg a.off{opacity:.35;cursor:not-allowed}
+html .tmseg a{padding:6px 16px;font-size:13px}
 html .rmseg a.on{background:var(--gold2,#d6a03d);color:#1a1405;font-weight:500}
 html .rmit .tpn{font-weight:700;font-size:14px}
 html .rmit .rmrow input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0;padding:4px 0!important;min-height:0;box-shadow:none}
@@ -10500,11 +10502,14 @@ const evNote=(ids,e,kind,lead,self)=>{const pj=e.project&&P(e.project),pn=pj?pj.
   S.notifs.unshift({id:uid('n'),to:i,text:`${cn}${pn?' - '+pn:''}: ${body}`,link:lk,ts:Date.now(),read:false,by:kind==='soon'?null:e.by,cal:1,cn,pn,lines:[{t:body,l:lk}]})})};
 const evRoleC=i=>(U(i)||{}).role==='client';
 const evWhoOpts=pid=>{const opt=x=>`<option value="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):x.title?' · '+esc(x.title):''}</option>`;
- const pj=P(pid);if(!pj){const st=S.users.filter(x=>x.role!=='client'&&isStaff(x)&&x.id!==meId&&!x.suspended&&!x.pending);return`<optgroup label="Team (no project)">${st.map(opt).join('')}</optgroup>`}
- const crew=new Set([...(pj.team||[]),...(pj.partners||[]),pj.client,pj.producer,pj.cproducer,...S.tasks.filter(t=>t.project===pj.id).map(t=>t.assignee)].filter(Boolean));
- const live=x=>x&&x.id!==meId&&!x.suspended&&!x.pending&&(crew.has(x.id)||(x.role!=='client'&&isStaff(x)&&onProject(pj,x)));
- const staff=S.users.filter(x=>x.role!=='client'&&live(x)),cl=S.users.filter(x=>x.role==='client'&&live(x)&&x.id===pj.client);
- return(cl.length?`<optgroup label="Client">${cl.map(opt).join('')}</optgroup>`:'')+(staff.length?`<optgroup label="Team on this project">${staff.map(opt).join('')}</optgroup>`:'')||`<option value="" disabled>No one on this project yet</option>`};
+ const pj=P(pid),ok=x=>x&&x.id!==meId&&!x.suspended&&!x.pending&&!x.removed;
+ if(!pj){const st=S.users.filter(x=>x.role!=='client'&&isStaff(x)&&ok(x));return`<optgroup label="Team (no project)">${st.map(opt).join('')}</optgroup>`}
+ const seen=new Set(),take=ids=>[...new Set(ids.filter(Boolean))].filter(i=>!seen.has(i)).map(U).filter(ok).map(x=>(seen.add(x.id),x));
+ const cl=take([pj.client,...(pj.clientCrew||[]).map(z=>z.id)]);
+ const tm=take([...prods(pj),...(pj.team||[]),...S.tasks.filter(t=>t.project===pj.id).map(t=>t.assignee)]);
+ const pt=take(pj.partners||[]);
+ const g=(l,a)=>a.length?`<optgroup label="${l}">${a.map(opt).join('')}</optgroup>`:'';
+ return g('Client side',cl)+g('Team',tm)+g('Partners',pt)||`<option value="" disabled>No one on this project yet</option>`};
 function evForm(e,st){const s0=e?e.start:st,e0=e?e.end:st+HRMS,loc=e?e.loc:'room',pl=e?e.platform:'';
  const ps=visibleProjects().filter(p=>p.status==='active'||!p.status),rooms=dRM().filter(r=>r.active!==false);
  const spaces=[...new Set(EV().map(x=>x.place).filter(Boolean))];
@@ -10881,6 +10886,20 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const W=[[/^Client thread$/,'Thread'],[/^Talk with the studio$/,'Talk with the studio team'],[/^Files shared with the client$/,'Files shared with the crew'],[/^Internal tasks, costs, rates and studio notes are never shown to clients\.?$/,'Internal tasks, costs, rates and studio notes are never shown to crew.']];
  const w=document.createTreeWalker(f,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue.trim();W.forEach(([re,to])=>{if(re.test(t))n.nodeValue=n.nodeValue.replace(t,to)})}
  const fm=f.textContent.match(/never shown to clients/);if(fm){const w2=document.createTreeWalker(f,NodeFilter.SHOW_TEXT);let m;while((m=w2.nextNode())){if(/never shown to clients/.test(m.nodeValue))m.nodeValue=m.nodeValue.replace(/never shown to clients/,'never shown to crew')}}}catch(e){}return r}}
+
+/* one clear way to move a person between Team · Partner · Client on a project */
+const tmSide=(p,id)=>id===p.client?'client':(p.team||[]).includes(id)?'team':(p.partners||[]).includes(id)?'partner':(p.clientCrew||[]).some(z=>z.id===id)?'client':'';
+ACT.tmMove=a=>{const[pid,id,to]=String(a).split('|');const p=P(pid),x=U(id);if(!p||!x||!canManage(p)||id===p.client||isProd(p,id))return;if(tmSide(p,id)===to)return;
+ if(to==='team'&&!isStaff(x)){toast('Only studio staff can join the team','bad');return}
+ const old=(p.clientCrew||[]).find(z=>z.id===id);
+ p.team=(p.team||[]).filter(z=>z!==id);p.partners=(p.partners||[]).filter(z=>z!==id);p.clientCrew=(p.clientCrew||[]).filter(z=>z.id!==id);if(p.alsoCrew)delete p.alsoCrew[id];if(p.asCrew)delete p.asCrew[id];
+ if(to==='team')p.team.push(id);else{if(p.roles)delete p.roles[id];if(p.memberAllow)delete p.memberAllow[id];
+  if(to==='partner')p.partners.push(id);else{const perms=old?old.perms:Object.assign({},CPERM_DEF);p.clientCrew.push({id,title:(old&&old.title)||x.title||'Client',perms,access:ccAcc(perms),cl:true})}}
+ save();render();toast(`${first(x)} is now ${({team:'on the team',partner:'a partner',client:'client side'})[to]} on ${p.name}`,'ok');ACT.teamCtl(pid+'|'+id)};
+{const _tc3=ACT.teamCtl;ACT.teamCtl=function(a){const r=_tc3.apply(this,arguments);try{const[pid,id]=String(a).split('|');const p=P(pid),x=U(id),f=document.querySelector('#modal form[data-form=teamCtl]');if(!f||!p||!x||!canManage(p)||id===p.client||isProd(p,id))return r;
+ f.querySelectorAll('.cbxrow,label.jp:has(input[name=alsocrew]),label.jp:has(input[name=client])').forEach(n=>{n.style.display='none'});
+ const cur=tmSide(p,id),st=isStaff(x);const seg=[['team','Team',st],['partner','Partner',true],['client','Client',true]].map(([k,l,on])=>`<a class="${cur===k?'on':''}${on?'':' off'}" ${on?`data-act="tmMove" data-arg="${pid}|${id}|${k}"`:'title="Studio staff only"'}>${l}</a>`).join('');
+ f.insertAdjacentHTML('afterbegin',`<div class="full"><div class="eyebrow" style="margin-bottom:6px">Side on this project</div><div class="rmseg tmseg">${seg}</div></div>`)}catch(e){}return r}}
 FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!x||!canManage(p))return;const isMain=id===p.client;
  const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const toT=fd.has('sideT'),toC=fd.has('sideC');
  if(sided){if(!toT&&!toC){toast('Tick Team, Crew, or both','bad');return}
