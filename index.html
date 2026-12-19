@@ -803,6 +803,8 @@ html .csrow.open .tpf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;bor
 html .tpit .lkv.lkpen{padding:4px 6px!important;min-height:0;width:auto;cursor:text;border-bottom:1px dotted transparent;border-radius:6px}
 html .tpit .lkv.lkpen:hover{border-bottom-color:var(--gold2,#d6a03d)}
 html .tpit .lkp{display:none!important}
+html .csrow.open>.sccell>.scbody .tpf .scflag{order:0}
+html .csrow.open>.sccell>.scbody .tpf .btn{order:1}
 
 html[data-ui-scene="1"] .vmenu{position:absolute;right:0;top:36px;width:200px;padding:8px;border-radius:12px;background:#0f2a20;border:1px solid #1d4a3b;box-shadow:0 18px 50px -12px rgba(10,35,29,.35);z-index:30;display:flex;flex-direction:column}
 html[data-ui-scene="1"] .vmenu a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px;color:#eafaf2;cursor:pointer}
@@ -5382,7 +5384,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 
 /* ---------- 4. project actions that used to change things silently now tell the team ---------- */
 const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a scene duration','breakdown'],importEDL:['imported an EDL','breakdown'],addScene:['added a scene','breakdown'],delScene:['deleted a scene','breakdown'],addVer:['added a scene version','breakdown'],selVer:['selected a scene version','breakdown'],delVer:['removed a scene version','breakdown'],lockScene:['locked / unlocked a scene','breakdown'],addShot:['added a VFX shot','briefs'],delShot:['removed a VFX shot','briefs'],addSnd:['added a sound item','briefs'],delSnd:['removed a sound item','briefs'],projRole:['changed a crew role','overview'],pvDel:['removed a preview','overview'],projDate:['changed the project dates','overview'],projAir:['changed the airing details','overview'],dlvSpec:['updated the delivery spec','overview'],drvDel:['removed a drive','drives'],dayAdd:['added a shooting day','overview'],dayF:['edited a shooting day','breakdown'],dayPick:['changed a shooting day','breakdown'],dayDel:['removed a shooting day','breakdown'],dayDelOk:['removed a shooting day','overview'],dayLocAdd:['added a shooting location','overview'],dayLocDel:['removed a shooting location','overview'],dayNewScene:['added a scene to the shooting schedule','overview'],ccDel:['removed someone from the client side','overview',1],cpSet:['changed a client-side person’s access','overview',1]};
-let PNX=0;
+let PNX=0;window.__PNH={inc:()=>{PNX++},dec:()=>{PNX--},diff:(...a)=>pjDiff(...a),notify:(...a)=>pjNotify(...a)};
 /* reads what really changed in a project (scenes, days, versions) and says it in a few words */
 const pjScn=(e,s)=>`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
 function pjDiff(b,a){const out=[];try{
@@ -11145,14 +11147,14 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
  if(s0&&(s0.inc||[]).length&&(s0.versions||[]).length>had){const v=s0.versions[s0.versions.length-1];v.m=1;if(s0.mdur!=null)v.dur=s0.mdur;save()}}}
 
  /* merging / unmerging tells the team in the same short format: "merged Sc13B to Sc14 EP06" */
- {const mw=(map,name,label)=>{const f=map[name];if(typeof f!=='function'||f.__mn)return;const w=function(){const p0=P(V.p),before=p0?JSON.stringify(p0):null;let r;PNX++;try{r=f.apply(this,arguments)}finally{PNX--}
-  try{const p1=P(V.p);if(p1&&before!==null&&JSON.stringify(p1)!==before){const ls=pjDiff(JSON.parse(before),p1).filter(x=>/^(un)?merged /.test(x));if(ls.length)pjNotify(p1,label,'breakdown',false,ls)}}catch(e){console.warn('[hub] notify',e)}return r};w.__mn=1;map[name]=w};
+ {const mw=(map,name,label)=>{const f=map[name];if(typeof f!=='function'||f.__mn)return;const w=function(){const H=window.__PNH;const p0=P(V.p),before=p0?JSON.stringify(p0):null;let r;H&&H.inc();try{r=f.apply(this,arguments)}finally{H&&H.dec()}
+  try{const p1=P(V.p);if(p1&&before!==null&&JSON.stringify(p1)!==before){const ls=H?H.diff(JSON.parse(before),p1).filter(x=>/^(un)?merged /.test(x)):[];if(ls.length)H.notify(p1,label,'breakdown',false,ls)}}catch(e){console.warn('[hub] notify',e)}return r};w.__mn=1;map[name]=w};
   mw(CHG,'scInc','merged scenes');mw(ACT,'scExc','unmerged scenes')}
 /* ===== topics: a TV-show segment can hold several topics; each one is a small scene of its own (versions, duration, VFX / Sound / Locked / Suspend) ===== */
 {const tpOf=s=>Array.isArray(s.tp)?s.tp:[];const UN=p=>(TYPES[p.type]||{}).unit||'Scene';
  const _c0=scCalc;scCalc=function(s){if(s&&tpOf(s).length){s.tp.forEach(t=>{t.versions=t.versions||[];_c0(t)});const act=s.tp.filter(t=>!t.susp);s.dur=act.reduce((a,t)=>a+(+t.dur||0),0);const nv=act.reduce((a,t)=>a+t.versions.length,0);s.st=s.locked?3:nv?Math.min(2,nv):0;return}return _c0(s)};
  const get=(a,n=4)=>{const p=bkPrep();if(!p||!canEditFlow(p))return null;const x=a.split('|');const e=epFind(p,x[0]);const s=e&&e.scenes.find(y=>y.id===x[1]);if(!s||UN(p)==='Scene')return null;const t=n>=3&&x[2]?tpOf(s).find(y=>y.id===x[2]):null;if(n>=3&&!t)return null;return{p,e,s,t,x}};
- const done=(g,line)=>{PNX++;try{bkSave(g.p,g.e)}finally{PNX--}try{pjNotify(g.p,'topics','breakdown',false,[line])}catch(x){console.warn('[hub] notify',x)}};
+ const done=(g,line)=>{const H=window.__PNH;H&&H.inc();try{bkSave(g.p,g.e)}finally{H&&H.dec()}try{H&&H.notify(g.p,'topics','breakdown',false,[line])}catch(x){console.warn('[hub] notify',x)}};
  const where=g=>`${UN(g.p)} ${g.s.n} ${epL(g.e.n)}`;
  Object.assign(ACT,{
   tpAdd:a=>{const g=get(a,2);if(!g)return;const s=g.s;s.tp=tpOf(s);
@@ -11181,7 +11183,7 @@ ACT.scExc=a=>{const[n,sid,mn,mid]=a.split('|');const p=bkPrep();if(!p||!(canEdit
    return`<div class="tpit${t.susp?' susp':''}"><div class="tpl1">${on?`<input class="tpn" value="${esc(t.n||'')}" placeholder="Topic" data-change="tpf" data-arg="${A(t,'n')}"><input class="tpc" value="${esc(t.loc||'')}" placeholder="Location" data-change="tpf" data-arg="${A(t,'loc')}">`:`<b>${esc(t.n||'Topic')}</b><span>${esc(t.loc||'')}</span>`}<div class="scvers">${vers}${on?`<a class="cs-add" data-act="tpAddVer" data-arg="${A(t,'')}">＋ version</a>`:''}</div><span class="num tpd">${mmss(t.dur||0)}</span></div>
    <div class="tpf">${flag('locked','Locked')}${flag('vfx','VFX')}${flag('snd','Sound')}${on?`<a class="btn sm ${t.susp?'':'ghost'}" data-act="tpSusp" data-arg="${A(t,'')}" style="margin-left:auto">${t.susp?'Resume topic':'Suspend topic'}</a><a class="btn sm ghost danger" data-act="tpDel" data-arg="${A(t,'')}" title="Delete this topic">${ic('trash',14)}</a>`:''}</div></div>`};
   return`<div class="tplist"><div class="tpsum"><b>Topics</b> <span class="faint">${tp.length} · ${mmss(tot)}</span>${ce?`<a class="cs-add" data-act="tpAdd" data-arg="${e.n}|${s.id}" style="margin-left:auto">＋ topic</a>`:''}</div>${tp.map(row).join('')}</div>`};
- const _rt=scRow;scRow=function(p,e,s,ctx,d){let h=_rt(p,e,s,ctx,d);try{if(UN(p)==='Scene')return h;const tp=tpOf(s);if(tp.length)h=h.replace('<span class="faint">No versions</span>',`${tp.length} topic${tp.length>1?'s':''}`);
+ const _rt=scRow;scRow=function(p,e,s,ctx,d){let h=_rt(p,e,s,ctx,d);try{if(UN(p)==='Scene')return h;const tp=tpOf(s);if(tp.length)h=h.replace('<span class="faint">No versions</span>',`${tp.length} topic${tp.length>1?'s':''}`);if(tp.length&&!s.locked&&tp.some(t=>(t.versions||[]).length))h=h.replace('>Not cut<','>In edit<');
   if(!/class="csrow open"/.test(h)||ctx==='ep'&&false)return h;const ce=canEditFlow(p);const add=tpHTML(p,e,s,tp,ce);return add?h.replace(/<\/div><\/td><\/tr>$/,add+'</div></td></tr>'):h}catch(x){console.error('[hub] topics ui',x);return h}}}
 
  /* sd-merge:end */
