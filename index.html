@@ -1309,6 +1309,19 @@ html body #app .content .grid.g3>.col .card>.list>.item{display:flex!important;a
 html body #app .content .grid.g3>.col .card>.list>.item>.grow{flex:1 1 90px!important;min-width:90px!important}
 html body #app .content .grid.g3>.col .card>.list>.item>.chip{flex:0 1 auto!important;min-width:0!important;max-width:none!important;width:auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;align-self:center!important}
 </style>
+<style id="sd-duo">/* iPhone Duo / any 861-1024px screen: the bottom bar is on (<=1024px) so the page must be one full-width column, not the desktop rail column + header offset */
+@media (min-width:861px) and (max-width:1024px){
+html body .shell,html[data-theme] body .shell,html[data-theme] .shell{grid-template-columns:minmax(0,1fr)!important}
+html body .top{left:0!important;padding-left:max(18px,env(safe-area-inset-left))!important;padding-right:max(18px,env(safe-area-inset-right))!important}
+html body .content{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+html[data-theme] .nav,html[data-theme] .side-foot,.nav,.side-foot{zoom:1}
+}
+/* near-square (unfolded foldable): side-by-side icon + label in the bar, tighter bottom padding */
+@media (min-width:600px) and (max-width:1024px) and (min-aspect-ratio:7/10) and (max-aspect-ratio:10/7){
+html[data-theme] .nav>a[data-arg=home],html[data-theme] .nav>a[data-arg=projects],html[data-theme] .nav>a[data-arg=messages],html[data-theme] .nav>a.navme{flex-direction:row;justify-content:center;gap:8px;padding:9px 6px}
+html[data-theme] .content{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+</style>
 </head>
 <body>
 <div id="app"></div>
