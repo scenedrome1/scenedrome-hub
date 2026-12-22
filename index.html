@@ -9783,14 +9783,15 @@ ACT.tkLinkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
 FORM.tkLink=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const url=tkClean(fd.get('url'));if(!url)return;const title=String(fd.get('title')||'').trim()||url.split(/[\\/]/).filter(Boolean).pop()||url;
  t.links=(t.links||[]).concat({id:uid('l'),title:title.slice(0,60),url,by:meId,at:Date.now()});tlLog(t,'added a link',null,null,title);save();taskModal(t)};
 /* a task link opens straight where it points: web links in a tab, NAS paths in Finder / Files over smb:// */
-const NAS_HOST=()=>(S.nasHost||'192.168.1.119');
+const NAS_HOST=()=>(S.nasHost||'192.168.1.119'),NAS_SHARES=()=>(S.nasShares&&S.nasShares.length?S.nasShares:['Dovies_NAS']);
 const tkClean=v=>{v=String(v||'');{const m=v.match(/(?:smb:\/\/|afp:\/\/|\/Volumes\/|\/volume\d+\/)[^\r\n]*/i);if(m&&m.index>0)v=m[0]}v=v.trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
 const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
  if(/^(https?|smb|afp|ftp):\/\//i.test(v))return v;
  const enc=x=>x.split('/').filter(Boolean).map(y=>encodeURIComponent(y).replace(/[()'!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
  let m=v.match(/^\\\\([^\\]+)\\(.+)$/);if(m)return'smb://'+m[1]+'/'+enc(m[2].replace(/\\/g,'/'));
- m=v.match(/^\/Volumes\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
+ m=v.match(/^\/Volumes\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1].replace(/^([^\/]+?)-\d+(?=\/|$)/,'$1'));
  m=v.match(/^\/volume\d+\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
+ m=v.match(/^\/?([^\/\\]+)\/(.+)$/);if(m&&(/nas/i.test(m[1])||NAS_SHARES().some(x=>x.toLowerCase()===m[1].replace(/-\d+$/,'').toLowerCase())))return'smb://'+NAS_HOST()+'/'+enc(m[1].replace(/-\d+$/,'')+'/'+m[2]);/* starts at the share (/Dovies_NAS/Work/…), also Finder's duplicate-mount name Dovies_NAS-1 */
  return''};
 ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
