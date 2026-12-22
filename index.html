@@ -9780,7 +9780,7 @@ FORM.tkLink=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const url=
  t.links=(t.links||[]).concat({id:uid('l'),title:title.slice(0,60),url,by:meId,at:Date.now()});tlLog(t,'added a link',null,null,title);save();taskModal(t)};
 /* a task link opens straight where it points: web links in a tab, NAS paths in Finder / Files over smb:// */
 const NAS_HOST=()=>(S.nasHost||'192.168.1.119');
-const tkClean=v=>{v=String(v||'').trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
+const tkClean=v=>{v=String(v||'');{const m=v.match(/(?:smb:\/\/|afp:\/\/|\/Volumes\/|\/volume\d+\/)[^\r\n]*/i);if(m&&m.index>0)v=m[0]}v=v.trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
 const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
  if(/^(https?|smb|afp|ftp):\/\//i.test(v))return v;
  const enc=x=>x.split('/').filter(Boolean).map(y=>encodeURIComponent(y).replace(/[()'!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
