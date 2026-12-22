@@ -9791,15 +9791,14 @@ const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
 ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
  let u=tkNasUrl(v);
- if(/^smb:/i.test(u)&&/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');/* a file: open its folder in Finder */
  if(/^https?:\/\//i.test(u)){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
- const cp=()=>{try{return navigator.clipboard.writeText(tkClean(v))}catch(e){return Promise.reject(e)}};
- if(u){cp().catch(()=>{});toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove();return}
- cp().then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))};
+ if(/^(smb|afp):/i.test(u)){nasOpen(u);return}
+ try{navigator.clipboard.writeText(tkClean(v)).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))}catch(e){toast('Copy blocked','bad')}};
 /* GENERAL RULE: drop a file on any text field -> a titled NAS link ([Title](smb://…)); that token shows as a clickable link everywhere it is displayed */
 const NASL_RE=/\[([^\]\n]{1,80})\]\(((?:smb|afp):\/\/[^\s)]+)\)/g,NASL_T=/\]\((?:smb|afp):\/\//;
 const nasDec=u=>{try{return decodeURIComponent(u)}catch(e){return u}};
-const nasOpen=u=>{if(/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');try{navigator.clipboard.writeText(nasDec(u).replace(/^smb:\/\/[^\/]+/,'')).catch(()=>{})}catch(e){}toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove()};
+const nasMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
+const nasOpen=u=>{if(/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');try{navigator.clipboard.writeText('/Volumes'+nasDec(u).replace(/^smb:\/\/[^\/]+/,'').replace(/\/+$/,'')).catch(()=>{})}catch(e){}if(!nasMac()){toast('Path copied · opens on a studio Mac','ok');return}toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove()};
 const nasLinkify=root=>{if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const top=root.nodeType===3?root.parentNode:root;if(!top||!top.nodeType||!NASL_T.test(top.textContent||''))return;
  const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(INPUT|TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName)||(p.closest&&p.closest('[contenteditable],textarea,.nasl')))return NodeFilter.FILTER_REJECT;return NASL_T.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
  const list=[];while(w.nextNode())list.push(w.currentNode);
