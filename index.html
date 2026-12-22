@@ -9778,13 +9778,13 @@ ACT.tkLinkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const i=document.getElementById('tklu');if(!i)return;
  ['dragover','dragenter'].forEach(ev=>i.addEventListener(ev,e=>{e.preventDefault()}));
  i.addEventListener('drop',e=>{e.preventDefault();const d=e.dataTransfer;if(!d)return;const u=(d.getData('text/uri-list')||d.getData('text/plain')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#');const f=d.files&&d.files[0];
-  let v=u||'';if(/^file:\/\//i.test(v))try{v=decodeURIComponent(v.replace(/^file:\/\//i,''))}catch(x){}
+  let v=(typeof nasExtract==='function'&&nasExtract(d).path)||u||'';if(/^file:\/\//i.test(v))try{v=decodeURIComponent(v.replace(/^file:\/\//i,''))}catch(x){}
   if(!v&&f)v=f.path||f.name;i.value=v;const ti=i.form&&i.form.elements.title;if(ti&&!ti.value){const b=String(v).split(/[\\/]/).filter(Boolean).pop()||'';ti.value=b.replace(/\.[a-z0-9]{1,5}$/i,'').slice(0,60)}})};
 FORM.tkLink=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const url=tkClean(fd.get('url'));if(!url)return;const title=String(fd.get('title')||'').trim()||url.split(/[\\/]/).filter(Boolean).pop()||url;
  t.links=(t.links||[]).concat({id:uid('l'),title:title.slice(0,60),url,by:meId,at:Date.now()});tlLog(t,'added a link',null,null,title);save();taskModal(t)};
 /* a task link opens straight where it points: web links in a tab, NAS paths in Finder / Files over smb:// */
 const NAS_HOST=()=>(S.nasHost||'192.168.1.119'),NAS_SHARES=()=>(S.nasShares&&S.nasShares.length?S.nasShares:['Dovies_NAS']);
-const tkClean=v=>{v=String(v||'');{const m=v.match(/(?:smb:\/\/|afp:\/\/|\/Volumes\/|\/volume\d+\/)[^\r\n]*/i);if(m&&m.index>0)v=m[0]}v=v.trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
+const tkClean=v=>{v=String(v||'');if(/^\s*file:\/\//i.test(v)){try{v=decodeURIComponent(v.trim().replace(/^file:\/\/(localhost)?/i,''))}catch(e){}}{const m=v.match(/(?:smb:\/\/|afp:\/\/|\/Volumes\/|\/volume\d+\/)[^\r\n]*/i);if(m&&m.index>0)v=m[0]}v=v.trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
 const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
  if(/^(https?|smb|afp|ftp):\/\//i.test(v))return v;
  const enc=x=>x.split('/').filter(Boolean).map(y=>encodeURIComponent(y).replace(/[()'!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
@@ -9814,7 +9814,17 @@ const nasLinkify=root=>{if(!root||(root.nodeType!==1&&root.nodeType!==3))return;
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.nasl');if(!a)return;e.preventDefault();e.stopPropagation();nasOpen(a.getAttribute('href'))},true);
 const nasField=el=>{if(!el||!el.closest)return null;const f=el.closest('textarea,input,[contenteditable=""],[contenteditable="true"]');if(!f)return null;if(f.tagName==='INPUT'&&!/^(text|search|url)$/i.test(f.type||'text'))return null;if(f.id==='tklu'||f.readOnly||f.disabled||f.closest('[data-drop],[data-dt],.mllib,[data-nodrop]'))return null;return f};
 const nasHasFile=dt=>!!dt&&[...(dt.types||[])].includes('Files');
-const nasDropPath=dt=>{let u=(dt.getData('text/uri-list')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#')||'';if(!u){const t=(dt.getData('text/plain')||'').trim();if(/^(\/|file:|\\\\)/.test(t))u=t}return tkClean(u)};
+/* three ways to read where a dropped / pasted file lives: (1) file:// from the drag, (2) Get Info "Server:" smb:// line, (3) Get Info "Where:" breadcrumb (+ the file name) */
+const NAS_CRUMB=/[▸▶]/;
+const nasCrumbPath=(t,name)=>{const l=String(t).split(/\r?\n/).find(x=>NAS_CRUMB.test(x));if(!l)return'';let p=l.replace(/^\s*Where:\s*/i,'').split(/\s*[▸▶]\s*/).map(x=>x.trim()).filter(Boolean);if(!p.length)return'';if(/^Macintosh HD$/i.test(p[0]))p.shift();
+ if(name&&p[p.length-1]!==name)p.push(name);return'/'+p.join('/')};
+const nasExtract=dt=>{if(!dt)return{path:'',via:''};const g=k=>{try{return dt.getData(k)||''}catch(e){return''}},txt=g('text/plain').trim(),f=dt.files&&dt.files[0],name=f?f.name:'';
+ let u=g('text/uri-list').split(/\r?\n/).find(x=>x&&x[0]!=='#')||'';if(/^file:/i.test(u))return{path:tkClean(u),via:'file',name};
+ if(/(smb|afp):\/\//i.test(txt))return{path:tkClean(txt),via:'server',name};
+ if(NAS_CRUMB.test(txt)){const p=nasCrumbPath(txt,name);if(p)return{path:p,via:'where',name}}
+ if(/^(\/|file:|\\\\)/.test(txt))return{path:tkClean(txt),via:'text',name};
+ return{path:'',via:'name',name}};
+const nasDropPath=dt=>nasExtract(dt).path;
 const nasInsert=(f,text,pos)=>{f.focus();if(f.isContentEditable){const sel=getSelection();if(pos&&pos.r){sel.removeAllRanges();sel.addRange(pos.r)}document.execCommand('insertText',false,text+' ');return}
  const s=pos&&pos.s!=null?pos.s:(f.selectionStart==null?f.value.length:f.selectionStart),en=pos&&pos.e!=null?pos.e:(f.selectionEnd==null?s:f.selectionEnd);f.setRangeText(text+' ',s,en,'end');f.dispatchEvent(new Event('input',{bubbles:true}))};
 const nasTitleAsk=(f,p,file,pos)=>{const nu=tkNasUrl(p);if(!nu||!/^(smb|afp):/i.test(nu)){nasInsert(f,p,pos);toast('Not on the NAS · path added as text','ok');return}
@@ -9826,10 +9836,12 @@ const nasTitleAsk=(f,p,file,pos)=>{const nu=tkNasUrl(p);if(!nu||!/^(smb|afp):/i.
  const away=e=>{if(!d.contains(e.target))done(false)};setTimeout(()=>document.addEventListener('mousedown',away,true),0);
  d.querySelector('button').onclick=()=>done(true);inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)};inp.focus();inp.select()};
 document.addEventListener('dragover',e=>{if(nasHasFile(e.dataTransfer)&&nasField(e.target)){e.preventDefault();e.dataTransfer.dropEffect='copy'}},true);
-document.addEventListener('drop',e=>{const dt=e.dataTransfer,f=nasHasFile(dt)?nasField(e.target):null;if(!f)return;e.preventDefault();e.stopPropagation();const p=nasDropPath(dt);
- if(!p){toast('The browser did not share where that file is. Drag it straight from Finder, or paste its path.','bad');return}
- let pos=null;if(f.isContentEditable){const r=document.caretRangeFromPoint&&document.caretRangeFromPoint(e.clientX,e.clientY);if(r)pos={r}}else pos={s:f.selectionStart,e:f.selectionEnd};
- nasTitleAsk(f,p,dt.files&&dt.files[0],pos)},true);
+const nasTxtHit=dt=>{try{const t=dt.getData('text/plain')||'';return /(smb|afp):\/\/|[▸▶]/.test(t)}catch(e){return false}};
+const nasTake=(dt,f,ev,pos)=>{const x=nasExtract(dt);if(!x.path){toast(x.name?'The browser only shares the file name ('+x.name+'). In Finder: Get Info, then drag the Server line (or the Where line) here.':'Drag the file from Finder, or the Server / Where line from Get Info.','bad');return}
+ const rp=x.path,nu=tkNasUrl(rp);nasTitleAsk(f,rp,dt.files&&dt.files[0],pos)};
+const nasPos=(f,e)=>{if(f.isContentEditable){const r=e&&document.caretRangeFromPoint&&document.caretRangeFromPoint(e.clientX,e.clientY);return r?{r}:null}return{s:f.selectionStart,e:f.selectionEnd}};
+document.addEventListener('drop',e=>{const dt=e.dataTransfer;if(!dt)return;const f=(nasHasFile(dt)||nasTxtHit(dt))?nasField(e.target):null;if(!f)return;e.preventDefault();e.stopPropagation();nasTake(dt,f,e,nasPos(f,e))},true);
+document.addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd||!nasTxtHit(cd))return;const f=nasField(e.target);if(!f)return;e.preventDefault();nasTake(cd,f,null,nasPos(f,null))},true);
 /* starting work counts as having read it */
 {const _tm5=ACT.taskMove;ACT.taskMove=function(a,el,e){const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(t&&tAs(t,meId)&&!t.read&&t.status==='todo'){t.read=Date.now();tlLog(t,'read',null,'Read')}return _tm5.apply(this,arguments)}}
 
