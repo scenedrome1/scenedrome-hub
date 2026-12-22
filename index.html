@@ -9789,10 +9789,11 @@ const tkNasUrl=v=>{v=String(v||'').trim();if(!v)return'';
  return''};
 ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
- const u=tkNasUrl(v);
+ let u=tkNasUrl(v);
+ if(/^smb:/i.test(u)&&/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');/* a file: open its folder in Finder */
  if(/^https?:\/\//i.test(u)){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
  const cp=()=>{try{return navigator.clipboard.writeText(v)}catch(e){return Promise.reject(e)}};
- if(u){cp().catch(()=>{});toast('Opening on the NAS · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove();return}
+ if(u){cp().catch(()=>{});toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove();return}
  cp().then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))};
 /* starting work counts as having read it */
 {const _tm5=ACT.taskMove;ACT.taskMove=function(a,el,e){const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(t&&tAs(t,meId)&&!t.read&&t.status==='todo'){t.read=Date.now();tlLog(t,'read',null,'Read')}return _tm5.apply(this,arguments)}}
