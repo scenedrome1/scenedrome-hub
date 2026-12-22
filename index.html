@@ -9727,7 +9727,7 @@ ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.pr
   const steps=TK_ORDER.map((k,i)=>`<li class="${i<cur?'past':i===cur?'now':''}"><span>${i<cur?'✓':i+1}</span><b>${TK_LB[k]}</b></li>`).join('');
   /* files and links: hidden until added */
   const fl=(t.files||[]).map(f=>`<a data-act="tkFileOpen" data-arg="${id}|${esc(f.id)}">${ic('upload',14)}<span class="grow">${esc(f.name)}</span><small>${esc(tkSize(f.size||0))}</small></a>`).join('');
-  const ln=tkLinks(t).map(l=>`<a data-act="tkLinkGo" data-arg="${id}|${esc(l.k)}">${ic('link',14)}<span class="grow">${esc(l.title)}</span></a>`).join('');
+  const ln=tkLinks(t).map(l=>{const nu=tkNasUrl(l.url);return`<a data-act="tkLinkGo" data-arg="${id}|${esc(l.k)}" title="${esc(nu||l.url)}" style="cursor:pointer">${ic('link',14)}<span class="grow">${esc(l.title)}</span><small>${/^smb:/i.test(nu)?'NAS':'↗'}</small></a>`}).join('');
   const att=fl||ln?`<div class="tkatt">${fl}${ln}</div>`:'';
   const by=t.by&&U(t.by)?`<div class="tkby">Requested by ${av(U(t.by),18)}<b>${esc(tlName(t.by))}</b></div>`:'';
   /* buttons */
@@ -9778,10 +9778,23 @@ ACT.tkLinkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;
   if(!v&&f)v=f.path||f.name;i.value=v;const ti=i.form&&i.form.elements.title;if(ti&&!ti.value){const b=String(v).split(/[\\/]/).filter(Boolean).pop()||'';ti.value=b.replace(/\.[a-z0-9]{1,5}$/i,'').slice(0,60)}})};
 FORM.tkLink=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const url=String(fd.get('url')||'').trim();if(!url)return;const title=String(fd.get('title')||'').trim()||url.split(/[\\/]/).filter(Boolean).pop()||url;
  t.links=(t.links||[]).concat({id:uid('l'),title:title.slice(0,60),url,by:meId,at:Date.now()});tlLog(t,'added a link',null,null,title);save();taskModal(t)};
+/* a task link opens straight where it points: web links in a tab, NAS paths in Finder / Files over smb:// */
+const NAS_HOST=()=>(S.nasHost||'192.168.1.119');
+const tkNasUrl=v=>{v=String(v||'').trim();if(!v)return'';
+ if(/^(https?|smb|afp|ftp):\/\//i.test(v))return v;
+ const enc=x=>x.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+ let m=v.match(/^\\\\([^\\]+)\\(.+)$/);if(m)return'smb://'+m[1]+'/'+enc(m[2].replace(/\\/g,'/'));
+ m=v.match(/^\/Volumes\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
+ m=v.match(/^\/volume\d+\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
+ return''};
 ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
- if(/^https?:\/\//i.test(v)){const l=document.createElement('a');l.href=v;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
- try{navigator.clipboard.writeText(v).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))}catch(e){toast('Copy blocked','bad')}};
+ let u=tkNasUrl(v);
+ if(/^smb:/i.test(u)&&/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');/* a file: open its folder in Finder */
+ if(/^https?:\/\//i.test(u)){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
+ const cp=()=>{try{return navigator.clipboard.writeText(v)}catch(e){return Promise.reject(e)}};
+ if(u){cp().catch(()=>{});toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove();return}
+ cp().then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))};
 /* starting work counts as having read it */
 {const _tm5=ACT.taskMove;ACT.taskMove=function(a,el,e){const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(t&&tAs(t,meId)&&!t.read&&t.status==='todo'){t.read=Date.now();tlLog(t,'read',null,'Read')}return _tm5.apply(this,arguments)}}
 
