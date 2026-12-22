@@ -1323,6 +1323,8 @@ html[data-theme] .content{padding-bottom:calc(76px + env(safe-area-inset-bottom)
 }
 /* 861-1024px: the .side bottom bar rides the Safari toolbar like #sd-bnav does (stops it sliding up/down while scrolling) */
 @media (min-width:861px) and (max-width:1024px){html body .side{transform:translate3d(0,var(--sd-bn,0px),0);will-change:transform;backface-visibility:hidden}}
+/* phone: episode header keeps its scene count (locked / total) instead of hiding it */
+@media (max-width:760px){html body .ep-row:not(.br):not(.dyrow)>span.tiny.faint.hide-s{display:inline-block!important;order:6;font-size:11px;margin-left:auto}}
 </style>
 </head>
 <body>
