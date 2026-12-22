@@ -2751,7 +2751,13 @@ ${st==='on'?`<span class="chip ok">🔔 Notifications on for this device</span><
 ${iosTab?'<div class="tiny faint" style="margin-top:8px">On iPhone, notifications work from the installed app: Share → Add to Home Screen, open the Hub from the icon, then turn them on here.</div>':''}</div>`}
 function appBanner(){const small=matchMedia('(max-width:860px)').matches;let dis=false;try{dis=localStorage.getItem('sd-app-tip')==='1'}catch(e){}if(dis||!small||!LIVE)return'';const inst=isStandalone();if(inst&&APP.state!=='off')return'';
 return`<div class="card row" style="margin-bottom:14px;gap:12px;border-color:var(--gold)"><img src="assets/app/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex:none"><div class="grow"><b style="font-weight:600">${inst?'Turn on notifications':'Get the Hub app'}</b><div class="tiny faint">${inst?'Know the moment something needs you.':'Home-screen app with notifications — free, no store needed.'}</div></div>${inst?`<a class="btn pri sm" data-act="pushOn">Turn on</a>`:APP.prompt?`<a class="btn pri sm" data-act="appInstall">Install</a>`:`<a class="btn pri sm" data-act="appHelp">How</a>`}<a class="faint" data-act="appTipOff" style="cursor:pointer">${ic('x',15)}</a></div>`}
-const _vProfile=VIEWS.profile;VIEWS.profile=()=>{const v=me();const u=U(V.p)||v;return(u&&v&&u.id===v.id?appCard():'')+_vProfile()};
+const fhCard=()=>{if(matchMedia('(pointer:coarse)').matches||!/Macintosh/.test(navigator.userAgent))return'';let on=false;try{on=localStorage.getItem('sd-finder')==='1'}catch(e){}
+ return`<div class="card" style="margin-bottom:14px"><div class="row wrap" style="gap:10px;align-items:center">${ic('folder',22)}<div class="grow"><h3 style="margin:0">Finder helper</h3><div class="tiny faint">Links open Finder with the file highlighted · NAS and this Mac · this Mac only</div></div>${on?'<span class="chip ok">On</span><a class="btn sm" data-act="fhTest">Test</a><a class="btn sm ghost" data-act="fhOff">Turn off</a>':'<a class="btn pri sm" data-act="fhOn">Turn on</a>'}</div>${on?'':''}<div class="row wrap" style="gap:8px;margin-top:10px;align-items:center"><span class="tiny faint">Install once, in Terminal:</span><code style="flex:1;min-width:220px;font-size:11px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.35);user-select:all">curl -fsSL https://hub.scenedrome.com/helper/install.sh | bash</code><a class="btn sm" data-act="fhCopy">Copy</a></div></div>`};
+ACT.fhOn=()=>{try{localStorage.setItem('sd-finder','1')}catch(e){}toast('Finder helper on · install it once, then press Test','ok');render()};
+ACT.fhOff=()=>{try{localStorage.removeItem('sd-finder')}catch(e){}render()};
+ACT.fhTest=()=>{const l=document.createElement('a');l.href='scenedrome://ping';document.body.appendChild(l);l.click();l.remove();toast('Look for a SCENEDROME notification','ok')};
+ACT.fhCopy=()=>ACT.copy('curl -fsSL https://hub.scenedrome.com/helper/install.sh | bash');
+const _vProfile=VIEWS.profile;VIEWS.profile=()=>{const v=me();const u=U(V.p)||v;return(u&&v&&u.id===v.id?appCard()+fhCard():'')+_vProfile()};
 const _vHome=VIEWS.home;VIEWS.home=()=>appBanner()+_vHome();
 const _render=render;render=function(){_render();badgeSync()};
 const _logout=ACT.logout;
@@ -9731,7 +9737,7 @@ ACT.tkChkAsk=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P(t.pr
   const steps=TK_ORDER.map((k,i)=>`<li class="${i<cur?'past':i===cur?'now':''}"><span>${i<cur?'✓':i+1}</span><b>${TK_LB[k]}</b></li>`).join('');
   /* files and links: hidden until added */
   const fl=(t.files||[]).map(f=>`<a data-act="tkFileOpen" data-arg="${id}|${esc(f.id)}">${ic('upload',14)}<span class="grow">${esc(f.name)}</span><small>${esc(tkSize(f.size||0))}</small></a>`).join('');
-  const ln=tkLinks(t).map(l=>{const nu=tkNasUrl(l.url);return`<a data-act="tkLinkGo" data-arg="${id}|${esc(l.k)}" title="${esc(nu||l.url)}" style="cursor:pointer">${ic('link',14)}<span class="grow">${esc(l.title)}</span><small>${/^smb:/i.test(nu)?'NAS':'↗'}</small></a>`}).join('');
+  const ln=tkLinks(t).map(l=>{const nu=tkNasUrl(l.url);return`<a data-act="tkLinkGo" data-arg="${id}|${esc(l.k)}" title="${esc(nu||l.url)}" style="cursor:pointer">${ic('link',14)}<span class="grow">${esc(l.title)}</span><small>${/^smb:/i.test(nu)?'NAS':(!nu&&/^\//.test(tkClean(l.url))?'Finder':'↗')}</small></a>`}).join('');
   const att=fl||ln?`<div class="tkatt">${fl}${ln}</div>`:'';
   const by=t.by&&U(t.by)?`<div class="tkby">Requested by ${av(U(t.by),18)}<b>${esc(tlName(t.by))}</b></div>`:'';
   /* buttons */
@@ -9798,12 +9804,20 @@ ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id
  let u=tkNasUrl(v);
  if(/^https?:\/\//i.test(u)){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
  if(/^(smb|afp):/i.test(u)){nasOpen(u);return}
+ {const lp=tkClean(v);if(fhOn()&&/^\//.test(lp)){finderGo(lp,'');return}}
  try{navigator.clipboard.writeText(tkClean(v)).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))}catch(e){toast('Copy blocked','bad')}};
 /* GENERAL RULE: drop a file on any text field -> a titled NAS link ([Title](smb://…)); that token shows as a clickable link everywhere it is displayed */
-const NASL_RE=/\[([^\]\n]{1,80})\]\(((?:smb|afp):\/\/[^\s)]+)\)/g,NASL_T=/\]\((?:smb|afp):\/\//;
+const NASL_RE=/\[([^\]\n]{1,80})\]\(((?:smb|afp|sdf):\/\/[^\s)]+)\)/g,NASL_T=/\]\((?:smb|afp|sdf):\/\//;
 const nasDec=u=>{try{return decodeURIComponent(u)}catch(e){return u}};
 const nasMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
-const nasOpen=u=>{if(/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');try{navigator.clipboard.writeText('/Volumes'+nasDec(u).replace(/^smb:\/\/[^\/]+/,'').replace(/\/+$/,'')).catch(()=>{})}catch(e){}if(!nasMac()){toast('Path copied · opens on a studio Mac','ok');return}toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove()};
+/* Finder helper (optional, per Mac): scenedrome://reveal shows the file highlighted in Finder, NAS or local */
+const fhOn=()=>{try{return localStorage.getItem('sd-finder')==='1'&&/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1)}catch(e){return false}};
+const finderGo=(p,sm)=>{try{navigator.clipboard.writeText(p).catch(()=>{})}catch(e){}toast('Showing in Finder','ok');const l=document.createElement('a');l.href='scenedrome://reveal?p='+encodeURIComponent(p)+(sm?'&s='+encodeURIComponent(sm):'');document.body.appendChild(l);l.click();l.remove()};
+const sdfUrl=p=>'sdf://'+p.split('/').map(y=>encodeURIComponent(y).replace(/[()'!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
+const nasOpen=u=>{
+ if(/^sdf:/i.test(u)){const p=nasDec(u.replace(/^sdf:\/\//i,''));if(fhOn()){finderGo(p,'');return}try{navigator.clipboard.writeText(p).catch(()=>{})}catch(e){}toast('Path copied · turn on the Finder helper in your profile to open it','ok');return}
+ if(fhOn()){const m=nasDec(u).match(/^smb:\/\/([^\/]+)\/([^\/]+)(\/.*)?$/i);if(m){finderGo('/Volumes/'+m[2]+(m[3]||'').replace(/\/+$/,''),'smb://'+m[1]+'/'+m[2]);return}}
+ if(/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');try{navigator.clipboard.writeText('/Volumes'+nasDec(u).replace(/^smb:\/\/[^\/]+/,'').replace(/\/+$/,'')).catch(()=>{})}catch(e){}if(!nasMac()){toast('Path copied · opens on a studio Mac','ok');return}toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove()};
 const nasLinkify=root=>{if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const top=root.nodeType===3?root.parentNode:root;if(!top||!top.nodeType||!NASL_T.test(top.textContent||''))return;
  const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(INPUT|TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName)||(p.closest&&p.closest('[contenteditable],textarea,.nasl')))return NodeFilter.FILTER_REJECT;return NASL_T.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
  const list=[];while(w.nextNode())list.push(w.currentNode);
@@ -9827,7 +9841,7 @@ const nasExtract=dt=>{if(!dt)return{path:'',via:''};const g=k=>{try{return dt.ge
 const nasDropPath=dt=>nasExtract(dt).path;
 const nasInsert=(f,text,pos)=>{f.focus();if(f.isContentEditable){const sel=getSelection();if(pos&&pos.r){sel.removeAllRanges();sel.addRange(pos.r)}document.execCommand('insertText',false,text+' ');return}
  const s=pos&&pos.s!=null?pos.s:(f.selectionStart==null?f.value.length:f.selectionStart),en=pos&&pos.e!=null?pos.e:(f.selectionEnd==null?s:f.selectionEnd);f.setRangeText(text+' ',s,en,'end');f.dispatchEvent(new Event('input',{bubbles:true}))};
-const nasTitleAsk=(f,p,file,pos)=>{const nu=tkNasUrl(p);if(!nu||!/^(smb|afp):/i.test(nu)){nasInsert(f,p,pos);toast('Not on the NAS · path added as text','ok');return}
+const nasTitleAsk=(f,p,file,pos)=>{let nu=tkNasUrl(p);if(!nu&&/^\//.test(p))nu=sdfUrl(p);if(!nu||!/^(smb|afp|sdf):/i.test(nu)){nasInsert(f,p,pos);toast('Not a file path · added as text','ok');return}
  const nm=nasDec(p.replace(/[\\/]+$/,'').split(/[\\/]/).pop()||(file&&file.name)||'File').replace(/\.[A-Za-z0-9]{1,6}$/,'').replace(/[\[\]\n]/g,'').slice(0,80)||'File';
  document.getElementById('nasq')?.remove();const r=f.getBoundingClientRect(),d=document.createElement('div');d.id='nasq';
  d.innerHTML='<input maxlength="80" aria-label="Link title"><button class="btn sm pri" type="button">Add link</button>';const inp=d.firstChild;inp.value=nm;
