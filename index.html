@@ -9833,8 +9833,9 @@ const NAS_CRUMB=/[▸▶]/;
 const nasCrumbPath=(t,name)=>{const l=String(t).split(/\r?\n/).find(x=>NAS_CRUMB.test(x));if(!l)return'';let p=l.replace(/^\s*Where:\s*/i,'').split(/\s*[▸▶]\s*/).map(x=>x.trim()).filter(Boolean);if(!p.length)return'';if(/^Macintosh HD$/i.test(p[0]))p.shift();
  if(name&&p[p.length-1]!==name)p.push(name);return'/'+p.join('/')};
 const nasExtract=dt=>{if(!dt)return{path:'',via:''};const g=k=>{try{return dt.getData(k)||''}catch(e){return''}},txt=g('text/plain').trim(),f=dt.files&&dt.files[0],name=f?f.name:'';
+ /* priority: 1 Server line (exact) · 2 file path from the drag · 3 Where breadcrumb + file name · 4 plain path */
+ if(/(smb|afp):\/\//i.test(txt)){let p=tkClean(txt);const last=nasDec(p.replace(/\/+$/,'').split('/').pop()||'');if(name&&last!==name&&!/\.[A-Za-z0-9]{1,6}$/.test(last))p=p.replace(/\/+$/,'')+'/'+name;return{path:p,via:'server',name}}
  let u=g('text/uri-list').split(/\r?\n/).find(x=>x&&x[0]!=='#')||'';if(/^file:/i.test(u))return{path:tkClean(u),via:'file',name};
- if(/(smb|afp):\/\//i.test(txt))return{path:tkClean(txt),via:'server',name};
  if(NAS_CRUMB.test(txt)){const p=nasCrumbPath(txt,name);if(p)return{path:p,via:'where',name}}
  if(/^(\/|file:|\\\\)/.test(txt))return{path:tkClean(txt),via:'text',name};
  return{path:'',via:'name',name}};
