@@ -9783,7 +9783,7 @@ const NAS_HOST=()=>(S.nasHost||'192.168.1.119');
 const tkClean=v=>{v=String(v||'').trim().replace(/^[\s'"`‘’“”]+|[\s'"`‘’“”]+$/g,'');if(/^file:\/\//i.test(v)){try{v=decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i,''))}catch(e){v=v.replace(/^file:\/\//i,'')}}return v.replace(/\\ /g,' ')};
 const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
  if(/^(https?|smb|afp|ftp):\/\//i.test(v))return v;
- const enc=x=>x.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+ const enc=x=>x.split('/').filter(Boolean).map(y=>encodeURIComponent(y).replace(/[()'!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/');
  let m=v.match(/^\\\\([^\\]+)\\(.+)$/);if(m)return'smb://'+m[1]+'/'+enc(m[2].replace(/\\/g,'/'));
  m=v.match(/^\/Volumes\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
  m=v.match(/^\/volume\d+\/(.+)$/i);if(m)return'smb://'+NAS_HOST()+'/'+enc(m[1]);
@@ -9791,11 +9791,40 @@ const tkNasUrl=v=>{v=tkClean(v);if(!v)return'';
 ACT.tkLinkGo=a=>{const[id,k,i]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(!t)return;
  const v=k==='l'?((t.links||[]).find(l=>l.id===i)||{}).url:((t.det&&t.det.assets)||[])[+i];if(!v)return;
  let u=tkNasUrl(v);
- if(/^smb:/i.test(u)&&/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');/* a file: open its folder in Finder */
  if(/^https?:\/\//i.test(u)){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();return}
- const cp=()=>{try{return navigator.clipboard.writeText(tkClean(v))}catch(e){return Promise.reject(e)}};
- if(u){cp().catch(()=>{});toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove();return}
- cp().then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))};
+ if(/^(smb|afp):/i.test(u)){nasOpen(u);return}
+ try{navigator.clipboard.writeText(tkClean(v)).then(()=>toast('Path copied','ok'),()=>toast('Copy blocked','bad'))}catch(e){toast('Copy blocked','bad')}};
+/* GENERAL RULE: drop a file on any text field -> a titled NAS link ([Title](smb://…)); that token shows as a clickable link everywhere it is displayed */
+const NASL_RE=/\[([^\]\n]{1,80})\]\(((?:smb|afp):\/\/[^\s)]+)\)/g,NASL_T=/\]\((?:smb|afp):\/\//;
+const nasDec=u=>{try{return decodeURIComponent(u)}catch(e){return u}};
+const nasMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
+const nasOpen=u=>{if(/\.[A-Za-z0-9]{1,6}$/.test(u.replace(/\/+$/,'').split('/').pop()))u=u.replace(/\/+$/,'').replace(/\/[^\/]*$/,'/');try{navigator.clipboard.writeText('/Volumes'+nasDec(u).replace(/^smb:\/\/[^\/]+/,'').replace(/\/+$/,'')).catch(()=>{})}catch(e){}if(!nasMac()){toast('Path copied · opens on a studio Mac','ok');return}toast('Showing in Finder · path copied','ok');const l=document.createElement('a');l.href=u;document.body.appendChild(l);l.click();l.remove()};
+const nasLinkify=root=>{if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const top=root.nodeType===3?root.parentNode:root;if(!top||!top.nodeType||!NASL_T.test(top.textContent||''))return;
+ const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(INPUT|TEXTAREA|SCRIPT|STYLE|OPTION)$/.test(p.nodeName)||(p.closest&&p.closest('[contenteditable],textarea,.nasl')))return NodeFilter.FILTER_REJECT;return NASL_T.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+ const list=[];while(w.nextNode())list.push(w.currentNode);
+ list.forEach(n=>{const txt=n.nodeValue;NASL_RE.lastIndex=0;let m,last=0;const f=document.createDocumentFragment();while((m=NASL_RE.exec(txt))){if(m.index>last)f.append(txt.slice(last,m.index));const a=document.createElement('a');a.className='nasl';a.href=m[2];a.textContent='📁 '+m[1];a.title=nasDec(m[2]);f.append(a);last=NASL_RE.lastIndex}if(!last)return;if(last<txt.length)f.append(txt.slice(last));n.parentNode.replaceChild(f,n)})};
+{const bd=document.body||document.documentElement;let q=new Set(),t=0;const run=()=>{t=0;const a=[...q];q.clear();a.forEach(nasLinkify)};
+ new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>q.add(n));if(m.type==='characterData')q.add(m.target)}if(!t)t=requestAnimationFrame(run)}).observe(bd,{childList:true,subtree:true,characterData:true});nasLinkify(bd);
+ const st=document.createElement('style');st.textContent='a.nasl{color:var(--gold2,#F0C46A);text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-word}#nasq{position:fixed;z-index:2147483000;display:flex;gap:6px;align-items:center;padding:8px;border-radius:12px;background:var(--panel-paint,#0b2a21);border:1px solid var(--gold,#DE9D1A);box-shadow:0 10px 30px rgba(0,0,0,.45);width:min(320px,calc(100vw - 16px))}#nasq input{flex:1;min-width:0;margin:0}#nasq button{white-space:nowrap}';document.head.appendChild(st)}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.nasl');if(!a)return;e.preventDefault();e.stopPropagation();nasOpen(a.getAttribute('href'))},true);
+const nasField=el=>{if(!el||!el.closest)return null;const f=el.closest('textarea,input,[contenteditable=""],[contenteditable="true"]');if(!f)return null;if(f.tagName==='INPUT'&&!/^(text|search|url)$/i.test(f.type||'text'))return null;if(f.id==='tklu'||f.readOnly||f.disabled||f.closest('[data-drop],[data-dt],.mllib,[data-nodrop]'))return null;return f};
+const nasHasFile=dt=>!!dt&&[...(dt.types||[])].includes('Files');
+const nasDropPath=dt=>{let u=(dt.getData('text/uri-list')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#')||'';if(!u){const t=(dt.getData('text/plain')||'').trim();if(/^(\/|file:|\\\\)/.test(t))u=t}return tkClean(u)};
+const nasInsert=(f,text,pos)=>{f.focus();if(f.isContentEditable){const sel=getSelection();if(pos&&pos.r){sel.removeAllRanges();sel.addRange(pos.r)}document.execCommand('insertText',false,text+' ');return}
+ const s=pos&&pos.s!=null?pos.s:(f.selectionStart==null?f.value.length:f.selectionStart),en=pos&&pos.e!=null?pos.e:(f.selectionEnd==null?s:f.selectionEnd);f.setRangeText(text+' ',s,en,'end');f.dispatchEvent(new Event('input',{bubbles:true}))};
+const nasTitleAsk=(f,p,file,pos)=>{const nu=tkNasUrl(p);if(!nu||!/^(smb|afp):/i.test(nu)){nasInsert(f,p,pos);toast('Not on the NAS · path added as text','ok');return}
+ const nm=nasDec(p.replace(/[\\/]+$/,'').split(/[\\/]/).pop()||(file&&file.name)||'File').replace(/\.[A-Za-z0-9]{1,6}$/,'').replace(/[\[\]\n]/g,'').slice(0,80)||'File';
+ document.getElementById('nasq')?.remove();const r=f.getBoundingClientRect(),d=document.createElement('div');d.id='nasq';
+ d.innerHTML='<input maxlength="80" aria-label="Link title"><button class="btn sm pri" type="button">Add link</button>';const inp=d.firstChild;inp.value=nm;
+ const below=r.bottom+56<innerHeight;d.style.left=Math.max(8,Math.min(r.left,innerWidth-330))+'px';d.style[below?'top':'bottom']=(below?r.bottom+6:innerHeight-r.top+6)+'px';document.body.appendChild(d);
+ const done=ok=>{document.removeEventListener('mousedown',away,true);d.remove();if(ok){const t=(inp.value.replace(/[\[\]\n]/g,'').trim()||nm);nasInsert(f,'['+t+']('+nu+')',pos)}};
+ const away=e=>{if(!d.contains(e.target))done(false)};setTimeout(()=>document.addEventListener('mousedown',away,true),0);
+ d.querySelector('button').onclick=()=>done(true);inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)};inp.focus();inp.select()};
+document.addEventListener('dragover',e=>{if(nasHasFile(e.dataTransfer)&&nasField(e.target)){e.preventDefault();e.dataTransfer.dropEffect='copy'}},true);
+document.addEventListener('drop',e=>{const dt=e.dataTransfer,f=nasHasFile(dt)?nasField(e.target):null;if(!f)return;e.preventDefault();e.stopPropagation();const p=nasDropPath(dt);
+ if(!p){toast('The browser did not share where that file is. Drag it straight from Finder, or paste its path.','bad');return}
+ let pos=null;if(f.isContentEditable){const r=document.caretRangeFromPoint&&document.caretRangeFromPoint(e.clientX,e.clientY);if(r)pos={r}}else pos={s:f.selectionStart,e:f.selectionEnd};
+ nasTitleAsk(f,p,dt.files&&dt.files[0],pos)},true);
 /* starting work counts as having read it */
 {const _tm5=ACT.taskMove;ACT.taskMove=function(a,el,e){const[id]=String(a).split('|');const t=S.tasks.find(x=>x.id===id);if(t&&tAs(t,meId)&&!t.read&&t.status==='todo'){t.read=Date.now();tlLog(t,'read',null,'Read')}return _tm5.apply(this,arguments)}}
 
