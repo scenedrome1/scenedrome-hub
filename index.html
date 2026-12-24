@@ -11413,7 +11413,17 @@ const tpIdx=p=>{const m=new Map();(p.episodes||[]).forEach(e=>(e.scenes||[]).for
 
 
 /* keep the bottom menu glued to the visible bottom edge when the phone browser toolbar moves (ignored while typing) */
-(function(){const vv=window.visualViewport;if(!vv)return;let q=0;const fit=()=>{q=0;/* bars are natively fixed: no JS offset (it lagged behind Safari's toolbar and made the bar slide) */document.documentElement.style.setProperty('--sd-bn','0px')};const sch=()=>{if(!q)q=requestAnimationFrame(fit)};vv.addEventListener('resize',sch);vv.addEventListener('scroll',sch);addEventListener('scroll',sch,{passive:true});addEventListener('orientationchange',sch);sch()})();
+(function(){const vv=window.visualViewport;if(!vv)return;let t=0,n=0;const H=document.documentElement,get=()=>parseFloat(H.style.getPropertyValue('--sd-bn'))||0;
+/* the bar is natively fixed. Only when iOS leaves it stranded high (e.g. after the keyboard closes) and it stays wrong once everything has settled, measure and nudge it back to the visible bottom */
+const fix=()=>{t=0;const nav=document.getElementById('sd-bnav'),ae=document.activeElement;if(!nav||nav.offsetParent===null&&getComputedStyle(nav).display==='none')return;
+ if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable)){if(get())H.style.setProperty('--sd-bn','0px');return}
+ const off=Math.round(vv.offsetTop+vv.height-nav.getBoundingClientRect().bottom);
+ if(Math.abs(off)<=3){n=0;return}
+ if(Math.abs(off)>700){H.style.setProperty('--sd-bn','0px');return}
+ H.style.setProperty('--sd-bn',(get()+off)+'px');if(++n<4)sch()};
+const sch=()=>{clearTimeout(t);t=setTimeout(fix,n?120:350)};
+const rst=()=>{n=0;sch()};
+vv.addEventListener('resize',rst);vv.addEventListener('scroll',rst);addEventListener('scroll',rst,{passive:true});addEventListener('orientationchange',rst);addEventListener('focusout',rst);addEventListener('pageshow',rst);document.addEventListener('visibilitychange',rst);sch()})();
 
 /* phone background: copy the page's computed background onto a fixed layer, refreshed on route, theme and size changes */
 (function(){const mq=matchMedia('(max-width:860px)');let q=0;const H=document.documentElement;
