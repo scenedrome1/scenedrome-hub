@@ -9483,7 +9483,7 @@ function tkT(){return Object.assign({},TKT0,(BRAND&&BRAND.tkTiming)||{})}
 function tkCairoHour(){try{return(+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'}).format(new Date()))%24}catch(e){return new Date().getHours()}}
 function tkQuietNow(c){c=c||tkT();if(!+c.quiet)return false;const h=tkCairoHour(),a=+c.qFrom,b=+c.qTo;if(a===b)return false;return a>b?(h>=a||h<b):(h>=a&&h<b)}
 /* reminders and escalation, checked while the hub is open */
-let tkLast=0;function tkRemind(){if(!me()||Date.now()-tkLast<60000)return;tkLast=Date.now();const c=tkT(),now=Date.now(),quiet=tkQuietNow(c);let ch=false;
+let tkLast=0;function tkRemind(){if(!me()||Date.now()-tkLast<60000)return;if(LIVE&&!PREVIEW&&sb)return;/* the server schedule sends every reminder once, from no one's account; a Hub never sends them itself */tkLast=Date.now();const c=tkT(),now=Date.now(),quiet=tkQuietNow(c);let ch=false;
  const once=(t,key,ids,text)=>{t.rem=t.rem||{};if(t.rem[key])return;t.rem[key]=now;tkSay(ids,text,t);ch=true};
  const top=()=>S.users.filter(u=>u.role==='owner'||jobsOf(u).includes('genmgr')).map(u=>u.id);
  const pl=(n,w)=>n+' '+w+(n>1?'s':'');
