@@ -2727,7 +2727,8 @@ function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l
 function locateAt(l,tries){tries=tries||0;
  if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
   const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)};setTimeout(()=>go(0),300);return}
- if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);return}
+ if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
+  else if(!t&&l.v==='project'&&l.tab==='tasks'){const n0=S.notifs.length;S.notifs=S.notifs.filter(n=>!(n.to===meId&&n.link&&n.link.k===l.k));toast('That task was deleted — its reminders are cleared','warn');if(S.notifs.length!==n0){save();setTimeout(render,0)}}return}
  if(l.m){const mk=document.querySelector('i.nid[data-nid="'+l.m+'"]');const el=mk&&mk.closest('.msg');
   if(!el){if(tries<14)setTimeout(()=>locateAt(l,tries+1),150);return}
   const show=()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}};setTimeout(show,250);setTimeout(show,900);
