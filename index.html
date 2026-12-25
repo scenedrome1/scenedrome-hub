@@ -1326,6 +1326,7 @@ html[data-theme] .content{padding-bottom:calc(76px + env(safe-area-inset-bottom)
 /* phone: episode header keeps its scene count (locked / total) instead of hiding it */
 @media (max-width:760px){html body .ep-row:not(.br):not(.dyrow)>span.tiny.faint.hide-s{display:inline-block!important;order:6;font-size:11px;margin-left:auto}}
 </style>
+<style id="sd-tabletfix">/* the side menu becomes a bottom bar up to 1024px, so the chat button and page end must clear it up to 1024px too (was 860px) */@media (min-width:861px) and (max-width:1024px){html body #qchat{bottom:calc(var(--sab,0px) + 86px)!important}html body .content{padding-bottom:calc(110px + var(--sab,0px))!important}}</style>
 </head>
 <body>
 <div id="app"></div>
