@@ -6804,7 +6804,8 @@ FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.
 setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
  (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
   if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;
-  if(t.sv&&now<t.s+t.x*1000+18e4)return;dwUnreg(p,d,k);
+  if(LIVE&&sb&&!PREVIEW){/* the database delivers this alert once, from whoever started the timer: no Hub sends it itself */if(t.sv){t.al=1;ch=true;return}if(t.by===meId&&!t.rg){t.rg=1;dwReg(p,d,k)}return}
+  dwUnreg(p,d,k);
   const to=[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
   if(!to.includes(u.id)&&!isOwner())return;
   t.al=1;ch=true;const line=dwNm(k)+' Day'+d.n+' ready';const n0=S.notifs.length;const txt=((U(t.by)||me()).name)+' '+line+' — '+p.name;
