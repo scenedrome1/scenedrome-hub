@@ -5488,7 +5488,7 @@ function pjDiff(b,a){const out=[];try{
   if(!!t.locked!==!!s.locked)out.push(`${L} ${s.locked?'locked':'unlocked'}`)});
  bs.forEach(([e,s],k)=>{if(!as.has(k))out.push(`deleted ${pjScn(e,s)}`)});
 }catch(x){console.warn('[hub] diff',x)}return out}
-function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;let use=lines&&lines.length?lines:[what];use=use.filter(t=>!/^(Copy )?Day ?\d+( ·.*| ready| added)$/i.test(String(t).trim()));if(!use.length)return;const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
+function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;let use=lines&&lines.length?lines:[what];use=use.filter(t=>!/^(Copy )?Day ?\d+( ·.*| ready)$/i.test(String(t).trim()));if(!use.length)return;const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
  let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...prods(p)]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
  to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&wfOk(p,i)&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};window.__notifyL(to,text,lk,use.map(t=>({t,l:lk})));save()}
 [ACT,CHG,FORM].forEach(map=>Object.keys(PN).forEach(name=>{const f=map[name];if(typeof f!=='function'||f.__pn)return;
