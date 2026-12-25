@@ -9119,7 +9119,7 @@ const nLine=(text,by,pn,who)=>{
  return t.length>130?t.slice(0,127)+'…':t};
 const nLinesOf=n=>n.lines&&n.lines.length?n.lines:[{t:nLine(n.text,n.by,n.link&&n.link.v==='project'&&P(n.link.p)?P(n.link.p).name:'','')}];
 const nCal=n=>`<div class="nhd"><span class="nic">${ic('cal',13)}</span><b class="nname">${esc(n.cn||'Calendar')}</b>${n.pn?`<span class="nsep"> - </span><span class="nwh">${esc(n.pn)}</span>`:''}</div><ul class="nl"><li data-act="nline" data-arg="${n.id}|0">${esc(nLinesOf(n)[0].t)}</li></ul>`;
-const nBody=n=>{if(n.cal)return nCal(n);const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);
+const nBody=n=>{if(n.cal)return nCal(n);const L=nLinesOf(n),a=n.by&&U(n.by),wh=nWhere(n),w=a?a.name:(wh?(/overdue|is due|waited|Daily digest/i.test(String(n.text||''))?'Reminder':'Hub'):'');
  const head=(w||wh)?`<div class="nhd">${w?`<b class="nname">${esc(w)}</b>`:''}${w&&wh?'<span class="nsep"> · </span>':''}${wh?`<span class="nwh">${esc(wh)}</span>`:''}</div>`:'';
  return head+`<ul class="nl">${L.slice(0,8).map((x,i)=>`<li data-act="nline" data-arg="${n.id}|${i}">${esc(x.t)}${x.c>1?` <i>×${x.c}</i>`:''}</li>`).join('')}${L.length>8?`<li class="nmore">+${L.length-8} more</li>`:''}</ul>`};
 const nBrief=n=>{if(n.cal)return esc((n.cn||'Calendar')+(n.pn?' - '+n.pn:'')+': '+nLinesOf(n)[0].t);const L=nLinesOf(n),a=n.by&&U(n.by),w=a?a.name:'',wh=nWhere(n);return esc([w,wh].filter(Boolean).join(' · ')+(w||wh?': ':'')+L[0].t+(L.length>1?` +${L.length-1} more`:''))};
