@@ -1804,7 +1804,12 @@ function canDo(k,p){const u=me();if(u.role==='owner'||(gmU(u)&&k==='proj.all'))r
 function canMoney(p,u){u=u||me();if(u.role==='owner')return true;if(!can('fin.projectEntry',u))return false;return isProd(p,u.id)||can('proj.all',u)}
 function channelsFor(p,u){u=u||me();if(u.role==='client')return['client'];if(u.role==='partner')return['team'];return canDo('proj.clientThread',p)?['team','client']:['team']}
 function members(p,ch){const ids=new Set(prods(p));if(ch==='team'){p.team.forEach(i=>ids.add(i));(p.partners||[]).forEach(i=>ids.add(i))}else{ids.add(p.client);S.users.filter(u=>can('proj.clientThread',u)&&onProject(p,u)).forEach(u=>ids.add(u.id))}S.users.filter(u=>u.role==='owner').forEach(u=>ids.add(u.id));return[...ids].filter(i=>U(i)&&!U(i).suspended)}
-function notify(ids,text,link){[...new Set(ids)].filter(i=>i&&i!==meId&&U(i)).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text,link,ts:Date.now(),read:false}))}
+/* THE notification rules (every alert in the Hub passes here):
+   1 never to the person who did it · 2 only to real, active people · 3 the same words to the same person are sent once per 30 min
+   (kills edit-spam; chat/mention previews are never merged) · 4 no empty text · 5 a task that no longer exists notifies nobody · the sender is always the real actor (set in the text);
+   timers and reminders come from the server with no person */
+function notify(ids,text,link){text=String(text==null?'':text).trim();if(!text)return;const now=Date.now();if(link&&link.k&&link.tab==='tasks'&&!S.tasks.some(t=>t.id===link.k))return;
+ [...new Set(ids)].filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&(/: “/.test(text)||!S.notifs.some(n=>n.to===i&&n.text===text&&now-(n.ts||0)<18e5))).forEach(i=>S.notifs.unshift({id:uid('n'),to:i,text,link,ts:now,read:false}))}
 const owners=()=>S.users.filter(u=>u.role==='owner').map(u=>u.id);
 const withPerm=k=>S.users.filter(u=>!u.suspended&&can(k,u)).map(u=>u.id);
 function finRowsFor(u){u=u||me();return S.fin.rows.filter(r=>{if(u.role==='owner')return true;if(isExt(u))return false;if((r.share||[]).includes(u.id))return true;if(can('fin.budgetsAll',u)||can('fin.receivables',u)&&can('proj.all',u))return true;const p=P(r.link);return p&&((can('fin.budgetsOwn',u)&&isProd(p,u.id))||(can('fin.receivables',u)&&onProject(p,u)))})}
