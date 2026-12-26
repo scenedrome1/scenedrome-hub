@@ -9179,10 +9179,10 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=nlResolve(x.l||n.link||{},x.t);goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
 /* a notice sent from a device that has not updated yet carries no exact target: work it out here from the words (scene label, Day number, task name) so every notice still leads to its part */
 function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p||l.s||l.d||l.k||l.m||l.i)return l;const p=P(l.p);if(!p)return l;t=String(t||'');
- const sm=/\b(EP\w+?_SC[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>pjScn(e,x)===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
+ const sm=/\b(EP\w+?_SC[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>(epL(e.n)+'_SC'+(/^\d+$/.test(String(x.n))?pad2(x.n):x.n))===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
  const dm=/\bDay ?(\d+)\b/.exec(t);if(dm){const d=(p.days||[]).find(x=>+x.n===+dm[1]);if(d){l.d=d.id;return l}}
  const tm=/[“"]([^”"]{3,120})[”"]/.exec(t);if(tm){const k=(S.tasks||[]).find(x=>x.project===p.id&&x.title===tm[1]);if(k){l.k=k.id;l.tab='tasks';return l}}
- const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){}return l}
+ const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){console.warn("[hub] nlResolve",x)}return l}
 /* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
 {const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
  if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
