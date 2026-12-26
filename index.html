@@ -7855,7 +7855,7 @@ Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id=
  const inApp=el=>!!el.closest('#app')&&!el.closest('#modal');
  const wants=el=>inApp(el)?(el.hasAttribute('data-change')||!!el.closest('form')||long(el)):long(el);
  const view=el=>{let v=el.nextElementSibling;return v&&v.classList&&v.classList.contains('lkv')?v:null};
- const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;tx.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
+ const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;const w=t||el.placeholder||'';if(tx.textContent!==w)tx.textContent=w;v.classList.toggle('ph',!t)};
  const lock=el=>{if(!String(el.value).trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=-1;if(inApp(el)){v.classList.add('lkpen');v.innerHTML='<span class="lkt"></span><a class="lkp" role="button" tabindex="0" title="Edit" aria-label="Edit">'+PEN+'</a>'}else v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
  const unlock=(el,focus)=>{const v=view(el);if(v)v.style.display='none';el.classList.remove('lk-h');if(focus){el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}};
  const decorate=()=>{document.querySelectorAll('.lkv').forEach(v=>{const i=v.previousElementSibling;if(!(i&&i.dataset&&i.dataset.lk))v.remove()});document.querySelectorAll('#app '+SEL_APP.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk){const v=view(el);if(v&&v.style.display!=='none'&&el.classList.contains('lk-h'))paint(el,v);return}if(skip(el)||!wants(el))return;el.dataset.lk='1';lock(el)})};
