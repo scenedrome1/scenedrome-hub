@@ -2738,7 +2738,7 @@ function locateAt(l,tries){tries=tries||0;
    if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=()=>document.querySelector('.ep-row[data-arg="'+e+'"]');if(ep())fl(ep(),ep)}return}fl(el,find)};setTimeout(()=>seek(0),450);return}
  if(l.d&&l.p&&!l.s){V.open['dy'+l.d]=true;go('project',l.p,'footage');setTimeout(()=>{try{render()}catch(x){}const f=n=>{const a=document.querySelector('[data-arg="dy'+l.d+'|0"]');const el=a&&(a.closest('.ep,.card')||a);if(!el){if(n<16)setTimeout(()=>f(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};f(0)},200);return}
  if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;go('project',l.p,(l.tab&&!/^(overview|breakdown)$/.test(l.tab))?l.tab:'edit');setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
- if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
+ if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.rmb,.card,.item,tr,.row')||a)}return el};
   const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};setTimeout(()=>go(0),300);return}
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
   else if(!t&&l.v==='project'&&l.tab==='tasks'){const n0=S.notifs.length;S.notifs=S.notifs.filter(n=>!(n.to===meId&&n.link&&n.link.k===l.k));toast('That task was deleted — its reminders are cleared','warn');if(S.notifs.length!==n0){save();setTimeout(render,0)}}return}
@@ -5659,7 +5659,7 @@ Object.assign(ACT,{
 Object.assign(CHG,{rmRoomSel:(a,el)=>{rs().room=el.value;render()},rmProj:(a,el)=>{rs().proj=el.value;render()}});
 function rmDecide(b,status,reason){b.status=status;b.decidedBy=meId;b.decidedAt=Date.now();if(reason!==undefined)b.reason=reason;const p=P(b.project);
  const txt=status==='confirmed'?`Room confirmed: ${roomText(b)} · ${fmtDay(b.start)} ${tHM(b.start)}–${tHM(b.end)} (${bkLabel(b)})`:`Room request declined: ${bkLabel(b)} · ${fmtDay(b.start)} ${tHM(b.start)}${reason?' — '+reason:''}`;
- notify([b.by,b.op,...(status==='confirmed'&&prods(p))],txt,{v:'rooms',p:String(day0(b.start))});save();closeModal();render();toast(status==='confirmed'?'Confirmed — they’ve been notified':'Declined — they’ve been notified','ok')}
+ notify([b.by,b.op,...(status==='confirmed'&&prods(p))],txt,{v:'rooms',p:String(day0(b.start)),i:b.id});save();closeModal();render();toast(status==='confirmed'?'Confirmed — they’ve been notified':'Declined — they’ve been notified','ok')}
 Object.assign(FORM,{
  rmReq:(fd,id)=>{if(!rmReq())return;const g=k=>String(fd.get(k)||'').trim();const old=id?BK().find(x=>x.id===id):null,mgr=rmMgr();const block=!!(mgr&&fd.get('block'));
   const project=g('project')||null;if(!block&&!project&&!mgr){toast('Pick the project this is for','bad');return}if(project&&!P(project)){toast('Project not found','bad');return}
@@ -5672,7 +5672,7 @@ Object.assign(FORM,{
   const f={project,room,want,purpose:block?'Blocked':g('purpose')||RM_PURP[0],ep:g('ep'),op:g('op')||meId,note:g('note'),block};
   const mgrIds=rmMgrIds(),pn=block?'the studio':project?P(project).name:'the studio';
   if(old){const moved=old.start!==list[0][0]||old.end!==list[0][1]||old.room!==room||old.want!==want;Object.assign(old,f,{start:list[0][0],end:list[0][1]});if(!mgr&&old.status==='confirmed')old.status='requested';
-   if(moved){notify(mgr?[old.by,old.op]:mgrIds,`${me().name} ${mgr?'moved':'changed'} a booking: ${roomText(old)} · ${fmtDay(old.start)} ${tHM(old.start)}–${tHM(old.end)} (${pn})`,{v:'rooms',p:String(day0(old.start))})}
+   if(moved){notify(mgr?[old.by,old.op]:mgrIds,`${me().name} ${mgr?'moved':'changed'} a booking: ${roomText(old)} · ${fmtDay(old.start)} ${tHM(old.start)}–${tHM(old.end)} (${pn})`,{v:'rooms',p:String(day0(old.start)),i:old.id})}
    save();closeModal();render();toast('Saved','ok');return}
   const status=mgr&&room?'confirmed':'requested',series=days>1?uid('sr'):'';
   list.forEach(([s,e])=>BK().push(Object.assign({id:uid('bk'),by:meId,status,ts:Date.now(),series,start:s,end:e},f)));
@@ -9178,7 +9178,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 /* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
 {const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
  if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
- if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash,.ep.nflash,.card.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
+ if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash,.ep.nflash,.card.nflash,.rmb.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
  if(dd)h=h.replace(/(<span class="sce">[^<]*<\/span>)/,`$1<span class="sce">${esc(dayN(dd))}</span>`)}catch(x){}return h};
