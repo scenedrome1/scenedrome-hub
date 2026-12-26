@@ -6789,7 +6789,7 @@ const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.
 const dwStart=(p,d,sec,k,as)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
  /* a task exists only when someone is chosen for it; otherwise the run is just a line in the project log (the update the team gets) */
  if(as&&U(as)){const tk={id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:as,assignees:[as],stage:0,status:'doing',prio:'',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. It closes when the step is done.'};S.tasks.push(tk);if(as!==meId)notify([as],`${me().name} assigned you "${tk.title}"`,{v:'project',p:p.id,tab:'tasks',k:tk.id})}
- dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);dwReg(p,d,k);save()};
+ dwSay(p,dwTo(p),['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);dwReg(p,d,k);save()};
 const dwFind=(p,id)=>p&&pDays(p).find(x=>x.id===id);
 /* server-side alert: one row in hub_alerts per timer; the database delivers it on time even when no Hub is open */
 const dwRef=(p,d,k)=>'tm:'+p.id+':'+d.id+':'+k;
@@ -6818,7 +6818,7 @@ Object.assign(ACT,{
  dayStart:a=>{const x=dwReady(a);if(x&&dayEn(x.d,x.k))dwAsk(x.p,x.d,x.k)},
  dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;
   const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
-  dwSay(p,dwAll(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
+  dwSay(p,dwTo(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
  dayTmReset:a=>{const x=dwReady(a);if(!x)return;const{d,k}=x;[k,...(DAYDOWN[k]||[])].forEach(q=>{d[q]=false;if(d.tm)delete d.tm[q]});
   S.tasks.forEach(q=>{if(q.timer&&q.timer.dayId===d.id&&q.status==='doing')q.status='done'});save();render()}});
 const _dwBase=CHG.dayF;
