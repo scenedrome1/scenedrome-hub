@@ -2723,7 +2723,9 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
+/* the tab a notice must open: a scene added to a day -> Footage, any other scene/episode edit -> Edit, a day -> Footage (picked here, so the page changes once and lands right) */
+function nTabFor(l){try{if(l.s&&l.p){const P0=P(l.p),E0=P0&&allEps(P0).find(x=>x.n===+l.e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0)return l.w==='day'&&onDay(P0,S0)?'footage':'edit'}if(l.d&&l.p&&!l.s)return'footage';if(l.e&&l.p&&!l.s&&/^(overview|breakdown)?$/.test(l.tab||''))return'edit'}catch(x){}return l.tab}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,nTabFor(l),l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
  if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
