@@ -2730,10 +2730,12 @@ function locateAt(l,tries){tries=tries||0;
   /* scenes live on the day view (Footage) when they are on a shoot day, otherwise in the episode (Edit): go to the one that holds it */
   try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(typeof onDay==='function'&&onDay(P0,S0)){V.open['dy'+S0.day]=true;go('project',p,'footage')}else go('project',p,'edit')}}catch(x){}
   setTimeout(()=>{try{render()}catch(x){}},120);
-  const fl=el=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};
-  const seek=n=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
-   if(!el)el=document.querySelector('[data-sid="'+l.s+'"]');
-   if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=[...document.querySelectorAll('.ep-row[data-arg="'+e+'"]')][0];if(ep)fl(ep)}return}fl(el)};setTimeout(()=>seek(0),450);return}
+  const find=()=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
+   return el||document.querySelector('[data-sid="'+l.s+'"]')};
+  /* the page can redraw while it is lit: keep the light on the same part for the full 4 seconds */
+  const fl=(el,get)=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}const end=Date.now()+4000;el.classList.add('nflash');const tick=()=>{if(Date.now()>=end){document.querySelectorAll('.nflash').forEach(x=>x.classList.remove('nflash'));return}const c=get();if(c&&!c.classList.contains('nflash'))c.classList.add('nflash');setTimeout(tick,150)};setTimeout(tick,150)};
+  const seek=n=>{const el=find();
+   if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=()=>document.querySelector('.ep-row[data-arg="'+e+'"]');if(ep())fl(ep(),ep)}return}fl(el,find)};setTimeout(()=>seek(0),450);return}
  if(l.d&&l.p&&!l.s){V.open['dy'+l.d]=true;go('project',l.p,'footage');setTimeout(()=>{try{render()}catch(x){}const f=n=>{const a=document.querySelector('[data-arg="dy'+l.d+'|0"]');const el=a&&(a.closest('.ep,.card')||a);if(!el){if(n<16)setTimeout(()=>f(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};f(0)},200);return}
  if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;go('project',l.p,(l.tab&&!/^(overview|breakdown)$/.test(l.tab))?l.tab:'edit');setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
  if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
