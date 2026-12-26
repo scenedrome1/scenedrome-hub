@@ -10974,7 +10974,7 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const ttl=isMain?mcT(p,x):c?((c&&c.title)||x.title||''):teamTitle(x);
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
- const roleSel=(!isCl&&!isProd(p,id))?`<label class="full ctpick">Role on this project<div style="margin-top:6px">${combo({src:'role',name:'role_in',value:PROJ_ROLES[r]||'',ph:'Pick a role or type a new one'})}</div></label>`:'';
+ const roleSel=(!isCl)?`<label class="full ctpick">Role on this project<div style="margin-top:6px">${combo({src:'role',name:'role_in',value:PROJ_ROLES[r]||'',ph:'Pick a role or type a new one'})}</div></label>`:'';
  const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const inT=(p.team||[]).includes(id);const staffM=isStaff(x)&&(!sided||inT);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
  const tpm=withTeam(pm);
  const curA=(p.memberAllow&&Array.isArray(p.memberAllow[id]))?p.memberAllow[id]:roleAllow(p,r);const roleNm=PROJ_ROLES[r]||teamTitle(x)||'Team member';
@@ -11015,7 +11015,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
   if(p.alsoCrew)delete p.alsoCrew[id]}
  const staffM=isStaff(x)&&(!sided||toT);
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
- if(!isProd(p,id)&&fd.has('role_in')&&(!sided||toT)){const lb=String(fd.get('role_in')||'').trim().replace(/\s+/g,' ');window.__PPL.role(p.id,id,lb?(Object.keys(PROJ_ROLES).find(z=>PROJ_ROLES[z].toLowerCase()===lb.toLowerCase())||addRole(p,lb)):'')}
+ if(fd.has('role_in')&&(!sided||toT)){const lb=String(fd.get('role_in')||'').trim().replace(/\s+/g,' ');window.__PPL.role(p.id,id,lb?(Object.keys(PROJ_ROLES).find(z=>PROJ_ROLES[z].toLowerCase()===lb.toLowerCase())||addRole(p,lb)):'')}
  p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!isStaff(x)&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
  if(sided&&!toT){/* client side only: nothing from the team side to store */}
  else if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
