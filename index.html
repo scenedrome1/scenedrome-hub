@@ -2723,15 +2723,19 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
- if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;setTimeout(()=>{try{render()}catch(x){}},120);
+ if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
+  /* scenes live on the day view (Footage) when they are on a shoot day, otherwise in the episode (Edit): go to the one that holds it */
+  try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(typeof onDay==='function'&&onDay(P0,S0)){V.tab='footage';V.open['dy'+S0.day]=true}else V.tab='edit'}}catch(x){}
+  setTimeout(()=>{try{render()}catch(x){}},120);
   const fl=el=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};
   const seek=n=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
    if(!el)el=document.querySelector('[data-sid="'+l.s+'"]');
    if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=[...document.querySelectorAll('.ep-row[data-arg="'+e+'"]')][0];if(ep)fl(ep)}return}fl(el)};setTimeout(()=>seek(0),450);return}
- if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
+ if(l.d&&l.p&&!l.s){V.tab='footage';V.open['dy'+l.d]=true;setTimeout(()=>{try{render()}catch(x){}const f=n=>{const a=document.querySelector('[data-arg="dy'+l.d+'|0"]');const el=a&&(a.closest('.ep,.card')||a);if(!el){if(n<16)setTimeout(()=>f(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};f(0)},200);return}
+ if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;V.tab='edit';setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
  if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
   const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};setTimeout(()=>go(0),300);return}
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
@@ -5472,11 +5476,11 @@ function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>
  const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
  const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
  const dayOf=(src,id)=>{const d=((src.days||[]).find(z=>z.id===id));return d?'Day'+d.n:''};
- ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;if(!o){out.push(D+' added');return}
-  if(o.n!==d.n)out.push('Day'+o.n+' → '+D);
-  if(dl(o)!==dl(d))out.push(D+' · location '+(dl(d)||'cleared'));
-  if((o.date||'')!==(d.date||''))out.push(D+' · date '+(d.date||'cleared'));
-  if((o.status||'')!==(d.status||''))out.push(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase())});
+ ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;const td={d:d.id};if(!o){T(D+' added',td);return}
+  if(o.n!==d.n)T('Day'+o.n+' → '+D,td);
+  if(dl(o)!==dl(d))T(D+' · location '+(dl(d)||'cleared'),td);
+  if((o.date||'')!==(d.date||''))T(D+' · date '+(d.date||'cleared'),td);
+  if((o.status||'')!==(d.status||''))T(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase(),td)});
  bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
@@ -9171,7 +9175,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 /* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
 {const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
  if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
- if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
+ if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash,.ep.nflash,.card.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
  if(dd)h=h.replace(/(<span class="sce">[^<]*<\/span>)/,`$1<span class="sce">${esc(dayN(dd))}</span>`)}catch(x){}return h};
