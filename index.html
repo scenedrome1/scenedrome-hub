@@ -5475,7 +5475,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a scene duration','breakdown'],importEDL:['imported an EDL','breakdown'],addScene:['added a scene','breakdown'],delScene:['deleted a scene','breakdown'],addVer:['added a scene version','breakdown'],selVer:['selected a scene version','breakdown'],delVer:['removed a scene version','breakdown'],lockScene:['locked / unlocked a scene','breakdown'],addShot:['added a VFX shot','briefs'],delShot:['removed a VFX shot','briefs'],addSnd:['added a sound item','briefs'],delSnd:['removed a sound item','briefs'],projRole:['changed a crew role','overview'],pvDel:['removed a preview','overview'],projDate:['changed the project dates','overview'],projAir:['changed the airing details','overview'],dlvSpec:['updated the delivery spec','overview'],drvDel:['removed a drive','drives'],dayAdd:['added a shooting day','overview'],dayF:['edited a shooting day','breakdown'],dayPick:['changed a shooting day','breakdown'],dayDel:['removed a shooting day','breakdown'],dayDelOk:['removed a shooting day','overview'],dayLocAdd:['added a shooting location','overview'],dayLocDel:['removed a shooting location','overview'],dayNewScene:['added a scene to the shooting schedule','overview'],ccDel:['removed someone from the client side','overview',1],cpSet:['changed a client-side person’s access','overview',1]};
 let PNX=0;window.__PNH={inc:()=>{PNX++},dec:()=>{PNX--},diff:(...a)=>pjDiff(...a),notify:(...a)=>pjNotify(...a)};
 /* reads what really changed in a project (scenes, days, versions) and says it in a few words */
-const pjScn=(e,s)=>`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
+/* a show has segments, not scenes: EP01_SEG2 (drama keeps EP01_SC02) */
+const pjScn=(e,s,p)=>(p&&TYPES[p.type]&&TYPES[p.type].unit==='Segment')?`${epL(e.n)}_SEG${s.n}`:`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
 function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>{out.push(txt);if(t)tg.set(txt,t)};try{
  const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
  const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
@@ -5488,12 +5489,12 @@ function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>
  bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
- as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k),ts={e:e.n,s:s.id};
+ as.forEach(([e,s],k)=>{const L=pjScn(e,s,a),o=bs.get(k),ts={e:e.n,s:s.id};
   if(!o){T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`,Object.assign({w:'day'},ts));return}
   const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
-   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg2=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
-    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)T('merged '+tg2(m)+' to Sc'+s.n+' '+epL(e.n),ts)}});
-    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)T('unmerged '+tg2(m)+' from Sc'+s.n+' '+epL(e.n),ts)}})}
+   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),SC=(TYPES[a.type]||{}).unit==='Segment'?'Seg ':'Sc',tg2=(m)=>SC+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
+    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)T('merged '+tg2(m)+' to '+SC+s.n+' '+epL(e.n),ts)}});
+    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)T('unmerged '+tg2(m)+' from '+SC+s.n+' '+epL(e.n),ts)}})}
   if(t.day!==s.day)T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`,Object.assign({w:'day'},ts));
   if(nv>ov){const v=s.versions[nv-1];T(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`,v&&v.id?Object.assign({i:v.id},ts):ts)}
   else if(nv<ov)T(`${L} version removed`,ts);
@@ -5501,7 +5502,7 @@ function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>
    if((t.st||0)!==(s.st||0)&&typeof scStat==='function')T(`${L} · ${String(scStat(s)[0]).toLowerCase()}`,ts);
    if((t.dur||0)!==(s.dur||0))T(`${L} duration ${mmss(s.dur||0)}`,ts)}
   if(!!t.locked!==!!s.locked)T(`${L} ${s.locked?'locked':'unlocked'}`,ts)});
- bs.forEach(([e,s],k)=>{if(!as.has(k))T(`deleted ${pjScn(e,s)}`,{e:e.n})});
+ bs.forEach(([e,s],k)=>{if(!as.has(k))T(`deleted ${pjScn(e,s,b)}`,{e:e.n})});
 }catch(x){console.warn('[hub] diff',x)}return out}
 function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;let use=lines&&lines.length?lines:[what];use=use.filter(t=>!/^(Copy )?Day ?\d+( ·.*| ready)$/i.test(String(t).trim()));if(!use.length)return;const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
  let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...prods(p)]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
@@ -9179,7 +9180,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=nlResolve(x.l||n.link||{},x.t);goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
 /* a notice sent from a device that has not updated yet carries no exact target: work it out here from the words (scene label, Day number, task name) so every notice still leads to its part */
 function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p||l.s||l.d||l.k||l.m||l.i)return l;const p=P(l.p);if(!p)return l;t=String(t||'');
- const sm=/\b(EP\w+?_SC[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>(epL(e.n)+'_SC'+(/^\d+$/.test(String(x.n))?pad2(x.n):x.n))===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
+ const sm=/\b(EP\w+?_(?:SC|SEG)[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>((TYPES[p.type]||{}).unit==='Segment'?epL(e.n)+'_SEG'+x.n:epL(e.n)+'_SC'+(/^\d+$/.test(String(x.n))?pad2(x.n):x.n))===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
  const dm=/\bDay ?(\d+)\b/.exec(t);if(dm){const d=(p.days||[]).find(x=>+x.n===+dm[1]);if(d){l.d=d.id;return l}}
  const tm=/[“"]([^”"]{3,120})[”"]/.exec(t);if(tm){const k=(S.tasks||[]).find(x=>x.project===p.id&&x.title===tm[1]);if(k){l.k=k.id;l.tab='tasks';return l}}
  const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){console.warn("[hub] nlResolve",x)}return l}
