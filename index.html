@@ -9965,7 +9965,7 @@ function qcRender(){let el=document.getElementById('qchat');
  const rs=cur.filter(m=>m.user===u.id).slice(-40).map(m=>QC.view==='group'?tkGroup(m):tkDM(m,QC.who)).join('');const sig=[QC.emoji,QC.pop&&QC.pop.id,rs,QC.open,QC.view,QC.who,un,lastT,(S.dms||[]).length,S.users.length,u.id,QC.open&&QC.view==='list'?dmsFor().map(t=>t.last.ts).join(','):'',B().logo,QC.re&&QC.re.id,QC.menu,qcMv(cur)].join('|');
  if(sig===QC.sig&&el.innerHTML)return;QC.sig=sig;
  const old=el.querySelector('[name=text]');const draft=old?old.value:'';const had=QC.focus||(old&&document.activeElement===old);QC.focus=false;
- const title=QC.view==='dm'&&U(QC.who)?esc(U(QC.who).name):QC.view==='group'?'SCENEDROME Chat':QC.view==='pick'?'New message':'Messages';
+ const title=QC.view==='dm'&&U(QC.who)?esc(U(QC.who).name):QC.view==='group'?'SCENEDROME Chat':QC.view==='pick'?'New message':QC.view==='help'?'Ask SCENEDROME':'Messages';
  const back=QC.view!=='list';
  const ms0=document.getElementById('qcms');const near0=!ms0||ms0.scrollHeight-ms0.scrollTop-ms0.clientHeight<90;const top0=ms0?ms0.scrollTop:0;const lkey=QC.view+'|'+QC.who+'|'+QC.open;const lastM=cur[cur.length-1];const force=QC.lk!==lkey||(lastM&&lastM.user===u.id&&QC.lastN!==cur.length);const grew=Math.max(0,cur.length-(QC.lastN==null?cur.length:QC.lastN));
  el.innerHTML=(QC.open?`<div class="qcp" role="dialog" aria-label="Quick chat"><div class="qch">${back?`<a class="qcib" data-act="qcBack" aria-label="Back">${ic('back',16)}</a>`:''}<b class="grow">${title}</b>${QC.view==='list'?`<a class="qcib" data-act="qcPick" aria-label="New message">${ic('plus',16)}</a>`:''}<a class="qcib" data-act="qcToggleOpen" aria-label="Close">${ic('x',16)}</a></div>${qcBody(u)}${qcExtra(u)}</div>`:'')+qcPopHTML()+`<a class="qcfab ${QC.open?'on':''}" data-act="qcToggleOpen" aria-label="${QC.open?'Close chat':'Open chat'}">${ic(QC.open?'x':'chat',22)}${!QC.open&&un?`<span class="qcbd fab">${un>99?'99+':un}</span>`:''}</a>`;
@@ -10056,6 +10056,51 @@ html body .dbtop .dbadd.bigadd .addl{position:absolute!important;left:auto!impor
 const _vmQC=VIEWS.messages;VIEWS.messages=()=>{const h=_vmQC();const u=me();if(typeof h!=='string'||!u)return h;const on=u.qcOff!==true;
  return`<div class="card" style="margin-bottom:12px"><label class="row" style="gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-change="qcToggle" ${on?'checked':''} style="width:auto"><span class="grow"><b style="font-weight:500">Quick chat</b><span class="tiny faint" style="display:block">A small chat at the bottom right of every page (a floating button on mobile). Turn it off here any time.</span></span><span class="chip ${on?'ok':''}" style="font-size:10.5px">${on?'On':'Off'}</span></label></div>`+h};
 const _rQC=render;render=function(){const r=_rQC.apply(this,arguments);try{qcRender()}catch(e){console.warn('[hub] quick chat',e)}return r};
+/* ===== Studio helper (guide only): a pinned "Ask SCENEDROME" chat inside the quick chat. In-house team; the owner switches it on in Settings.
+   Server: supabase/functions/hub-helper + supabase/update-2026-12-helper.sql. Facts sent = only what this person's Hub already shows them, never money. ===== */
+const HH={cfg:LIVE?null:{enabled:true,off_users:[],per_day:20,cap_usd:5},tried:false,log:[],busy:false,n:0};
+const HH_PAGES={home:'Dashboard',projects:'Projects',messages:'Messages',profile:'My profile',calendar:'Booking'};
+function hhLoad(){if(!LIVE||HH.tried||!me()||!isStaff(me()))return;HH.tried=true;sb.from('hub_helper').select('enabled,off_users,per_day,cap_usd').eq('id',1).maybeSingle().then(({data})=>{HH.cfg=data||null;if(data){QC.sig='';render()}},()=>{})}
+const hhOn=()=>{const u=me(),c=HH.cfg;return!!(u&&c&&c.enabled&&inhouse(u)&&!(c.off_users||[]).includes(u.id))};
+function hhFacts(){const u=me();const d=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';const pn=id=>(P(id)||{}).name||'';
+ const line=t=>`- ${t.title} (${pn(t.project)}${t.due?', due '+d(t.due):''}, ${t.status})`;
+ const ps=visibleProjects().filter(p=>p.status==='active');const open=S.tasks.filter(t=>t.status!=='done'&&ps.some(p=>p.id===t.project));
+ const mine=open.filter(t=>tAs(t,u.id)).sort((a,b)=>(a.due||9e15)-(b.due||9e15));
+ const out=[`Name: ${u.name}. Today: ${d(Date.now())}.`,`My open tasks (${mine.length}):`,...mine.slice(0,8).map(line)];
+ if(isMgr(u)){const rv=open.filter(t=>t.status==='review');out.push(`Tasks waiting for review (${rv.length}):`,...rv.slice(0,6).map(line))}
+ if(can('team.leaves'))out.push(`Leave requests waiting: ${S.leaves.filter(l=>l.status==='pending').length}`);
+ out.push(`Unread chat messages: ${qcUnread()}`,`My active projects: ${ps.slice(0,12).map(p=>p.name).join(', ')||'none'}`);
+ return out.join('\n').slice(0,3000)}
+const hhAv=()=>'<span class="qcav hhav">S</span>';
+function hhBody(){const chips=['What needs me?','How do I add a shooting day?','Where do I upload?'];
+ const log=HH.log.map(m=>m.me?`<div class="qcm me">${esc(m.text)}</div>`:`<div class="qcm">${esc(m.text)}${m.go&&HH_PAGES[m.go]?`<a class="hhgo" data-act="hhGo" data-arg="${m.go}">Open ${HH_PAGES[m.go]} →</a>`:''}</div>`).join('');
+ return`<div class="qcms" id="qcms">${log||'<div class="qcm">Ask me what is waiting, or how to do something in the Hub.</div>'}${HH.busy?'<div class="qcm hhdots" aria-label="Thinking"><i></i><i></i><i></i></div>':''}${HH.busy?'':`<div class="hhchips">${chips.map(c=>`<a data-act="hhAsk" data-arg="${esc(c)}">${esc(c)}</a>`).join('')}</div>`}</div><form class="qcf" data-form="qcHelp" data-nolock="1"><textarea name="text" rows="1" placeholder="Ask…" autocomplete="off" maxlength="500" enterkeyhint="send"></textarea><button class="qcsend" type="submit" aria-label="Send">${ic('send',16)}</button></form>`}
+const hhDraw=()=>{HH.n++;QC.sig='';qcRender();const m=document.getElementById('qcms');if(m&&QC.view==='help')m.scrollTop=m.scrollHeight};
+async function hhAsk(q){q=String(q||'').trim();if(!q||HH.busy||!hhOn())return;const prev=HH.log.slice(-2).map(m=>(m.me?'Me: ':'You: ')+m.text).join('\n');HH.log.push({me:1,text:q});HH.busy=true;hhDraw();let r;
+ try{if(!LIVE)r={text:'Demo mode: in the live Hub the answer comes from your own pages.',go:'home'};else{const{data,error}=await sb.functions.invoke('hub-helper',{body:{q,prev,facts:hhFacts()}});if(error){let m='The helper can’t answer right now';try{m=(await error.context.json()).error||m}catch(e){}r={text:m}}else r=data}}
+ catch(e){r={text:'The helper can’t answer right now'}}
+ HH.busy=false;HH.log.push({text:r.text,go:r.go});HH.log=HH.log.slice(-30);hhDraw()}
+FORM.qcHelp=(fd,a,f)=>{const q=fd.get('text');if(f&&f.elements.text&&!HH.busy){f.elements.text.value='';f.elements.text.style.height='auto'}QC.focus=true;hhAsk(q)};
+ACT.hhAsk=hhAsk;
+ACT.hhOpen=()=>{if(!hhOn())return;QC.view='help';QC.who=null;QC.open=true;QC.focus=true;hhDraw()};
+ACT.hhGo=v=>{if(!HH_PAGES[v])return;QC.open=false;QC.sig='';go(v)};
+{const _b=qcBody;qcBody=function(u){if(QC.view==='help'){if(hhOn())return hhBody();QC.view='list'}let h=_b(u);if(QC.view==='list'&&hhOn())h=h.replace('<div class="qcl">',`<div class="qcl"><a class="qci" data-act="hhOpen">${hhAv()}<span class="grow"><b>Ask SCENEDROME</b><span class="tiny faint qcpv">What’s waiting, how to, where to go</span></span></a>`);return h}}
+/* owner controls */
+function hhSave(p){const c=HH.cfg;Object.assign(c,p);QC.sig='';render();if(LIVE)sb.from('hub_helper').update(Object.assign({},p,{updated_at:new Date().toISOString()})).eq('id',1).then(({error})=>{if(error){toast('Could not save the helper setting','bad');HH.tried=false;hhLoad()}})}
+ACT.hhSet=a=>{if(!isOwner()||!HH.cfg)return;const[k,v]=String(a).split('|');if(k==='enabled')hhSave({enabled:!HH.cfg.enabled});else if(k==='per_day'||k==='cap_usd')hhSave({[k]:+v});else if(k==='user'){const o=new Set(HH.cfg.off_users||[]);o.has(v)?o.delete(v):o.add(v);hhSave({off_users:[...o]})}};
+function hhSettings(){const c=HH.cfg;if(!c)return'<div class="tiny faint">Not set up yet: run update-2026-12-helper.sql in Supabase.</div>';
+ const sw=(on,arg,label)=>`<span class="switch ${on?'on':''}" data-act="hhSet" data-arg="${arg}" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" tabindex="0"></span>`;
+ const pick=(k,opts,pre,suf)=>`<div class="seg">${opts.map(v=>`<a class="${+c[k]===v?'on':''}" data-act="hhSet" data-arg="${k}|${v}">${pre}${v}${suf}</a>`).join('')}</div>`;
+ const people=S.users.filter(x=>!x.pending&&!x.suspended&&!studioAcc(x)&&inhouse(x));
+ return`<div class="row hhrow">${sw(c.enabled,'enabled','Studio helper')}<b class="grow">${c.enabled?'On':'Off'}</b></div>${c.enabled?`<div class="row hhrow"><span class="grow">Questions a day, each</span>${pick('per_day',[20,50,100],'','')}</div><div class="row hhrow"><span class="grow">Monthly limit</span>${pick('cap_usd',[5,10,20],'$','')}</div><div class="hhppl">${people.map(x=>`<div class="row">${av(x,26)}<span class="grow">${esc(x.name)}</span>${sw(!(c.off_users||[]).includes(x.id),'user|'+x.id,'Helper for '+x.name)}</div>`).join('')}</div>`:''}`}
+{const _vs=VIEWS.settings;VIEWS.settings=function(){const h=_vs.apply(this,arguments);if(typeof h!=='string'||!isOwner())return h;hhLoad();return h+sec('stHelp','Studio helper','Guide-only chat for the in-house team',V.open.stHelp?hhSettings():'')}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{hhLoad()}catch(e){}return r}}
+{const st=document.createElement('style');st.textContent=`#qchat .hhav{background:var(--grad,linear-gradient(135deg,#f2c15a,#de9d1a));color:#1a1204;font-weight:700}
+#qchat .hhchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}#qchat .hhchips a{cursor:pointer;border:1px solid var(--line2,#2b5646);border-radius:99px;padding:6px 12px;font-size:12px}#qchat .hhchips a:hover{border-color:var(--gold,#d6a03d)}
+#qchat .hhgo{display:block;margin-top:8px;cursor:pointer;font-weight:600;color:var(--gold2,#f2c15a)}
+#qchat .hhdots{display:flex;gap:4px}#qchat .hhdots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:hhd 1s infinite}#qchat .hhdots i:nth-child(2){animation-delay:.15s}#qchat .hhdots i:nth-child(3){animation-delay:.3s}@keyframes hhd{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#qchat .hhdots i{animation:none}}
+.hhrow{gap:12px;align-items:center;padding:8px 0;flex-wrap:wrap}.hhppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px;max-height:260px;overflow:auto;padding-top:8px}.hhppl .row{gap:8px;align-items:center}`;document.head.appendChild(st)}
 {const st0=document.createElement('style');st0.textContent=`.cpcard{transition:transform .18s,border-color .18s,box-shadow .18s;border-left:3px solid var(--gold,#d6a03d)}.cpcard:hover{transform:translateY(-2px);border-color:var(--gold2,#f0c46a);box-shadow:0 10px 28px rgba(0,0,0,.35)}`;document.head.appendChild(st0)}
 {const st=document.createElement('style');st.textContent=`#qchat{position:fixed;right:22px;bottom:22px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}#qchat>*{pointer-events:auto}
 .qcfab{position:relative;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--grad,linear-gradient(135deg,#f0c46a,#d6a03d));color:#1a1204;box-shadow:0 8px 24px rgba(0,0,0,.45)}.qcfab.on{background:var(--panel,#081c17);color:var(--text,#eef3ef);border:1px solid var(--line2,#2a3b35)}
