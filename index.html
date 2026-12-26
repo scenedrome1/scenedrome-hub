@@ -3278,7 +3278,7 @@ FORM.projEdit=(fd,pid)=>{const p=P(pid);if(!canEditProj(p))return;const g=k=>Str
  const pv=String(fd.get('poster'));if(pv!=='keep')p.poster=pv||'';
  const rows=k=>{const ids=fd.getAll(k+'_id'),ns=fd.getAll(k+'_name'),ac=fd.getAll(k+'_acc');return ids.map((id,i)=>({id:String(id)||'',name:String(ns[i]||'').trim(),access:String(ac[i]||'credit')})).filter(x=>x.id||x.name).map(x=>x.id?{id:x.id,access:x.access}:{name:x.name,access:'credit'})};
  p.director=rows('director');p.showProducers=rows('show');
- const crew=fd.getAll('crew').map(String);p.team=crew;p.roles=Object.assign({},p.roles||{});staffPool().forEach(u=>{const r=g('role_'+u.id);if(crew.includes(u.id)&&r)p.roles[u.id]=r;else delete p.roles[u.id]});
+ const crew=fd.getAll('crew').map(String);p.team=crew;p.roles=Object.assign({},p.roles||{});staffPool().forEach(u=>{if(!crew.includes(u.id))delete p.roles[u.id]});/* roles are set in the member box only */
  p.partners=fd.getAll('partner').map(String);readExtra(p,fd,wasT);
  p.outFormats=fd.getAll('fmt').map(String);p.outCustom=g('fmtx');
  const added=[...p.team.filter(i=>!was.team.includes(i)),...p.partners.filter(i=>!was.partners.includes(i))];
@@ -6711,7 +6711,7 @@ ACT.pdSvcX=function(){const i=document.getElementById('pd-svcx-in'),b=document.g
  if(String(e.svc).startsWith('x:')){const nm=String(e.svc).slice(2);p.svcX=(p.svcX||[]).filter(x=>x!==nm)}else{p.services=pSvc(p).filter(k=>k!==e.svc)}save();render()}})();
 
 /* ===== Team: In-house and Outsourced groups (freelancers and partner studios) ===== */
-function teamLineHTML(p,u,team){return `<div class="crline"><label><input type="checkbox" name="crew" value="${u.id}" ${team.has(u.id)?'checked':''}><span><b>${esc(u.name)}</b><i>${esc(u.title||'')}</i></span></label><select name="role_${u.id}" data-change="roleAdd" data-arg="${p.id}"><option value="">Crew</option>${Object.entries(PROJ_ROLES).filter(([k])=>k!=='crew').map(([k,l])=>`<option value="${k}" ${pRole(p,u.id)===k?'selected':''}>${esc(l)}</option>`).join('')}<option value="__add">＋ Add new…</option></select></div>`}
+function teamLineHTML(p,u,team){return `<div class="crline"><label><input type="checkbox" name="crew" value="${u.id}" ${team.has(u.id)?'checked':''}><span><b>${esc(u.name)}</b><i>${esc(u.title||'')}</i></span></label>${pRole(p,u.id)&&PROJ_ROLES[pRole(p,u.id)]?`<span class="chip">${esc(PROJ_ROLES[pRole(p,u.id)])}</span>`:''}</div>`}
 function teamBodyHTML(p,crew,team){const inH=crew.filter(u=>inhouse(u)),out=crew.filter(u=>!inhouse(u));const studios=S.users.filter(u=>u.role==='partner'&&!u.removed&&!u.suspended);const ps=new Set(p.partners||[]);
  return `<input type="hidden" name="team_marker" value="1"><div class="tgrp"><div class="tgh">In-house</div><div class="crgrid">${inH.map(u=>teamLineHTML(p,u,team)).join('')||'<div class="tiny faint">No in-house people yet.</div>'}</div></div>
  <div class="tgrp"><div class="tgh">Outsourced</div><div class="tiny faint" style="margin-bottom:6px">Freelancers are paid per cost agreed. Partner studios are counted as one row.</div><div class="crgrid">${out.map(u=>teamLineHTML(p,u,team)).join('')}${studios.map(c=>`<div class="crline"><label><input type="checkbox" name="partner" value="${c.id}" ${ps.has(c.id)?'checked':''}><span><b>${esc(c.company||c.name)}</b><i>Partner studio</i></span></label></div>`).join('')}</div></div>`}
