@@ -2727,8 +2727,8 @@ function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
  if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
-  /* scenes live on the day view (Footage) when they are on a shoot day, otherwise in the episode (Edit): go to the one that holds it */
-  try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(typeof onDay==='function'&&onDay(P0,S0)){V.open['dy'+S0.day]=true;go('project',p,'footage')}else go('project',p,'edit')}}catch(x){}
+  /* adding a scene belongs to its day (Footage); editing a scene or its versions belongs to the episode (Edit) */
+  try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(l.w==='day'&&typeof onDay==='function'&&onDay(P0,S0)){V.open['dy'+S0.day]=true;go('project',p,'footage')}else go('project',p,'edit')}}catch(x){}
   setTimeout(()=>{try{render()}catch(x){}},120);
   const find=()=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
    return el||document.querySelector('[data-sid="'+l.s+'"]')};
@@ -5487,12 +5487,12 @@ function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
  as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k),ts={e:e.n,s:s.id};
-  if(!o){T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`,ts);return}
+  if(!o){T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`,Object.assign({w:'day'},ts));return}
   const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
    {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg2=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
     ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)T('merged '+tg2(m)+' to Sc'+s.n+' '+epL(e.n),ts)}});
     oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)T('unmerged '+tg2(m)+' from Sc'+s.n+' '+epL(e.n),ts)}})}
-  if(t.day!==s.day)T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`,ts);
+  if(t.day!==s.day)T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`,Object.assign({w:'day'},ts));
   if(nv>ov){const v=s.versions[nv-1];T(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`,v&&v.id?Object.assign({i:v.id},ts):ts)}
   else if(nv<ov)T(`${L} version removed`,ts);
   else{if(t.sel!==s.sel&&s.sel)T(`${L} version selected`,Object.assign({i:s.sel},ts));
@@ -9177,7 +9177,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=nlResolve(x.l||n.link||{},x.t);goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
 /* a notice sent from a device that has not updated yet carries no exact target: work it out here from the words (scene label, Day number, task name) so every notice still leads to its part */
 function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p||l.s||l.d||l.k||l.m||l.i)return l;const p=P(l.p);if(!p)return l;t=String(t||'');
- const sm=/\b(EP\w+?_SC[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>pjScn(e,x)===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
+ const sm=/\b(EP\w+?_SC[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>pjScn(e,x)===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
  const dm=/\bDay ?(\d+)\b/.exec(t);if(dm){const d=(p.days||[]).find(x=>+x.n===+dm[1]);if(d){l.d=d.id;return l}}
  const tm=/[“"]([^”"]{3,120})[”"]/.exec(t);if(tm){const k=(S.tasks||[]).find(x=>x.project===p.id&&x.title===tm[1]);if(k){l.k=k.id;l.tab='tasks';return l}}
  const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){}return l}
