@@ -2576,7 +2576,7 @@ uploadFiles:async(pid,el)=>{await uploadTo(pid,el.files);el.value=''},
 avatar:async(a,el)=>{const f=el.files[0];if(!f)return;const r=await processFile(f,LIMITS.avatar);if(r.err||r.kind!=='image'){toast(r.err||'Please pick an image','bad');return}me().photo=r.data;save();render();toast(`Photo updated · ${kb(r.orig)} → ${kb(r.size)}`,'ok')},
 sceneSt:(a,el)=>{const[e,s]=a.split('|').map(Number);const p=P(V.p);const sc=p.episodes[e-1].scenes[s-1];sc.st=+el.value;if(sc.st&&!sc.dur)sc.dur=60;save();render();toast(`EP${pad2(e)} → ${epProg(p,p.episodes[e-1])}% · show → ${projProg(p)}%`,'ok')},
 sceneDur:(a,el)=>{const[e,s]=a.split('|').map(Number);const v=parseMMSS(el.value);if(v==null){toast('Use hh:mm:ss — or digits: 142 = 00:01:42, 13000 = 01:30:00','bad');return}const p=P(V.p);p.episodes[e-1].scenes[s-1].dur=v;save();render()},
-epStage:(n,el)=>{const p=P(V.p);const T=TYPES[p.type];const e=p.episodes[+n-1];e.stage=+el.value;if(e.stage>=T.lock)e.scenes.forEach(s=>{if(s.st<3){s.st=3;if(!s.dur)s.dur=60}});notify([p.client,...p.team],`${p.name} EP${pad2(e.n)} moved to ${T.stages[e.stage]}`,{v:'project',p:p.id,tab:'breakdown'});if(p.episodes.every(x=>x.stage>=T.stages.length-1)&&p.status!=='done')markDelivered(p);save();render();toast(`EP${pad2(e.n)} → ${T.stages[e.stage]}`,'ok')},
+epStage:(n,el)=>{const p=P(V.p);const T=TYPES[p.type];const e=p.episodes[+n-1];e.stage=+el.value;if(e.stage>=T.lock)e.scenes.forEach(s=>{if(s.st<3){s.st=3;if(!s.dur)s.dur=60}});notify([p.client,...p.team],`${p.name} EP${pad2(e.n)} moved to ${T.stages[e.stage]}`,{v:'project',p:p.id,tab:'breakdown',e:e.n});if(p.episodes.every(x=>x.stage>=T.stages.length-1)&&p.status!=='done')markDelivered(p);save();render();toast(`EP${pad2(e.n)} → ${T.stages[e.stage]}`,'ok')},
 importEDL:(n,el)=>{const f=el.files[0];if(!f)return;if(f.size>LIMITS.text){toast('EDL/CSV files are limited to 1 MB','bad');return}const r=new FileReader();r.onload=()=>{const durs=parseEDL(String(r.result));if(!durs.length){toast('No events found — expecting an EDL or "scene,duration" CSV','bad');return}const p=P(V.p);const e=p.episodes[+n-1];durs.slice(0,e.scenes.length).forEach((d,i)=>{e.scenes[i].dur=d;if(!e.scenes[i].st)e.scenes[i].st=1});save();render();toast(`Read ${durs.length} events · ${mmss(durs.reduce((a,b)=>a+b,0))} total — mapped to EP${pad2(e.n)}`,'ok')};r.readAsText(f)},
 jobAdd:(id,el)=>{const x=U(id);const k=el.value;if(!x||!k||!can('admin.users'))return;x.jobs=[...new Set([...(x.jobs||[]),k])].filter(j=>j!==x.job);(JOBS[k].access||[]).forEach(p=>x.access[p]=true);setJobMeta(x);notify([id],`${me().name} added “${JOBS[k].t}” to your jobs`,{v:'home'});save();render();toast(`${first(x)} is now also ${JOBS[k].t}`,'ok')},
 jobDesc:(a,el)=>{const[id,f]=a.split('|');const x=U(id);if(!x||!can('admin.users'))return;const j=jobOf(x);x.jobDesc=Object.assign({sum:j.sum,duties:j.duties||[]},x.jobDesc||{});x.jobDesc[f]=f==='duties'?el.value.split('\n').map(t=>t.trim()).filter(Boolean):el.value.trim();save();render();toast('Job description saved','ok')},
@@ -2669,13 +2669,13 @@ delVer:a=>{const[n,sid,vid]=a.split('|');const p=bkPrep();if(!canEditFlow(p))ret
 lockScene:a=>{const[n,sid]=a.split('|');const p=bkPrep();if(!canEditFlow(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);s.locked=!s.locked;bkSave(p,e);toast(s.locked?`${TYPES[p.type].unit} ${s.n} locked`:`${TYPES[p.type].unit} ${s.n} unlocked`,'ok')},
 addShot:a=>{const[n,sid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h={id:uid('h'),n:String(s.shots.length+1),name:'',dur:0,brief:'',assignee:'',status:'todo'};s.shots.push(h);V.open['hb'+h.id]=true;bkSave(p,e)},
 delShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);s.shots=s.shots.filter(h=>h.id!==hid);bkSave(p,e)},
-approveShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h=s.shots.find(x=>x.id===hid);h.status='approved';h.reason='';h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} approved ✓`,{v:'project',p:p.id,tab:'briefs'});bkSave(p,e);toast(`Shot #${h.n} approved`,'ok')},
+approveShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h=s.shots.find(x=>x.id===hid);h.status='approved';h.reason='';h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} approved ✓`,{v:'project',p:p.id,tab:'briefs',e:e.n});bkSave(p,e);toast(`Shot #${h.n} approved`,'ok')},
 rejectShot:a=>{const[n,sid,hid]=a.split('|');const p=P(V.p);const h=epFind(p,n).scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);modal('Reject shot #'+esc(h.n),`<form data-form="shotReject" data-arg="${a}" class="formgrid"><label class="full">Reason (sent to ${esc((U(h.assignee)||{}).name||'the team')})<textarea name="reason" rows="3" required placeholder="What needs to change?"></textarea></label><div class="full row"><button class="btn pri right" type="submit">Reject with note</button></div></form>`)},
 addSnd:n=>{const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);e.sound.items.push({id:uid('i'),name:'',status:'todo'});V.open['so'+p.id+e.n]=true;bkSave(p,e)},
 delSnd:a=>{const[n,iid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);e.sound.items=e.sound.items.filter(i=>i.id!==iid);bkSave(p,e)},
 toggleCheck:a=>{const[n,i]=a.split('|');const p=bkPrep();const e=epFind(p,n);const c=e.checks[i]||(e.checks[i]={});if(!(canManage(p)||editTeam(p)||c.who===meId))return;const st=TYPES[p.type].stages[i];
- if(c.done){c.done=false;c.reopened=Date.now();c.rby=meId;delete c.by;notify([...prods(p),c.who],`${p.name} EP${pad2(e.n)} · “${st}” reopened for amends`,{v:'project',p:p.id,tab:'breakdown'});toast(`“${st}” back to undone`)}
- else{c.done=true;c.by=meId;c.ts=Date.now();delete c.reopened;notify(prods(p),`${p.name} EP${pad2(e.n)} · “${st}” done by ${me().name}`,{v:'project',p:p.id,tab:'breakdown'});toast(`“${st}” ✓`,'ok')}bkSave(p,e)},
+ if(c.done){c.done=false;c.reopened=Date.now();c.rby=meId;delete c.by;notify([...prods(p),c.who],`${p.name} EP${pad2(e.n)} · “${st}” reopened for amends`,{v:'project',p:p.id,tab:'breakdown',e:e.n});toast(`“${st}” back to undone`)}
+ else{c.done=true;c.by=meId;c.ts=Date.now();delete c.reopened;notify(prods(p),`${p.name} EP${pad2(e.n)} · “${st}” done by ${me().name}`,{v:'project',p:p.id,tab:'breakdown',e:e.n});toast(`“${st}” ✓`,'ok')}bkSave(p,e)},
 toggleSt:a=>{const[n,k]=a.split('|');const p=bkPrep();if(!canManage(p)&&pRole(p)!=='a1')return;const e=epFind(p,n);let s=e.statuses.slice();if(s.includes(k))s=s.filter(x=>x!==k);else if(k==='blank')s=['blank'];else s=s.filter(x=>x!=='blank').concat(k);if(!s.length)s=['blank'];e.statuses=EP_ST.map(x=>x[0]).filter(x=>s.includes(x));syncStage(p,e);
  notify([p.client,...p.team,...(p.partners||[])].filter(i=>i!==p.client||p.reportShared),`${p.name} EP${pad2(e.n)} · ${e.statuses.map(x=>EPST[x][1]).join(' + ')}`,{v:'project',p:p.id,tab:'report'});
  if(p.episodes.every(epDone)&&p.status!=='done')markDelivered(p);bkSave(p,e)},
@@ -2691,8 +2691,8 @@ bk:(path,el)=>{const p=bkPrep();if(!p)return;const r=bkRef(p,path);if(!r){toast(
  if(kind==='h'&&f==='status'&&['approved','rejected'].includes(v)&&!canApprove(p)){toast('Only producers, managers or the VFX supervisor approve shots','bad');render();return}
  if(kind==='h'&&f==='status'&&v==='rejected'){render();ACT.rejectShot(`${e.n}|${s.id}|${o.id}`);return}
  const prev=o[f];o[f]=v;
- if(kind==='h'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you VFX shot #${o.n} — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs'});
- if(kind==='snd'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you the sound brief — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs'});
+ if(kind==='h'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you VFX shot #${o.n} — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs',e:e.n});
+ if(kind==='snd'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you the sound brief — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs',e:e.n});
  if(f==='status'&&o.assignee===meId||kind==='i'&&f==='status'&&e.sound.assignee===meId)notify(prods(p),`${me().name}: ${p.name} EP${pad2(e.n)} ${kind==='h'?'shot #'+o.n:'sound “'+(o.name||'item')+'”'} → ${(kind==='h'?SHOT_ST:SND_ST)[v][0]}`,{v:'project',p:p.id,tab:'briefs'});
  if(kind==='h'&&f==='status'&&v!=='rejected')o.reason='';
  bkSave(p,e)},
@@ -2713,7 +2713,7 @@ function vendorSet(a,chg){const[n,kind,id]=a.split('|');const p=P(V.p);const e=e
   sb.rpc('hub_brief_status',{pid:p.id,ep:e.n,kind,item:id,st:o.status||'todo',note:o.vnote||''}).then(({data,error})=>{if(error||!data){toast(error?'Couldn’t save: '+error.message:'That item isn’t assigned to you','bad');return}
    const d=TB.find(x=>x[0]==='projects');SYNCED.projects&&SYNCED.projects.set(p.id,JSON.stringify(d[2](p)));notify(prods(p),msg,{v:'project',p:p.id,tab:'briefs'});save();toast('Updated — the team can see it','ok');render()});return}
  notify(prods(p),msg,{v:'project',p:p.id,tab:'briefs'});bkSave(p,e)}
-Object.assign(FORM,{shotReject:(fd,a)=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const h=e.scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);h.status='rejected';h.reason=String(fd.get('reason')||'').trim();h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} rejected: ${h.reason}`,{v:'project',p:p.id,tab:'briefs'});closeModal();bkSave(p,e);toast(`Shot #${h.n} rejected — note sent`,'ok')}});
+Object.assign(FORM,{shotReject:(fd,a)=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const h=e.scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);h.status='rejected';h.reason=String(fd.get('reason')||'').trim();h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} rejected: ${h.reason}`,{v:'project',p:p.id,tab:'briefs',e:e.n});closeModal();bkSave(p,e);toast(`Shot #${h.n} rejected — note sent`,'ok')}});
 
 /* ================= phone app: install, push notifications, app badge ================= */
 if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash);
@@ -2723,15 +2723,19 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
- if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;setTimeout(()=>{try{render()}catch(x){}},120);
+ if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
+  /* scenes live on the day view (Footage) when they are on a shoot day, otherwise in the episode (Edit): go to the one that holds it */
+  try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(typeof onDay==='function'&&onDay(P0,S0)){V.tab='footage';V.open['dy'+S0.day]=true}else V.tab='edit'}}catch(x){}
+  setTimeout(()=>{try{render()}catch(x){}},120);
   const fl=el=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};
   const seek=n=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
    if(!el)el=document.querySelector('[data-sid="'+l.s+'"]');
    if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=[...document.querySelectorAll('.ep-row[data-arg="'+e+'"]')][0];if(ep)fl(ep)}return}fl(el)};setTimeout(()=>seek(0),450);return}
- if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
+ if(l.d&&l.p&&!l.s){V.tab='footage';V.open['dy'+l.d]=true;setTimeout(()=>{try{render()}catch(x){}const f=n=>{const a=document.querySelector('[data-arg="dy'+l.d+'|0"]');const el=a&&(a.closest('.ep,.card')||a);if(!el){if(n<16)setTimeout(()=>f(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};f(0)},200);return}
+ if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;V.tab=(l.tab&&!/^(overview|breakdown)$/.test(l.tab))?l.tab:'edit';setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
  if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
   const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};setTimeout(()=>go(0),300);return}
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
@@ -2970,7 +2974,7 @@ const _fLink=FORM.link;FORM.link=(fd,a)=>{const[pid,kind]=a.split('|');if(kind!=
  if(show)notify(to,`New preview for you: ${lbl} — ${p.name}`,{v:'project',p:pid,tab:'overview',i:p.previews[0].id});save();closeModal();render();toast('Preview added','ok')};
 /* tasks: one or more in-house people, always */
 const _taskForm=taskForm;taskForm=function(pid){_taskForm(pid);const f=document.querySelector('#modal form[data-form="task"]');if(!f)return;const p=P(f.project.value);f.project.setAttribute('data-change','taskProj');const sel=f.querySelector('select[name="assignee"]');if(sel){const lab=sel.closest('label');const box=document.createElement('div');box.className='full';box.innerHTML=`<div class="tiny" style="margin-bottom:6px;color:var(--muted)">Assign to — one or more in-house people on the project</div>${asgBox(p)}`;lab.replaceWith(box)}};
-const _fTask=FORM.task;FORM.task=fd=>{const as=fd.getAll('as').map(String);if(!as.length){toast('Assign the task to at least one in-house person','bad');return}fd.set('assignee',as[0]);const n=S.tasks.length;_fTask(fd);if(S.tasks.length>n){const t=S.tasks[S.tasks.length-1];t.assignees=as;const rest=as.slice(1);if(rest.length)notify(rest,`${me().name} assigned you "${t.title}"`,{v:'project',p:t.project,tab:'tasks'});save()}};
+const _fTask=FORM.task;FORM.task=fd=>{const as=fd.getAll('as').map(String);if(!as.length){toast('Assign the task to at least one in-house person','bad');return}fd.set('assignee',as[0]);const n=S.tasks.length;_fTask(fd);if(S.tasks.length>n){const t=S.tasks[S.tasks.length-1];t.assignees=as;const rest=as.slice(1);if(rest.length)notify(rest,`${me().name} assigned you "${t.title}"`,{v:'project',p:t.project,tab:'tasks',k:t.id});save()}};
 /* money: management, owners & finance (plus a producer the owner allowed on their own projects) */
 canMoney=function(p,u){u=u||me();if(!u||isExt(u))return false;if(isMgmt(u)||jobsOf(u).includes('finance'))return true;return can('fin.projectEntry',u)&&isProd(p,u.id)};
 /* files: up to 50 MB, stored privately, viewable, download switch */
@@ -4399,7 +4403,7 @@ const _tm36=taskModal;taskModal=function(t){_tm36(t);const m=document.querySelec
  const bk=m.querySelector('a[data-act=taskMove][data-arg$="|-1"]');if(bk&&BACK_ACT[t.status])bk.textContent=BACK_ACT[t.status];
  const s=m.querySelector('select[name=who]');if(s&&!/iPhone|iPad|Android/.test(navigator.userAgent))s.focus()};
 FORM.taskAssign=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const who=fd.get('who');const p=t&&P(t.project);if(!t||!who||!canAssign(p))return;t.assignee=who;t.assignees=[who];
- notify([who],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks'});save();render();taskModal(t);toast(`${U(who).name} is on it`,'ok')};
+ notify([who],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks',k:t.id});save();render();taskModal(t);toast(`${U(who).name} is on it`,'ok')};
 ACT.taskReassign=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t._re=true;const keep={a:t.assignee,as:t.assignees};t.assignee='';t.assignees=[];taskModal(t);t.assignee=keep.a;t.assignees=keep.as;const f=document.querySelector('#modal .assignbox .chip');if(f)f.textContent='Reassign'};
 /* the board says the same thing on each card */
 const _tt36=TABS.tasks;TABS.tasks=p=>_tt36(p).replace(/<a class="btn sm(?: ghost)?" data-act="taskMove" data-arg="([^"|]+)\|(-?1)">[◀▶]<\/a>/g,(m0,id,d)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return m0;const l=d==='1'?(NEXT_ACT[t.status]||[''])[0]:BACK_ACT[t.status];return l?`<a class="btn sm ${d==='1'?'':'ghost'}" data-act="taskMove" data-arg="${id}|${d}" title="${esc(l)}">${esc(l)}</a>`:m0}).replace(/<span class="tiny faint">Unassigned<\/span>|>Unassigned</g,m0=>m0);
@@ -4464,7 +4468,7 @@ ACT.taskEdit=id=>{const t=S.tasks.find(x=>x.id===id);const p=t&&P(t.project);if(
  <label class="full">Assigned to<select name="who"><option value="">Unassigned</option>${taskPeople(p).map(x=>`<option value="${x.id}" ${tPeople(t).includes(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
  <div class="full row"><a class="btn ghost" data-act="taskOpen" data-arg="${id}">Cancel</a><button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.taskEdit=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const p=t&&P(t.project);if(!t||!canAssign(p))return;t.title=String(fd.get('title')).trim()||t.title;t.brief=String(fd.get('brief')||'');t.prio=fd.get('prio')||t.prio;
- const d=fd.get('due');t.due=d?Date.parse(d+'T17:00:00+02:00'):null;const w=fd.get('who')||'';const was=tPeople(t)[0]||'';t.assignee=w;t.assignees=w?[w]:[];if(w&&w!==was)notify([w],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks'});
+ const d=fd.get('due');t.due=d?Date.parse(d+'T17:00:00+02:00'):null;const w=fd.get('who')||'';const was=tPeople(t)[0]||'';t.assignee=w;t.assignees=w?[w]:[];if(w&&w!==was)notify([w],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks',k:t.id});
  save();render();taskModal(t);toast('Task saved','ok')};
 /* drives: read-only until Edit */
 const _dr39=drvRow;drvRow=function(p,d,ed){const can=ed;const on=can&&V.drvEd===d.id;let h=_dr39(p,d,on);if(!V.open['dv'+d.id])return h;
@@ -5472,11 +5476,11 @@ function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>
  const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
  const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
  const dayOf=(src,id)=>{const d=((src.days||[]).find(z=>z.id===id));return d?'Day'+d.n:''};
- ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;if(!o){out.push(D+' added');return}
-  if(o.n!==d.n)out.push('Day'+o.n+' → '+D);
-  if(dl(o)!==dl(d))out.push(D+' · location '+(dl(d)||'cleared'));
-  if((o.date||'')!==(d.date||''))out.push(D+' · date '+(d.date||'cleared'));
-  if((o.status||'')!==(d.status||''))out.push(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase())});
+ ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;const td={d:d.id};if(!o){T(D+' added',td);return}
+  if(o.n!==d.n)T('Day'+o.n+' → '+D,td);
+  if(dl(o)!==dl(d))T(D+' · location '+(dl(d)||'cleared'),td);
+  if((o.date||'')!==(d.date||''))T(D+' · date '+(d.date||'cleared'),td);
+  if((o.status||'')!==(d.status||''))T(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase(),td)});
  bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
@@ -6786,7 +6790,8 @@ const dwSec=v=>{const s=String(v||'').trim();if(!s)return 0;if(s.includes(':')){
 const dwPeople=(p,kind)=>{const team=(p.team||[]).filter(Boolean);if(kind==='main')return team.filter(id=>pRole(p,id)==='main');if(kind==='post')return [...new Set([...prods(p),...team.filter(id=>{const u=U(id);return u&&/post/i.test(u.title||'')})].filter(Boolean))];return team.filter(id=>EDIT_ROLES[pRole(p,id)])};
 const dwAll=p=>[...new Set([...dwPeople(p,'post'),...dwPeople(p,'edit')])];
 const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
-const dwSay=(p,ids,lines)=>window.__notifyL((ids||[]).filter(i=>wfOk(p,i)),`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
+const dwDay=(p,t)=>{const m=/^Day ?(\d+)\b/.exec(String(t));const d=m&&(p.days||[]).find(x=>+x.n===+m[1]);return d?{d:d.id}:{}};
+const dwSay=(p,ids,lines)=>window.__notifyL((ids||[]).filter(i=>wfOk(p,i)),`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:Object.assign(dwLink(p),dwDay(p,t))})));
 const dwNm=k=>k==='copy'?'Copy':'Convert';
 const dwTM=(sec)=>{sec=Math.max(0,Math.min(99*86400+23*3600+59*60,Math.round(sec||0)));return{d:Math.floor(sec/86400),h:Math.floor(sec/3600)%24,m:Math.floor(sec/60)%60}};
 const dwPick=(sec)=>{const{d,h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');const U=(u,v,l,st)=>`<div class="u"><a data-act="dwAdj" data-arg="${st}">▲</a><b data-u="${u}">${q(v)}</b><a data-act="dwAdj" data-arg="-${st}">▼</a><small>${l}</small></div>`;return`<div class="dwt"><div class="dwbig">${U('d',d,'days',86400)}<span class="sep">:</span>${U('h',h,'hrs',3600)}<span class="sep">:</span>${U('m',m,'min',60)}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
@@ -9171,7 +9176,7 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 /* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
 {const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
  if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
- if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
+ if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash,.ep.nflash,.card.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
  if(dd)h=h.replace(/(<span class="sce">[^<]*<\/span>)/,`$1<span class="sce">${esc(dayN(dd))}</span>`)}catch(x){}return h};
