@@ -6795,9 +6795,11 @@ const dwFind=(p,id)=>p&&pDays(p).find(x=>x.id===id);
 /* server-side alert: one row in hub_alerts per timer; the database delivers it on time even when no Hub is open */
 const dwRef=(p,d,k)=>'tm:'+p.id+':'+d.id+':'+k;
 const dwTo=p=>[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
-const dwReg=(p,d,k)=>{const t=d.tm&&d.tm[k];if(!LIVE||PREVIEW||!sb||!t||!t.x||!meId)return;
+const dwReg=(p,d,k,tries)=>{const t=d.tm&&d.tm[k];if(!LIVE||PREVIEW||!sb||!t||!t.x||!meId)return;tries=tries||0;
+ /* never silent: retry, then tell the starter loudly; the database also re-creates a missing alert on its own every minute */
+ const fail=m=>{console.warn('[hub] alert reg',m);if(tries<4)setTimeout(()=>dwReg(p,d,k,tries+1),2000*(tries+1)*(tries+1));else toast('Timer alert not saved — the team may not be told. Reopen the Hub and check.','bad')};
  sb.from('hub_alerts').upsert({ref:dwRef(p,d,k),at:new Date(t.s+t.x*1000).toISOString(),to_users:dwTo(p),by_user:meId,project_id:p.id,label:dwNm(k)+' Day'+d.n+' ready'},{onConflict:'ref'})
-  .then(({error})=>{if(error){console.warn('[hub] alert reg',error.message);return}t.sv=1;save()}).catch(()=>{})};
+  .then(({error})=>{if(error){fail(error.message);return}t.sv=1;save()}).catch(e=>fail(String(e&&e.message||e)))};
 const dwUnreg=(p,d,k)=>{if(!LIVE||PREVIEW||!sb||!p||!d)return;sb.from('hub_alerts').delete().eq('ref',dwRef(p,d,k)).is('sent_at',null).then(()=>{}).catch(()=>{})};
 FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.get('did')));const k=String(fd.get('st')||'convert');if(!d)return;const raw=String(fd.get('ct')||'').trim();const sec=dwSec(raw);if(raw&&!sec){toast('Use hh:mm:ss, or press Skip','bad');return}
  dwStart(p,d,sec,k,String(fd.get('as')||''));closeModal();render()};
@@ -6805,7 +6807,7 @@ FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.
 setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
  (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
   if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;
-  if(LIVE&&sb&&!PREVIEW){/* the database delivers this alert once, from whoever started the timer: no Hub sends it itself */if(t.sv){t.al=1;ch=true;return}if(t.by===meId&&!t.rg){t.rg=1;dwReg(p,d,k)}return}
+  if(LIVE&&sb&&!PREVIEW){/* the database delivers this alert once, from whoever started the timer: no Hub sends it itself */if(t.sv){t.al=1;ch=true;return}if(t.by===meId&&(!t.rg||now-t.rg>60000)){t.rg=now;dwReg(p,d,k)}return}
   dwUnreg(p,d,k);
   const to=[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
   if(!to.includes(u.id)&&!isOwner())return;
@@ -6817,7 +6819,7 @@ const dwReady=(a)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dw
 Object.assign(ACT,{
  dwSkip:a=>{const[pid,did,k]=String(a).split('|');const p=P(pid);const d=dwFind(p,did);if(!d)return;dwStart(p,d,0,k);closeModal();render()},
  dayStart:a=>{const x=dwReady(a);if(x&&dayEn(x.d,x.k))dwAsk(x.p,x.d,x.k)},
- dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;
+ dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;dwUnreg(p,d,k);
   const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
   dwSay(p,dwTo(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
  dayTmReset:a=>{const x=dwReady(a);if(!x)return;const{d,k}=x;[k,...(DAYDOWN[k]||[])].forEach(q=>{d[q]=false;if(d.tm)delete d.tm[q]});
