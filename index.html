@@ -2723,17 +2723,23 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i)locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
+ if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;setTimeout(()=>{try{render()}catch(x){}},120);
+  const fl=el=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};
+  const seek=n=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
+   if(!el)el=document.querySelector('[data-sid="'+l.s+'"]');
+   if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=[...document.querySelectorAll('.ep-row[data-arg="'+e+'"]')][0];if(ep)fl(ep)}return}fl(el)};setTimeout(()=>seek(0),450);return}
+ if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
  if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
-  const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)};setTimeout(()=>go(0),300);return}
+  const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};setTimeout(()=>go(0),300);return}
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
   else if(!t&&l.v==='project'&&l.tab==='tasks'){const n0=S.notifs.length;S.notifs=S.notifs.filter(n=>!(n.to===meId&&n.link&&n.link.k===l.k));toast('That task was deleted — its reminders are cleared','warn');if(S.notifs.length!==n0){save();setTimeout(render,0)}}return}
  if(l.m){const mk=document.querySelector('i.nid[data-nid="'+l.m+'"]');const el=mk&&mk.closest('.msg');
   if(!el){if(tries<14)setTimeout(()=>locateAt(l,tries+1),150);return}
   const show=()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}};setTimeout(show,250);setTimeout(show,900);
-  el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)}}
+  el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)}}
 /* keep the installed app current: when it comes back to the foreground, reload if a newer Hub was published (never while typing) */
 (function(){if(!/^https?:$/.test(location.protocol))return;let ver=null;const sig=async()=>{try{const r=await fetch('index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(!r.ok)return null;return(r.headers.get('etag')||'').replace(/^W\//,'')||r.headers.get('last-modified')}catch(e){return null}};
  sig().then(s=>{ver=s});let last=0;const chk=async()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();const s=await sig();if(!s||!ver){if(s)ver=s;return}if(s!==ver){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.getElementById('rvw')||document.querySelector('.modal-bg'))return;
@@ -5462,7 +5468,7 @@ const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a sc
 let PNX=0;window.__PNH={inc:()=>{PNX++},dec:()=>{PNX--},diff:(...a)=>pjDiff(...a),notify:(...a)=>pjNotify(...a)};
 /* reads what really changed in a project (scenes, days, versions) and says it in a few words */
 const pjScn=(e,s)=>`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
-function pjDiff(b,a){const out=[];try{
+function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>{out.push(txt);if(t)tg.set(txt,t)};try{
  const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
  const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
  const dayOf=(src,id)=>{const d=((src.days||[]).find(z=>z.id===id));return d?'Day'+d.n:''};
@@ -5474,24 +5480,24 @@ function pjDiff(b,a){const out=[];try{
  bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
- as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k);
-  if(!o){out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`);return}
+ as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k),ts={e:e.n,s:s.id};
+  if(!o){T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`,ts);return}
   const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
-   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
-    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)out.push('merged '+tg(m)+' to Sc'+s.n+' '+epL(e.n))}});
-    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)out.push('unmerged '+tg(m)+' from Sc'+s.n+' '+epL(e.n))}})}
-  if(t.day!==s.day)out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`);
-  if(nv>ov){const v=s.versions[nv-1];out.push(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`)}
-  else if(nv<ov)out.push(`${L} version removed`);
-  else{if(t.sel!==s.sel&&s.sel)out.push(`${L} version selected`);
-   if((t.st||0)!==(s.st||0)&&typeof scStat==='function')out.push(`${L} · ${String(scStat(s)[0]).toLowerCase()}`);
-   if((t.dur||0)!==(s.dur||0))out.push(`${L} duration ${mmss(s.dur||0)}`)}
-  if(!!t.locked!==!!s.locked)out.push(`${L} ${s.locked?'locked':'unlocked'}`)});
- bs.forEach(([e,s],k)=>{if(!as.has(k))out.push(`deleted ${pjScn(e,s)}`)});
+   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg2=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
+    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)T('merged '+tg2(m)+' to Sc'+s.n+' '+epL(e.n),ts)}});
+    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)T('unmerged '+tg2(m)+' from Sc'+s.n+' '+epL(e.n),ts)}})}
+  if(t.day!==s.day)T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`,ts);
+  if(nv>ov){const v=s.versions[nv-1];T(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`,v&&v.id?Object.assign({i:v.id},ts):ts)}
+  else if(nv<ov)T(`${L} version removed`,ts);
+  else{if(t.sel!==s.sel&&s.sel)T(`${L} version selected`,Object.assign({i:s.sel},ts));
+   if((t.st||0)!==(s.st||0)&&typeof scStat==='function')T(`${L} · ${String(scStat(s)[0]).toLowerCase()}`,ts);
+   if((t.dur||0)!==(s.dur||0))T(`${L} duration ${mmss(s.dur||0)}`,ts)}
+  if(!!t.locked!==!!s.locked)T(`${L} ${s.locked?'locked':'unlocked'}`,ts)});
+ bs.forEach(([e,s],k)=>{if(!as.has(k))T(`deleted ${pjScn(e,s)}`,{e:e.n})});
 }catch(x){console.warn('[hub] diff',x)}return out}
 function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;let use=lines&&lines.length?lines:[what];use=use.filter(t=>!/^(Copy )?Day ?\d+( ·.*| ready)$/i.test(String(t).trim()));if(!use.length)return;const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
  let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...prods(p)]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
- to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&wfOk(p,i)&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};window.__notifyL(to,text,lk,use.map(t=>({t,l:lk})));save()}
+ to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&wfOk(p,i)&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};const tgm=(lines&&lines.tg)||new Map();window.__notifyL(to,text,lk,use.map(t=>({t,l:tgm.has(t)?Object.assign({},lk,tgm.get(t)):lk})));save()}
 [ACT,CHG,FORM].forEach(map=>Object.keys(PN).forEach(name=>{const f=map[name];if(typeof f!=='function'||f.__pn)return;
  const w=function(){const a=arguments[0];let pid=(V.v==='project'&&V.p)||String(typeof a==='string'?a:'').split('|')[0];if(!P(pid)&&typeof arguments[1]==='string')pid=arguments[1].split('|')[0];
   const p0=P(pid);const before=p0?JSON.stringify(p0):null;let r;PNX++;try{r=f.apply(this,arguments)}finally{PNX--}
@@ -9160,7 +9166,12 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 {const _bl=bellListHTML;bellListHTML=function(u){nMigSoon();const h=_bl(u);const t=document.createElement('template');t.innerHTML=h;
   t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);const g=el.querySelector('.grow');const d=g&&g.firstElementChild;if(!n||!d)return;d.className='nbody';d.innerHTML=nBody(n)});return t.innerHTML};
  if(!document.getElementById('sd-nfmt')){const st=document.createElement('style');st.id='sd-nfmt';st.textContent='.n .nhd{line-height:1.3;margin-bottom:4px}.n .nhd .nname{font-weight:700}.n .nsep{opacity:.45}.n .nwh{color:var(--gold,#d6a03d);font-weight:600}.n .nl{list-style:none;margin:0;padding:0;text-align:left}.n .nl li{position:relative;padding:3px 0 3px 11px;font-size:11.5px;font-weight:300;letter-spacing:.01em;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}.n .nl li::before{content:"-";position:absolute;left:1px;top:3px;opacity:.6}.n .nl li i{opacity:.6;font-style:normal;font-size:10.5px}.n .nl li:active{opacity:.65}.n .nl .nmore{cursor:default;opacity:.55}.n .nl .nmore::before{content:""}';document.head.appendChild(st)}
+ {const _n0=ACT.notif;ACT.notif=function(id){const n=S.notifs.find(x=>x.id===id);if(n&&n.lines&&n.lines.length===1&&n.lines[0].l&&ACT.nline)return ACT.nline(id+'|0');return _n0.apply(this,arguments)}}
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=x.l||n.link||{};goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
+/* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
+{const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
+ if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
+ if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
  if(dd)h=h.replace(/(<span class="sce">[^<]*<\/span>)/,`$1<span class="sce">${esc(dayN(dd))}</span>`)}catch(x){}return h};
