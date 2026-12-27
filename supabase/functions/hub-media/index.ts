@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
       return id as string;
     }
     // Management check = GM allowance. Only actions that change things need it, so the busy read-only ones (warm, url, urls, thumbs, status, asset_urls …) skip two database round trips.
-    const NO_GM = ["warm", "url", "urls", "thumbs", "status", "asset_urls", "asset_put_start", "asset_put_done", "asset_index", "ensure_project", "upload_start", "upload_done", "task_upload_start", "task_upload_done", "task_url"];
+    const NO_GM = ["warm", "url", "urls", "thumbs", "status", "asset_urls", "asset_put_start", "asset_put_done", "asset_index", "ensure_project", "upload_start", "upload_done", "task_upload_start", "task_upload_done", "task_url", "mf_sync_list", "mf_sync_put", "mf_sync_delete"];
     const isGM = NO_GM.includes(A) ? false
       : (await me.rpc("is_general_manager")).data === true
         || (await adm.from("profiles").select("role").eq("id", uid).maybeSingle()).data?.role === "manager";
@@ -301,6 +301,47 @@ Deno.serve(async (req) => {
       const p = await projOf(b.project_id); if (!p) return json({ error: "no access to this project" }, 403);
       await ensureProj(p.id, p.data?.name || p.id, await accessToken());
       return json({ ok: true });
+    }
+
+    // ---- Media Flow: each project's saved sync projects (day/episode/segment), shared via OneDrive —
+    // one small JSON file per Hub project, so whoever can open the project sees the same list from any Mac.
+    // No Supabase table: the file's bytes on OneDrive are the only copy, same as every other Hub file.
+    const MFROOT = AROOT + "/Media Flow";
+    const mfPath = (p: any) => MFROOT + "/" + safe(p?.data?.name || p.id) + " [" + p.id.slice(-6) + "]/sync-projects.json";
+    async function mfList(p: any, at: string): Promise<any[]> {
+      const r = await fetch(G + "/me/drive/root:/" + enc(mfPath(p)) + ":/content", { headers: { Authorization: "Bearer " + at } });
+      if (r.status === 404) return [];
+      if (!r.ok) throw new Shown("could not read the sync projects (" + r.status + ")");
+      try { const j = await r.json(); return Array.isArray(j) ? j : []; } catch { return []; }
+    }
+    async function mfSave(p: any, at: string, rows: unknown[]) {
+      const r = await fetch(G + "/me/drive/root:/" + enc(mfPath(p)) + ":/content", { method: "PUT", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify(rows) });
+      if (!r.ok) throw new Shown("could not save the sync projects (" + r.status + ")");
+    }
+    if (A === "mf_sync_list") {
+      const p = await projOf(b.project_id); if (!p) return json({ error: "no access to this project" }, 403);
+      return json({ projects: await mfList(p, await accessToken()) });
+    }
+    if (A === "mf_sync_put") {
+      const p = await projOf(b.project_id); if (!p) return json({ error: "no access to this project" }, 403);
+      const row = b.project && typeof b.project === "object" ? b.project as Record<string, unknown> : null;
+      if (!row || typeof row.id !== "string" || !row.id || typeof row.name !== "string" || !row.name.trim()) return json({ error: "bad sync project" }, 400);
+      const at = await accessToken();
+      const rows = await mfList(p, at);
+      const saved = { ...row, hubID: p.id, hubName: p.data?.name || p.id, updated: new Date().toISOString() };
+      const i = rows.findIndex((x: any) => x.id === row.id);
+      if (i >= 0) rows[i] = saved; else rows.push(saved);
+      await mfSave(p, at, rows);
+      return json({ ok: true, project: saved });
+    }
+    if (A === "mf_sync_delete") {
+      const p = await projOf(b.project_id); if (!p) return json({ error: "no access to this project" }, 403);
+      const id = String(b.id || ""); if (!id) return json({ error: "id needed" }, 400);
+      const at = await accessToken();
+      const rows = await mfList(p, at);
+      const left = rows.filter((x: any) => x.id !== id);
+      await mfSave(p, at, left);
+      return json({ ok: true, removed: left.length !== rows.length });
     }
 
     // ---- uploads ----
