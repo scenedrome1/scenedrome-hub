@@ -1326,6 +1326,7 @@ html[data-theme] .content{padding-bottom:calc(76px + env(safe-area-inset-bottom)
 /* phone: episode header keeps its scene count (locked / total) instead of hiding it */
 @media (max-width:760px){html body .ep-row:not(.br):not(.dyrow)>span.tiny.faint.hide-s{display:inline-block!important;order:6;font-size:11px;margin-left:auto}}
 </style>
+<style id="sd-tabletfix">/* the side menu becomes a bottom bar up to 1024px, so the chat button and page end must clear it up to 1024px too (was 860px) */@media (min-width:861px) and (max-width:1024px){html body #qchat{bottom:calc(var(--sab,0px) + 86px)!important}html body .content{padding-bottom:calc(110px + var(--sab,0px))!important}}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1384,9 +1385,9 @@ postprod:{t:'Post Producer',dept:'Production',dash:'producer',sum:'Runs each pro
 coord:{t:'Post-Production Coordinator',dept:'Production',dash:'producer',sum:'Keeps the paperwork and logistics moving behind the producers.',duties:['Logs drives, deliveries and versions','Prepares cut lists, conform lists and delivery checklists','Follows up on handoffs with partner studios'],access:['proj.tasks','proj.breakdown','proj.clientThread','partners.view','storage.view','storage.manage']},
 runner:{t:'Production Assistant / Runner',dept:'Production',dash:'artist',sum:'Moves drives and devices and keeps the studio ready.',duties:['Receives and returns drives (logs every handover)','Helps with ingest and labelling','Studio logistics'],access:['storage.view']},
 dit:{t:'Data Wrangler / DIT',dept:'Editorial',dash:'artist',sum:'Guards the footage: ingest, checksums, backups and proxies.',duties:['Scans and logs every incoming drive','Copies to the NAS with checksum verification and a second copy','Makes proxies and syncs audio','Marks drives ready to return'],access:['proj.breakdown','storage.view','storage.manage']},
-maineditor:{t:'Main Editor',dept:'Editorial',dash:'artist',sum:'Owns the cut of a project — scenes, versions and the VFX shot list.',duties:['Cuts scenes and episodes, version by version','Names and numbers VFX shots with their briefs','Answers scene edit / check requests'],access:['proj.breakdown','storage.view','storage.manage']},
-sreditor:{t:'Sr Editor',dept:'Editorial',dash:'artist',sum:'Senior editor — cuts and versions scenes alongside the main editor.',duties:['Cuts and versions scenes','Keeps the VFX shot list and storage data current'],access:['proj.breakdown','storage.view','storage.manage']},
-firstasst:{t:'1st Asst. Editor',dept:'Editorial',dash:'artist',sum:'Runs the cutting room and sends scene edit / check requests to the main editor.',duties:['Prepares projects, bins, syncs and EDLs','Sends scene edit / check requests to the main editor','Logs VFX shots and storage data'],access:['proj.breakdown','storage.view','storage.manage']},
+maineditor:{t:'Lead Editor',dept:'Editorial',dash:'artist',sum:'Owns the cut of a project — scenes, versions and the VFX shot list.',duties:['Cuts scenes and episodes, version by version','Names and numbers VFX shots with their briefs','Answers scene edit / check requests'],access:['proj.breakdown','storage.view','storage.manage']},
+sreditor:{t:'Sr Editor',dept:'Editorial',dash:'artist',sum:'Senior editor — cuts and versions scenes alongside the lead editor.',duties:['Cuts and versions scenes','Keeps the VFX shot list and storage data current'],access:['proj.breakdown','storage.view','storage.manage']},
+firstasst:{t:'1st Asst. Editor',dept:'Editorial',dash:'artist',sum:'Runs the cutting room and sends scene edit / check requests to the lead editor.',duties:['Prepares projects, bins, syncs and EDLs','Sends scene edit / check requests to the lead editor','Logs VFX shots and storage data'],access:['proj.breakdown','storage.view','storage.manage']},
 asst:{t:'Asst Editor',dept:'Editorial',dash:'artist',sum:'Prepares projects for the editors.',duties:['Organises bins, syncs and selects','Prepares EDL/XML for conform','Imports cut durations into the portal'],access:['proj.breakdown','storage.view','storage.manage']},
 offline:{t:'Offline Editor',dept:'Editorial',dash:'artist',sum:'Shapes the story — scene by scene, version by version.',duties:['Cuts episodes, commercials and promos','Updates scene status and durations','Turns client notes into new versions'],access:['proj.breakdown','storage.view']},
 online:{t:'Online & Finishing Editor',dept:'Editorial',dash:'artist',sum:'Conforms, finishes and delivers to spec.',duties:['Conform from EDL/XML to camera masters','Applies titles, graphics and final fixes','Exports and QCs to the delivery spec'],access:['storage.view']},
@@ -1664,7 +1665,7 @@ if(isOwner()&&FIN_READY){out.fin_rows=new Map(finRowsOut().map(r=>[r.id,r]));out
 if(isOwner())out.settings=new Map([['brand',{id:'brand',data:odDeref(BRAND)}]]);return out}
 function liveSave(){if(!LIVE||!booted||!me())return;const cur=currentRows();const ops=[];
 Object.entries(cur).forEach(([tb,m])=>{const prev=SYNCED[tb]||(SYNCED[tb]=new Map());m.forEach((row,id)=>{const js=JSON.stringify(row);if(!prev.has(id))ops.push(['insert',tb,row,id,js]);else if(prev.get(id)!==js)ops.push(['update',tb,row,id,js])});
- if(tb!=='notifications'&&tb!=='settings'&&tb!=='fin_private'&&tb!=='fin_meta'&&tb!=='project_money'&&tb!=='project_costs'&&tb!=='fin_books')prev.forEach((js,id)=>{if(!m.has(id))ops.push(['delete',tb,null,id,null])})});
+ if(tb!=='settings'&&tb!=='fin_private'&&tb!=='fin_meta'&&tb!=='project_money'&&tb!=='project_costs'&&tb!=='fin_books')prev.forEach((js,id)=>{if(m.has(id))return;/* a notification you delete stays deleted on every device: only your own rows are removed on the server */if(tb==='notifications'){let o=null;try{o=JSON.parse(js)}catch(e){}if(!o||o.to_user!==meId)return}ops.push(['delete',tb,null,id,null])})});
 ops.forEach(o=>{const[op,tb,row,id,js]=o;if(op==='delete')SYNCED[tb].delete(id);else SYNCED[tb].set(id,js);if(tb==='settings'&&id==='brand'&&op!=='delete'){try{localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:odDeref(BRAND)}))}catch(e){}}});
 if(!ops.length)return;syncChain=syncChain.then(async()=>{for(const[op,tb,row,id]of ops){const key=tb==='cashflow_docs'?'path':'id';let q;const rowO=op==='delete'?row:await odOffload(tb,row).catch(e=>{console.warn('[hub] files',e.message);return row});
  if(op==='insert'){q=sb.from(tb).insert(rowO)}else if(op==='update'){const r=Object.assign({},rowO);delete r.id;q=sb.from(tb).update(r).eq(key,id)}else q=sb.from(tb).delete().eq(key,id);
@@ -2046,13 +2047,13 @@ ${projSpecsHTML(p)}</div>
 <div class="col"><div class="card"><h3>${u.role==='client'?'Your team':'Crew'}</h3><div class="list">${ppl.map(([i,t])=>{const x=U(i);return`<div class="item click" data-act="profile" data-arg="${x.id}">${av(x,32)}<div class="grow"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(t)}</div></div>${statusChip(x)}${crewEdit&&!isProd(p,i)?`<a class="faint" data-act="crewRemove" data-arg="${p.id}|${x.id}" title="Remove from this project" style="cursor:pointer">${ic('x',14)}</a>`:''}</div>`}).join('')}</div>
 ${(p.partners||[]).length&&u.role!=='client'?`<div class="eyebrow" style="margin:14px 0 6px">Partner studios</div>${p.partners.map(i=>{const x=U(i);if(!x)return'';return`<div class="row" style="cursor:pointer;margin-bottom:6px" data-act="profile" data-arg="${x.id}">${av(x,30)}<div class="grow"><b style="font-weight:500">${esc(x.name)}</b><div class="tiny faint">${esc(x.company)} · ${esc(x.title)}</div></div>${crewEdit?`<a class="faint" data-act="crewRemove" data-arg="${p.id}|${x.id}" style="cursor:pointer">${ic('x',14)}</a>`:''}</div>`}).join('')}`:''}
 ${crewEdit?(()=>{const cand=S.users.filter(x=>!x.suspended&&x.job!=='founder'&&x.role!=='client'&&x.role!=='partner'&&!p.team.includes(x.id)&&!(p.partners||[]).includes(x.id)&&!isProd(p,x.id));return cand.length?`<select data-change="crewAdd" data-arg="${p.id}" style="margin-top:12px"><option value="">＋ Add someone to this project…</option>${cand.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc(x.company||x.title)}</option>`).join('')}</select>`:''})():''}</div>
-${isStaff()&&canManage(p)&&p.team.length?`<div class="card"><h3>Roles on this project</h3><div class="tiny faint" style="margin-bottom:10px">Roles change from project to project. The editing team (Main Editor, Sr Editor, 1st Asst. Editor, Asst Editor, DIT) can edit scenes, VFX shots and storage data here.</div><div class="list">${p.team.filter(i=>U(i)).map(i=>`<div class="item" style="gap:10px">${av(U(i),28)}<div class="grow"><b style="font-weight:500">${esc(U(i).name)}</b><div class="tiny faint">${esc(U(i).title||'')}</div></div><select data-change="projRole" data-arg="${p.id}|${i}" style="width:170px"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${pRole(p,i)===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}</div></div>`:''}${showMoney?`<div class="card"><h3>${u.role==='client'?'Quotation':'Money'}</h3><div class="row"><span class="faint">Quoted</span><b class="right num">${money(p.quote)}</b></div><div class="row"><span class="faint">Paid</span><b class="right num" style="color:var(--ok)">${money(p.paid)}</b></div><div class="row"><span class="faint">Remaining</span><b class="right num">${money(rem)}</b></div><div style="margin-top:8px">${bar(p.quote?p.paid/p.quote*100:0,'green')}</div>
+${isStaff()&&canManage(p)&&p.team.length?`<div class="card"><h3>Roles on this project</h3><div class="tiny faint" style="margin-bottom:10px">Roles change from project to project. The editing team (Lead Editor, Sr Editor, 1st Asst. Editor, Asst Editor, DIT) can edit scenes, VFX shots and storage data here.</div><div class="list">${p.team.filter(i=>U(i)).map(i=>`<div class="item" style="gap:10px">${av(U(i),28)}<div class="grow"><b style="font-weight:500">${esc(U(i).name)}</b><div class="tiny faint">${esc(U(i).title||'')}</div></div><select data-change="projRole" data-arg="${p.id}|${i}" style="width:170px"><option value="">— no project role —</option>${Object.entries(PROJ_ROLES).map(([k,l])=>`<option value="${k}" ${pRole(p,i)===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}</div></div>`:''}${showMoney?`<div class="card"><h3>${u.role==='client'?'Quotation':'Money'}</h3><div class="row"><span class="faint">Quoted</span><b class="right num">${money(p.quote)}</b></div><div class="row"><span class="faint">Paid</span><b class="right num" style="color:var(--ok)">${money(p.paid)}</b></div><div class="row"><span class="faint">Remaining</span><b class="right num">${money(rem)}</b></div><div style="margin-top:8px">${bar(p.quote?p.paid/p.quote*100:0,'green')}</div>
 ${u.role!=='client'&&row&&(isOwner()||can('fin.budgetsAll')||(can('fin.budgetsOwn')&&isProd(p,u.id)))?`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div class="row"><span class="faint">Costs</span><b class="right num">${money(row.cost)}</b></div><div class="row"><span class="faint">Paid out</span><b class="right num">${money(row.paid)}</b></div></div>`:''}<div class="tiny faint" style="margin-top:8px">${S.fin.source==='cashflow'?'Published from Cashflow '+ago(S.fin.pulledAt):'Demo figures'}</div></div>`:''}</div></div>
 ${previewsHTML(p)}`};
 TABS.breakdown=p=>TYPES[p.type].episodic&&p.episodes?breakdownSeries(p):breakdownShort(p);
 function canEditFlow(p){return canDo('proj.breakdown',p)||leadsProject(p)}
 /* ================= episodes · scenes · versions · VFX shots · briefs · report ================= */
-const EDIT_ROLES={main:'Main Editor',sr:'Sr Editor',a1:'1st Asst. Editor',asst:'Asst Editor',dit:'DIT'};
+const EDIT_ROLES={main:'Lead Editor',sr:'Sr Editor',a1:'1st Asst. Editor',asst:'Asst Editor',dit:'DIT'};
 const PROJ_ROLES=Object.assign({},EDIT_ROLES,{vfx:'VFX Supervisor',color:'Colorist',sound:'Sound',crew:'Crew'});
 const EP_ST=[['blank','Blank',''],['offline','Offline edit','gold'],['vfx','VFX working','lilac'],['grading','Grading','info'],['sound','Sound mix','info'],['mastering','Mastering','gold'],['qc','QC','warn'],['delivered','Delivered','ok']];
 const EPST=Object.fromEntries(EP_ST.map(x=>[x[0],x]));
@@ -2129,7 +2130,7 @@ ${vers}
 ${s.vfx!=='none'?shotsSec(p,e,s,et):''}</div>`}
 
 function shotsSec(p,e,s,et){const k='sh'+s.id;const ap=s.shots.filter(h=>h.status==='approved').length;const dur=s.shots.reduce((a,h)=>a+(+h.dur||0),0);const appr=canApprove(p);
-const body=`${s.shots.length?s.shots.map(h=>shotRow(p,e,s,h,et,appr)).join(''):'<div class="tiny faint">No shots yet.</div>'}${et?`<a class="btn sm ghost" style="margin-top:8px" data-act="addShot" data-arg="${e.n}|${s.id}">${ic('plus',13)}Add shot</a>`:''}<div class="tiny faint" style="margin-top:6px">Shots are named and numbered by the editing team (Main Editor, Sr Editor, 1st Asst. Editor, Asst Editor, DIT), producers and managers.</div>`;
+const body=`${s.shots.length?s.shots.map(h=>shotRow(p,e,s,h,et,appr)).join(''):'<div class="tiny faint">No shots yet.</div>'}${et?`<a class="btn sm ghost" style="margin-top:8px" data-act="addShot" data-arg="${e.n}|${s.id}">${ic('plus',13)}Add shot</a>`:''}<div class="tiny faint" style="margin-top:6px">Shots are named and numbered by the editing team (Lead Editor, Sr Editor, 1st Asst. Editor, Asst Editor, DIT), producers and managers.</div>`;
 return sec(k,(s.vfx==='ai'?'AI VFX':'VFX')+' shots',`${s.shots.length} shots · ${mmss(dur)} · ${ap}/${s.shots.length} approved`,body,true)}
 
 function shotRow(p,e,s,h,et,appr){const b=`e${e.n}.s${s.id}.h${h.id}`;const k='hb'+h.id;const open=V.open[k];const mine=h.assignee===meId;
@@ -2416,7 +2417,7 @@ const onlyScene=!fullT(p);modal('New task',`<form data-form="task" class="formgr
 <label>Priority<select name="prio"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select></label><label class="full">Brief<textarea name="brief" rows="2"></textarea></label>
 <div class="full" data-tpl="footage" style="${onlyScene?'display:none':''}"><div class="formgrid"><div class="full eyebrow" style="margin-top:6px">Spec sheet · footage format</div><label>Codec / format<input name="codec" value="${esc(p.spec.codec)}"></label><label>Resolution<input name="res" value="${esc(p.spec.res)}"></label><label>Frame rate<input name="fps" value="${esc(p.spec.fps)}"></label><label>Audio<input name="audio" value="${esc(p.spec.audio)}"></label>
 <label>Preview watermark<input name="wm" placeholder="e.g. CLIENT · REVIEW ONLY"></label><label>Deliver via<select name="delivery">${['Frame.io','OneDrive','WhatsApp','NAS'].map(d=>`<option>${d}</option>`).join('')}</select></label><label class="full">Delivery link (optional)<input name="link" type="url" placeholder="https://"></label></div></div>
-<div class="full" data-tpl="scene" style="${onlyScene?'':'display:none'}"><div class="formgrid"><div class="full eyebrow" style="margin-top:6px">Scene request · usually to the Main Editor</div><label>Request<select name="rkind"><option value="edit">Edit</option><option value="check">Check</option></select></label><label>Episode<input name="rep" placeholder="e.g. EP04"></label><label class="full">Scenes<input name="rsc" placeholder="e.g. 3, 5–7, 12"></label></div></div>
+<div class="full" data-tpl="scene" style="${onlyScene?'':'display:none'}"><div class="formgrid"><div class="full eyebrow" style="margin-top:6px">Scene request · usually to the Lead Editor</div><label>Request<select name="rkind"><option value="edit">Edit</option><option value="check">Check</option></select></label><label>Episode<input name="rep" placeholder="e.g. EP04"></label><label class="full">Scenes<input name="rsc" placeholder="e.g. 3, 5–7, 12"></label></div></div>
 <div class="full row"><button class="btn pri right" type="submit">Create & notify</button></div></form>`)}
 
 /* ================= uploads ================= */
@@ -2575,7 +2576,7 @@ uploadFiles:async(pid,el)=>{await uploadTo(pid,el.files);el.value=''},
 avatar:async(a,el)=>{const f=el.files[0];if(!f)return;const r=await processFile(f,LIMITS.avatar);if(r.err||r.kind!=='image'){toast(r.err||'Please pick an image','bad');return}me().photo=r.data;save();render();toast(`Photo updated · ${kb(r.orig)} → ${kb(r.size)}`,'ok')},
 sceneSt:(a,el)=>{const[e,s]=a.split('|').map(Number);const p=P(V.p);const sc=p.episodes[e-1].scenes[s-1];sc.st=+el.value;if(sc.st&&!sc.dur)sc.dur=60;save();render();toast(`EP${pad2(e)} → ${epProg(p,p.episodes[e-1])}% · show → ${projProg(p)}%`,'ok')},
 sceneDur:(a,el)=>{const[e,s]=a.split('|').map(Number);const v=parseMMSS(el.value);if(v==null){toast('Use hh:mm:ss — or digits: 142 = 00:01:42, 13000 = 01:30:00','bad');return}const p=P(V.p);p.episodes[e-1].scenes[s-1].dur=v;save();render()},
-epStage:(n,el)=>{const p=P(V.p);const T=TYPES[p.type];const e=p.episodes[+n-1];e.stage=+el.value;if(e.stage>=T.lock)e.scenes.forEach(s=>{if(s.st<3){s.st=3;if(!s.dur)s.dur=60}});notify([p.client,...p.team],`${p.name} EP${pad2(e.n)} moved to ${T.stages[e.stage]}`,{v:'project',p:p.id,tab:'breakdown'});if(p.episodes.every(x=>x.stage>=T.stages.length-1)&&p.status!=='done')markDelivered(p);save();render();toast(`EP${pad2(e.n)} → ${T.stages[e.stage]}`,'ok')},
+epStage:(n,el)=>{const p=P(V.p);const T=TYPES[p.type];const e=p.episodes[+n-1];e.stage=+el.value;if(e.stage>=T.lock)e.scenes.forEach(s=>{if(s.st<3){s.st=3;if(!s.dur)s.dur=60}});notify([p.client,...p.team],`${p.name} EP${pad2(e.n)} moved to ${T.stages[e.stage]}`,{v:'project',p:p.id,tab:'breakdown',e:e.n});if(p.episodes.every(x=>x.stage>=T.stages.length-1)&&p.status!=='done')markDelivered(p);save();render();toast(`EP${pad2(e.n)} → ${T.stages[e.stage]}`,'ok')},
 importEDL:(n,el)=>{const f=el.files[0];if(!f)return;if(f.size>LIMITS.text){toast('EDL/CSV files are limited to 1 MB','bad');return}const r=new FileReader();r.onload=()=>{const durs=parseEDL(String(r.result));if(!durs.length){toast('No events found — expecting an EDL or "scene,duration" CSV','bad');return}const p=P(V.p);const e=p.episodes[+n-1];durs.slice(0,e.scenes.length).forEach((d,i)=>{e.scenes[i].dur=d;if(!e.scenes[i].st)e.scenes[i].st=1});save();render();toast(`Read ${durs.length} events · ${mmss(durs.reduce((a,b)=>a+b,0))} total — mapped to EP${pad2(e.n)}`,'ok')};r.readAsText(f)},
 jobAdd:(id,el)=>{const x=U(id);const k=el.value;if(!x||!k||!can('admin.users'))return;x.jobs=[...new Set([...(x.jobs||[]),k])].filter(j=>j!==x.job);(JOBS[k].access||[]).forEach(p=>x.access[p]=true);setJobMeta(x);notify([id],`${me().name} added “${JOBS[k].t}” to your jobs`,{v:'home'});save();render();toast(`${first(x)} is now also ${JOBS[k].t}`,'ok')},
 jobDesc:(a,el)=>{const[id,f]=a.split('|');const x=U(id);if(!x||!can('admin.users'))return;const j=jobOf(x);x.jobDesc=Object.assign({sum:j.sum,duties:j.duties||[]},x.jobDesc||{});x.jobDesc[f]=f==='duties'?el.value.split('\n').map(t=>t.trim()).filter(Boolean):el.value.trim();save();render();toast('Job description saved','ok')},
@@ -2668,13 +2669,13 @@ delVer:a=>{const[n,sid,vid]=a.split('|');const p=bkPrep();if(!canEditFlow(p))ret
 lockScene:a=>{const[n,sid]=a.split('|');const p=bkPrep();if(!canEditFlow(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);s.locked=!s.locked;bkSave(p,e);toast(s.locked?`${TYPES[p.type].unit} ${s.n} locked`:`${TYPES[p.type].unit} ${s.n} unlocked`,'ok')},
 addShot:a=>{const[n,sid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h={id:uid('h'),n:String(s.shots.length+1),name:'',dur:0,brief:'',assignee:'',status:'todo'};s.shots.push(h);V.open['hb'+h.id]=true;bkSave(p,e)},
 delShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);s.shots=s.shots.filter(h=>h.id!==hid);bkSave(p,e)},
-approveShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h=s.shots.find(x=>x.id===hid);h.status='approved';h.reason='';h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} approved ✓`,{v:'project',p:p.id,tab:'briefs'});bkSave(p,e);toast(`Shot #${h.n} approved`,'ok')},
+approveShot:a=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const s=e.scenes.find(x=>x.id===sid);const h=s.shots.find(x=>x.id===hid);h.status='approved';h.reason='';h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} approved ✓`,{v:'project',p:p.id,tab:'briefs',e:e.n});bkSave(p,e);toast(`Shot #${h.n} approved`,'ok')},
 rejectShot:a=>{const[n,sid,hid]=a.split('|');const p=P(V.p);const h=epFind(p,n).scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);modal('Reject shot #'+esc(h.n),`<form data-form="shotReject" data-arg="${a}" class="formgrid"><label class="full">Reason (sent to ${esc((U(h.assignee)||{}).name||'the team')})<textarea name="reason" rows="3" required placeholder="What needs to change?"></textarea></label><div class="full row"><button class="btn pri right" type="submit">Reject with note</button></div></form>`)},
 addSnd:n=>{const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);e.sound.items.push({id:uid('i'),name:'',status:'todo'});V.open['so'+p.id+e.n]=true;bkSave(p,e)},
 delSnd:a=>{const[n,iid]=a.split('|');const p=bkPrep();if(!editTeam(p))return;const e=epFind(p,n);e.sound.items=e.sound.items.filter(i=>i.id!==iid);bkSave(p,e)},
 toggleCheck:a=>{const[n,i]=a.split('|');const p=bkPrep();const e=epFind(p,n);const c=e.checks[i]||(e.checks[i]={});if(!(canManage(p)||editTeam(p)||c.who===meId))return;const st=TYPES[p.type].stages[i];
- if(c.done){c.done=false;c.reopened=Date.now();c.rby=meId;delete c.by;notify([...prods(p),c.who],`${p.name} EP${pad2(e.n)} · “${st}” reopened for amends`,{v:'project',p:p.id,tab:'breakdown'});toast(`“${st}” back to undone`)}
- else{c.done=true;c.by=meId;c.ts=Date.now();delete c.reopened;notify(prods(p),`${p.name} EP${pad2(e.n)} · “${st}” done by ${me().name}`,{v:'project',p:p.id,tab:'breakdown'});toast(`“${st}” ✓`,'ok')}bkSave(p,e)},
+ if(c.done){c.done=false;c.reopened=Date.now();c.rby=meId;delete c.by;notify([...prods(p),c.who],`${p.name} EP${pad2(e.n)} · “${st}” reopened for amends`,{v:'project',p:p.id,tab:'breakdown',e:e.n});toast(`“${st}” back to undone`)}
+ else{c.done=true;c.by=meId;c.ts=Date.now();delete c.reopened;notify(prods(p),`${p.name} EP${pad2(e.n)} · “${st}” done by ${me().name}`,{v:'project',p:p.id,tab:'breakdown',e:e.n});toast(`“${st}” ✓`,'ok')}bkSave(p,e)},
 toggleSt:a=>{const[n,k]=a.split('|');const p=bkPrep();if(!canManage(p)&&pRole(p)!=='a1')return;const e=epFind(p,n);let s=e.statuses.slice();if(s.includes(k))s=s.filter(x=>x!==k);else if(k==='blank')s=['blank'];else s=s.filter(x=>x!=='blank').concat(k);if(!s.length)s=['blank'];e.statuses=EP_ST.map(x=>x[0]).filter(x=>s.includes(x));syncStage(p,e);
  notify([p.client,...p.team,...(p.partners||[])].filter(i=>i!==p.client||p.reportShared),`${p.name} EP${pad2(e.n)} · ${e.statuses.map(x=>EPST[x][1]).join(' + ')}`,{v:'project',p:p.id,tab:'report'});
  if(p.episodes.every(epDone)&&p.status!=='done')markDelivered(p);bkSave(p,e)},
@@ -2690,8 +2691,8 @@ bk:(path,el)=>{const p=bkPrep();if(!p)return;const r=bkRef(p,path);if(!r){toast(
  if(kind==='h'&&f==='status'&&['approved','rejected'].includes(v)&&!canApprove(p)){toast('Only producers, managers or the VFX supervisor approve shots','bad');render();return}
  if(kind==='h'&&f==='status'&&v==='rejected'){render();ACT.rejectShot(`${e.n}|${s.id}|${o.id}`);return}
  const prev=o[f];o[f]=v;
- if(kind==='h'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you VFX shot #${o.n} — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs'});
- if(kind==='snd'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you the sound brief — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs'});
+ if(kind==='h'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you VFX shot #${o.n} — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs',e:e.n});
+ if(kind==='snd'&&f==='assignee'&&v&&v!==prev)notify([v],`${me().name} handed you the sound brief — ${p.name} EP${pad2(e.n)}`,{v:'project',p:p.id,tab:'briefs',e:e.n});
  if(f==='status'&&o.assignee===meId||kind==='i'&&f==='status'&&e.sound.assignee===meId)notify(prods(p),`${me().name}: ${p.name} EP${pad2(e.n)} ${kind==='h'?'shot #'+o.n:'sound “'+(o.name||'item')+'”'} → ${(kind==='h'?SHOT_ST:SND_ST)[v][0]}`,{v:'project',p:p.id,tab:'briefs'});
  if(kind==='h'&&f==='status'&&v!=='rejected')o.reason='';
  bkSave(p,e)},
@@ -2712,7 +2713,7 @@ function vendorSet(a,chg){const[n,kind,id]=a.split('|');const p=P(V.p);const e=e
   sb.rpc('hub_brief_status',{pid:p.id,ep:e.n,kind,item:id,st:o.status||'todo',note:o.vnote||''}).then(({data,error})=>{if(error||!data){toast(error?'Couldn’t save: '+error.message:'That item isn’t assigned to you','bad');return}
    const d=TB.find(x=>x[0]==='projects');SYNCED.projects&&SYNCED.projects.set(p.id,JSON.stringify(d[2](p)));notify(prods(p),msg,{v:'project',p:p.id,tab:'briefs'});save();toast('Updated — the team can see it','ok');render()});return}
  notify(prods(p),msg,{v:'project',p:p.id,tab:'briefs'});bkSave(p,e)}
-Object.assign(FORM,{shotReject:(fd,a)=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const h=e.scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);h.status='rejected';h.reason=String(fd.get('reason')||'').trim();h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} rejected: ${h.reason}`,{v:'project',p:p.id,tab:'briefs'});closeModal();bkSave(p,e);toast(`Shot #${h.n} rejected — note sent`,'ok')}});
+Object.assign(FORM,{shotReject:(fd,a)=>{const[n,sid,hid]=a.split('|');const p=bkPrep();if(!canApprove(p))return;const e=epFind(p,n);const h=e.scenes.find(x=>x.id===sid).shots.find(x=>x.id===hid);h.status='rejected';h.reason=String(fd.get('reason')||'').trim();h.by=meId;h.ts=Date.now();notify([h.assignee],`${p.name} EP${pad2(e.n)} shot #${h.n} rejected: ${h.reason}`,{v:'project',p:p.id,tab:'briefs',e:e.n});closeModal();bkSave(p,e);toast(`Shot #${h.n} rejected — note sent`,'ok')}});
 
 /* ================= phone app: install, push notifications, app badge ================= */
 if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash);
@@ -2722,17 +2723,31 @@ const isAndroid=/android/i.test(navigator.userAgent);
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,l.tab,l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i)locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
+/* the tab a notice must open: a scene added to a day -> Footage, any other scene/episode edit -> Edit, a day -> Footage (picked here, so the page changes once and lands right) */
+function nTabFor(l){try{if(l.s&&l.p){const P0=P(l.p),E0=P0&&allEps(P0).find(x=>x.n===+l.e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0)return l.w==='day'&&onDay(P0,S0)?'footage':'edit'}if(l.d&&l.p&&!l.s)return'footage';if(l.e&&l.p&&!l.s&&/^(overview|breakdown)?$/.test(l.tab||''))return'edit'}catch(x){}return l.tab}
+function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,nTabFor(l),l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
- if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.card,.item,tr,.row')||a)}return el};
-  const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)};setTimeout(()=>go(0),300);return}
+ if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
+  /* adding a scene belongs to its day (Footage); editing a scene or its versions belongs to the episode (Edit) */
+  try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(l.w==='day'&&typeof onDay==='function'&&onDay(P0,S0)){V.open['dy'+S0.day]=true;go('project',p,'footage')}else go('project',p,'edit')}}catch(x){}
+  setTimeout(()=>{try{render()}catch(x){}},120);
+  const find=()=>{let el=null;if(l.i){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.item,tr,.card,.row')||a)}
+   return el||document.querySelector('[data-sid="'+l.s+'"]')};
+  /* the page can redraw while it is lit: keep the light on the same part for the full 4 seconds */
+  const fl=(el,get)=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}const end=Date.now()+4000;el.classList.add('nflash');const tick=()=>{if(Date.now()>=end){document.querySelectorAll('.nflash').forEach(x=>x.classList.remove('nflash'));return}const c=get();if(c&&!c.classList.contains('nflash'))c.classList.add('nflash');setTimeout(tick,150)};setTimeout(tick,150)};
+  const seek=n=>{const el=find();
+   if(!el){if(n<20)setTimeout(()=>seek(n+1),150);else{const ep=()=>document.querySelector('.ep-row[data-arg="'+e+'"]');if(ep())fl(ep(),ep)}return}fl(el,find)};setTimeout(()=>seek(0),450);return}
+ if(l.d&&l.p&&!l.s){V.open['dy'+l.d]=true;go('project',l.p,'footage');setTimeout(()=>{try{render()}catch(x){}const f=n=>{const a=document.querySelector('[data-arg="dy'+l.d+'|0"]');const el=a&&(a.closest('.ep,.card')||a);if(!el){if(n<16)setTimeout(()=>f(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};f(0)},200);return}
+ if(l.e&&!l.s&&l.p&&l.v==='project'){V.open[l.p+'-'+l.e]=true;go('project',l.p,(l.tab&&!/^(overview|breakdown)$/.test(l.tab))?l.tab:'edit');setTimeout(()=>{try{render()}catch(x){}const s=n=>{const el=document.querySelector('.ep-row[data-arg="'+l.e+'"]');if(!el){if(n<14)setTimeout(()=>s(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};s(0)},200);return}
+ if(l.i&&!l.k&&!l.m){const find=()=>{let el=document.querySelector('[data-iid="'+l.i+'"]');if(!el){const a=[...document.querySelectorAll('[data-arg]')].find(x=>String(x.dataset.arg).split('|').includes(l.i));el=a&&(a.closest('.rmb,.card,.item,tr,.row')||a)}return el};
+  const go=n=>{const el=find();if(!el){if(n<14)setTimeout(()=>go(n+1),150);return}try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)};setTimeout(()=>go(0),300);return}
  if(l.k){const t=(S.tasks||[]).find(x=>x.id===l.k);if(t&&typeof ACT.taskOpen==='function')setTimeout(()=>{try{ACT.taskOpen(l.k)}catch(e){}},300);
   else if(!t&&l.v==='project'&&l.tab==='tasks'){const n0=S.notifs.length;S.notifs=S.notifs.filter(n=>!(n.to===meId&&n.link&&n.link.k===l.k));toast('That task was deleted — its reminders are cleared','warn');if(S.notifs.length!==n0){save();setTimeout(render,0)}}return}
  if(l.m){const mk=document.querySelector('i.nid[data-nid="'+l.m+'"]');const el=mk&&mk.closest('.msg');
   if(!el){if(tries<14)setTimeout(()=>locateAt(l,tries+1),150);return}
   const show=()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}};setTimeout(show,250);setTimeout(show,900);
-  el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),3200)}}
+  el.classList.add('nflash');setTimeout(()=>el.classList.remove('nflash'),4000)}}
 /* keep the installed app current: when it comes back to the foreground, reload if a newer Hub was published (never while typing) */
 (function(){if(!/^https?:$/.test(location.protocol))return;let ver=null;const sig=async()=>{try{const r=await fetch('index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(!r.ok)return null;return(r.headers.get('etag')||'').replace(/^W\//,'')||r.headers.get('last-modified')}catch(e){return null}};
  sig().then(s=>{ver=s});let last=0;const chk=async()=>{if(document.visibilityState!=='visible'||Date.now()-last<20000)return;last=Date.now();const s=await sig();if(!s||!ver){if(s)ver=s;return}if(s!==ver){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.getElementById('rvw')||document.querySelector('.modal-bg'))return;
@@ -2963,7 +2978,7 @@ const _fLink=FORM.link;FORM.link=(fd,a)=>{const[pid,kind]=a.split('|');if(kind!=
  if(show)notify(to,`New preview for you: ${lbl} — ${p.name}`,{v:'project',p:pid,tab:'overview',i:p.previews[0].id});save();closeModal();render();toast('Preview added','ok')};
 /* tasks: one or more in-house people, always */
 const _taskForm=taskForm;taskForm=function(pid){_taskForm(pid);const f=document.querySelector('#modal form[data-form="task"]');if(!f)return;const p=P(f.project.value);f.project.setAttribute('data-change','taskProj');const sel=f.querySelector('select[name="assignee"]');if(sel){const lab=sel.closest('label');const box=document.createElement('div');box.className='full';box.innerHTML=`<div class="tiny" style="margin-bottom:6px;color:var(--muted)">Assign to — one or more in-house people on the project</div>${asgBox(p)}`;lab.replaceWith(box)}};
-const _fTask=FORM.task;FORM.task=fd=>{const as=fd.getAll('as').map(String);if(!as.length){toast('Assign the task to at least one in-house person','bad');return}fd.set('assignee',as[0]);const n=S.tasks.length;_fTask(fd);if(S.tasks.length>n){const t=S.tasks[S.tasks.length-1];t.assignees=as;const rest=as.slice(1);if(rest.length)notify(rest,`${me().name} assigned you "${t.title}"`,{v:'project',p:t.project,tab:'tasks'});save()}};
+const _fTask=FORM.task;FORM.task=fd=>{const as=fd.getAll('as').map(String);if(!as.length){toast('Assign the task to at least one in-house person','bad');return}fd.set('assignee',as[0]);const n=S.tasks.length;_fTask(fd);if(S.tasks.length>n){const t=S.tasks[S.tasks.length-1];t.assignees=as;const rest=as.slice(1);if(rest.length)notify(rest,`${me().name} assigned you "${t.title}"`,{v:'project',p:t.project,tab:'tasks',k:t.id});save()}};
 /* money: management, owners & finance (plus a producer the owner allowed on their own projects) */
 canMoney=function(p,u){u=u||me();if(!u||isExt(u))return false;if(isMgmt(u)||jobsOf(u).includes('finance'))return true;return can('fin.projectEntry',u)&&isProd(p,u.id)};
 /* files: up to 50 MB, stored privately, viewable, download switch */
@@ -3277,7 +3292,7 @@ FORM.projEdit=(fd,pid)=>{const p=P(pid);if(!canEditProj(p))return;const g=k=>Str
  const pv=String(fd.get('poster'));if(pv!=='keep')p.poster=pv||'';
  const rows=k=>{const ids=fd.getAll(k+'_id'),ns=fd.getAll(k+'_name'),ac=fd.getAll(k+'_acc');return ids.map((id,i)=>({id:String(id)||'',name:String(ns[i]||'').trim(),access:String(ac[i]||'credit')})).filter(x=>x.id||x.name).map(x=>x.id?{id:x.id,access:x.access}:{name:x.name,access:'credit'})};
  p.director=rows('director');p.showProducers=rows('show');
- const crew=fd.getAll('crew').map(String);p.team=crew;p.roles=Object.assign({},p.roles||{});staffPool().forEach(u=>{const r=g('role_'+u.id);if(crew.includes(u.id)&&r)p.roles[u.id]=r;else delete p.roles[u.id]});
+ const crew=fd.getAll('crew').map(String);p.team=crew;p.roles=Object.assign({},p.roles||{});staffPool().forEach(u=>{if(!crew.includes(u.id))delete p.roles[u.id]});/* roles are set in the member box only */
  p.partners=fd.getAll('partner').map(String);readExtra(p,fd,wasT);
  p.outFormats=fd.getAll('fmt').map(String);p.outCustom=g('fmtx');
  const added=[...p.team.filter(i=>!was.team.includes(i)),...p.partners.filter(i=>!was.partners.includes(i))];
@@ -3760,8 +3775,8 @@ document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='scSearch'&&e
 const _pe21=ACT.projEdit;ACT.projEdit=pid=>{_pe21(pid);const p=P(pid);const f=document.querySelector('form[data-form="projEdit"] input[name="format"]');if(!p||!f)return;const l=f.closest('label');const n=document.createElement('label');n.className='full';
  const opts=[...new Set(S.users.filter(x=>x.role==='client'&&x.company).map(x=>x.company.trim()))].sort((a,b)=>a.localeCompare(b));const cur=p.prodHouse||'';n.innerHTML=`Production company<select name="prodHouse"><option value="">— None —</option>${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}${cur&&!opts.includes(cur)?`<option selected>${esc(cur)}</option>`:''}</select><span class="tiny faint">From your Clients list — add the company there first if it’s missing.</span>`;l.after(n)};
 const _fp21=FORM.projEdit;FORM.projEdit=(fd,pid)=>{const p=P(pid);if(p&&fd.has('prodHouse'))p.prodHouse=String(fd.get('prodHouse')||'').trim();_fp21(fd,pid)};
-/* ================= key crew: Director · Writer · DOP · Showrunner · Executive Producer · Main Editor ================= */
-const KC=[['director','Director'],['writer','Writer'],['dop','DOP'],['showrunner','Showrunner'],['exec','Executive Producer'],['editor','Main Editor']];
+/* ================= key crew: Director · Writer · DOP · Showrunner · Executive Producer · Lead Editor ================= */
+const KC=[['director','Director'],['writer','Writer'],['dop','DOP'],['showrunner','Showrunner'],['exec','Executive Producer'],['editor','Lead Editor']];
 const kcEdit=p=>!!p&&isStaff()&&(isMgmt()||canManage(p)||isProd(p,meId));
 function kcNames(p,k){const out=[];const add=n=>{n=String(n||'').trim();if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n)};
  ((p.credits||{})[k]||[]).forEach(x=>add(x.id&&U(x.id)?U(x.id).name:x.name));
@@ -4392,7 +4407,7 @@ const _tm36=taskModal;taskModal=function(t){_tm36(t);const m=document.querySelec
  const bk=m.querySelector('a[data-act=taskMove][data-arg$="|-1"]');if(bk&&BACK_ACT[t.status])bk.textContent=BACK_ACT[t.status];
  const s=m.querySelector('select[name=who]');if(s&&!/iPhone|iPad|Android/.test(navigator.userAgent))s.focus()};
 FORM.taskAssign=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const who=fd.get('who');const p=t&&P(t.project);if(!t||!who||!canAssign(p))return;t.assignee=who;t.assignees=[who];
- notify([who],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks'});save();render();taskModal(t);toast(`${U(who).name} is on it`,'ok')};
+ notify([who],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks',k:t.id});save();render();taskModal(t);toast(`${U(who).name} is on it`,'ok')};
 ACT.taskReassign=id=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;t._re=true;const keep={a:t.assignee,as:t.assignees};t.assignee='';t.assignees=[];taskModal(t);t.assignee=keep.a;t.assignees=keep.as;const f=document.querySelector('#modal .assignbox .chip');if(f)f.textContent='Reassign'};
 /* the board says the same thing on each card */
 const _tt36=TABS.tasks;TABS.tasks=p=>_tt36(p).replace(/<a class="btn sm(?: ghost)?" data-act="taskMove" data-arg="([^"|]+)\|(-?1)">[◀▶]<\/a>/g,(m0,id,d)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return m0;const l=d==='1'?(NEXT_ACT[t.status]||[''])[0]:BACK_ACT[t.status];return l?`<a class="btn sm ${d==='1'?'':'ghost'}" data-act="taskMove" data-arg="${id}|${d}" title="${esc(l)}">${esc(l)}</a>`:m0}).replace(/<span class="tiny faint">Unassigned<\/span>|>Unassigned</g,m0=>m0);
@@ -4457,7 +4472,7 @@ ACT.taskEdit=id=>{const t=S.tasks.find(x=>x.id===id);const p=t&&P(t.project);if(
  <label class="full">Assigned to<select name="who"><option value="">Unassigned</option>${taskPeople(p).map(x=>`<option value="${x.id}" ${tPeople(t).includes(x.id)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
  <div class="full row"><a class="btn ghost" data-act="taskOpen" data-arg="${id}">Cancel</a><button class="btn pri right" type="submit">Save</button></div></form>`)};
 FORM.taskEdit=(fd,id)=>{const t=S.tasks.find(x=>x.id===id);const p=t&&P(t.project);if(!t||!canAssign(p))return;t.title=String(fd.get('title')).trim()||t.title;t.brief=String(fd.get('brief')||'');t.prio=fd.get('prio')||t.prio;
- const d=fd.get('due');t.due=d?Date.parse(d+'T17:00:00+02:00'):null;const w=fd.get('who')||'';const was=tPeople(t)[0]||'';t.assignee=w;t.assignees=w?[w]:[];if(w&&w!==was)notify([w],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks'});
+ const d=fd.get('due');t.due=d?Date.parse(d+'T17:00:00+02:00'):null;const w=fd.get('who')||'';const was=tPeople(t)[0]||'';t.assignee=w;t.assignees=w?[w]:[];if(w&&w!==was)notify([w],`${me().name} assigned you “${t.title}” on ${p.name}`,{v:'project',p:p.id,tab:'tasks',k:t.id});
  save();render();taskModal(t);toast('Task saved','ok')};
 /* drives: read-only until Edit */
 const _dr39=drvRow;drvRow=function(p,d,ed){const can=ed;const on=can&&V.drvEd===d.id;let h=_dr39(p,d,on);if(!V.open['dv'+d.id])return h;
@@ -5460,37 +5475,38 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const PN={sceneSt:['updated a scene status','breakdown'],sceneDur:['changed a scene duration','breakdown'],importEDL:['imported an EDL','breakdown'],addScene:['added a scene','breakdown'],delScene:['deleted a scene','breakdown'],addVer:['added a scene version','breakdown'],selVer:['selected a scene version','breakdown'],delVer:['removed a scene version','breakdown'],lockScene:['locked / unlocked a scene','breakdown'],addShot:['added a VFX shot','briefs'],delShot:['removed a VFX shot','briefs'],addSnd:['added a sound item','briefs'],delSnd:['removed a sound item','briefs'],projRole:['changed a crew role','overview'],pvDel:['removed a preview','overview'],projDate:['changed the project dates','overview'],projAir:['changed the airing details','overview'],dlvSpec:['updated the delivery spec','overview'],drvDel:['removed a drive','drives'],dayAdd:['added a shooting day','overview'],dayF:['edited a shooting day','breakdown'],dayPick:['changed a shooting day','breakdown'],dayDel:['removed a shooting day','breakdown'],dayDelOk:['removed a shooting day','overview'],dayLocAdd:['added a shooting location','overview'],dayLocDel:['removed a shooting location','overview'],dayNewScene:['added a scene to the shooting schedule','overview'],ccDel:['removed someone from the client side','overview',1],cpSet:['changed a client-side person’s access','overview',1]};
 let PNX=0;window.__PNH={inc:()=>{PNX++},dec:()=>{PNX--},diff:(...a)=>pjDiff(...a),notify:(...a)=>pjNotify(...a)};
 /* reads what really changed in a project (scenes, days, versions) and says it in a few words */
-const pjScn=(e,s)=>`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
-function pjDiff(b,a){const out=[];try{
+/* a show has segments, not scenes: EP01_SEG2 (drama keeps EP01_SC02) */
+const pjScn=(e,s,p)=>(p&&TYPES[p.type]&&TYPES[p.type].unit==='Segment')?`${epL(e.n)}_SEG${s.n}`:`${epL(e.n)}_SC${/^\d+$/.test(String(s.n))?pad2(s.n):s.n}`;
+function pjDiff(b,a){const out=[];const tg=new Map();out.tg=tg;const T=(txt,t)=>{out.push(txt);if(t)tg.set(txt,t)};try{
  const dl=d=>(d.locs&&d.locs.length?d.locs:(d.loc?[d.loc]:[])).join(', ');
  const bd=new Map((b.days||[]).map(d=>[d.id,d])),ad=new Map((a.days||[]).map(d=>[d.id,d]));
  const dayOf=(src,id)=>{const d=((src.days||[]).find(z=>z.id===id));return d?'Day'+d.n:''};
- ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;if(!o){out.push(D+' added');return}
-  if(o.n!==d.n)out.push('Day'+o.n+' → '+D);
-  if(dl(o)!==dl(d))out.push(D+' · location '+(dl(d)||'cleared'));
-  if((o.date||'')!==(d.date||''))out.push(D+' · date '+(d.date||'cleared'));
-  if((o.status||'')!==(d.status||''))out.push(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase())});
+ ad.forEach((d,id)=>{const o=bd.get(id);const D='Day'+d.n;const td={d:d.id};if(!o){T(D+' added',td);return}
+  if(o.n!==d.n)T('Day'+o.n+' → '+D,td);
+  if(dl(o)!==dl(d))T(D+' · location '+(dl(d)||'cleared'),td);
+  if((o.date||'')!==(d.date||''))T(D+' · date '+(d.date||'cleared'),td);
+  if((o.status||'')!==(d.status||''))T(D+' · '+(((DAY_ST.find(z=>z[0]===d.status)||[])[1])||'automatic status').toLowerCase(),td)});
  bd.forEach((d,id)=>{if(!ad.has(id))out.push('Day'+d.n+' removed')});
  const bs=new Map(),as=new Map();
  (b.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>bs.set(e.n+'|'+s.id,[e,s])));(a.episodes||[]).forEach(e=>(e.scenes||[]).forEach(s=>as.set(e.n+'|'+s.id,[e,s])));
- as.forEach(([e,s],k)=>{const L=pjScn(e,s),o=bs.get(k);
-  if(!o){out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`);return}
+ as.forEach(([e,s],k)=>{const L=pjScn(e,s,a),o=bs.get(k),ts={e:e.n,s:s.id};
+  if(!o){T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} added`,Object.assign({w:'day'},ts));return}
   const t=o[1];const nv=(s.versions||[]).length,ov=(t.versions||[]).length;
-   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),tg=(m)=>'Sc'+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
-    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)out.push('merged '+tg(m)+' to Sc'+s.n+' '+epL(e.n))}});
-    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)out.push('unmerged '+tg(m)+' from Sc'+s.n+' '+epL(e.n))}})}
-  if(t.day!==s.day)out.push(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`);
-  if(nv>ov){const v=s.versions[nv-1];out.push(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`)}
-  else if(nv<ov)out.push(`${L} version removed`);
-  else{if(t.sel!==s.sel&&s.sel)out.push(`${L} version selected`);
-   if((t.st||0)!==(s.st||0)&&typeof scStat==='function')out.push(`${L} · ${String(scStat(s)[0]).toLowerCase()}`);
-   if((t.dur||0)!==(s.dur||0))out.push(`${L} duration ${mmss(s.dur||0)}`)}
-  if(!!t.locked!==!!s.locked)out.push(`${L} ${s.locked?'locked':'unlocked'}`)});
- bs.forEach(([e,s],k)=>{if(!as.has(k))out.push(`deleted ${pjScn(e,s)}`)});
+   {const oi=new Set((t.inc||[]).map(r=>r.e+'|'+r.id)),ni=new Set((s.inc||[]).map(r=>r.e+'|'+r.id)),SC=(TYPES[a.type]||{}).unit==='Segment'?'Seg ':'Sc',tg2=(m)=>SC+m[1].n+(m[0].n!==e.n?' '+epL(m[0].n):'');
+    ni.forEach(k=>{if(!oi.has(k)){const m=as.get(k);if(m)T('merged '+tg2(m)+' to '+SC+s.n+' '+epL(e.n),ts)}});
+    oi.forEach(k=>{if(!ni.has(k)){const m=as.get(k)||bs.get(k);if(m)T('unmerged '+tg2(m)+' from '+SC+s.n+' '+epL(e.n),ts)}})}
+  if(t.day!==s.day)T(s.day?`${L} added to ${dayOf(a,s.day)}`:`${L} taken off ${dayOf(b,t.day)||'its day'}`,Object.assign({w:'day'},ts));
+  if(nv>ov){const v=s.versions[nv-1];T(`new version · ${L}${v&&v.label?' '+v.label:''}${s.dur?' '+mmss(s.dur):''}`,v&&v.id?Object.assign({i:v.id},ts):ts)}
+  else if(nv<ov)T(`${L} version removed`,ts);
+  else{if(t.sel!==s.sel&&s.sel)T(`${L} version selected`,Object.assign({i:s.sel},ts));
+   if((t.st||0)!==(s.st||0)&&typeof scStat==='function')T(`${L} · ${String(scStat(s)[0]).toLowerCase()}`,ts);
+   if((t.dur||0)!==(s.dur||0))T(`${L} duration ${mmss(s.dur||0)}`,ts)}
+  if(!!t.locked!==!!s.locked)T(`${L} ${s.locked?'locked':'unlocked'}`,ts)});
+ bs.forEach(([e,s],k)=>{if(!as.has(k))T(`deleted ${pjScn(e,s,b)}`,{e:e.n})});
 }catch(x){console.warn('[hub] diff',x)}return out}
 function pjNotify(p,what,tab,mgmtOnly,lines){const me0=me();if(!p||!me0)return;let use=lines&&lines.length?lines:[what];use=use.filter(t=>!/^(Copy )?Day ?\d+( ·.*| ready)$/i.test(String(t).trim()));if(!use.length)return;const text=`${me0.name} ${use.join(' · ')} — ${p.name}`;const now=Date.now();
  let to=mgmtOnly?[...S.users.filter(u=>u.role==='owner'||u.role==='manager').map(u=>u.id),...prods(p)]:[...members(p,'team').filter(i=>U(i)&&isStaff(U(i))),...owners()];
- to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&wfOk(p,i)&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};window.__notifyL(to,text,lk,use.map(t=>({t,l:lk})));save()}
+ to=to.filter(i=>i&&i!==meId&&U(i)&&!U(i).suspended&&wfOk(p,i)&&!S.notifs.some(n=>n.to===i&&!n.read&&n.text===text&&now-n.ts<3e5));if(!to.length)return;const lk={v:'project',p:p.id,tab};const tgm=(lines&&lines.tg)||new Map();window.__notifyL(to,text,lk,use.map(t=>({t,l:tgm.has(t)?Object.assign({},lk,tgm.get(t)):lk})));save()}
 [ACT,CHG,FORM].forEach(map=>Object.keys(PN).forEach(name=>{const f=map[name];if(typeof f!=='function'||f.__pn)return;
  const w=function(){const a=arguments[0];let pid=(V.v==='project'&&V.p)||String(typeof a==='string'?a:'').split('|')[0];if(!P(pid)&&typeof arguments[1]==='string')pid=arguments[1].split('|')[0];
   const p0=P(pid);const before=p0?JSON.stringify(p0):null;let r;PNX++;try{r=f.apply(this,arguments)}finally{PNX--}
@@ -5646,7 +5662,7 @@ Object.assign(ACT,{
 Object.assign(CHG,{rmRoomSel:(a,el)=>{rs().room=el.value;render()},rmProj:(a,el)=>{rs().proj=el.value;render()}});
 function rmDecide(b,status,reason){b.status=status;b.decidedBy=meId;b.decidedAt=Date.now();if(reason!==undefined)b.reason=reason;const p=P(b.project);
  const txt=status==='confirmed'?`Room confirmed: ${roomText(b)} · ${fmtDay(b.start)} ${tHM(b.start)}–${tHM(b.end)} (${bkLabel(b)})`:`Room request declined: ${bkLabel(b)} · ${fmtDay(b.start)} ${tHM(b.start)}${reason?' — '+reason:''}`;
- notify([b.by,b.op,...(status==='confirmed'&&prods(p))],txt,{v:'rooms',p:String(day0(b.start))});save();closeModal();render();toast(status==='confirmed'?'Confirmed — they’ve been notified':'Declined — they’ve been notified','ok')}
+ notify([b.by,b.op,...(status==='confirmed'&&prods(p))],txt,{v:'rooms',p:String(day0(b.start)),i:b.id});save();closeModal();render();toast(status==='confirmed'?'Confirmed — they’ve been notified':'Declined — they’ve been notified','ok')}
 Object.assign(FORM,{
  rmReq:(fd,id)=>{if(!rmReq())return;const g=k=>String(fd.get(k)||'').trim();const old=id?BK().find(x=>x.id===id):null,mgr=rmMgr();const block=!!(mgr&&fd.get('block'));
   const project=g('project')||null;if(!block&&!project&&!mgr){toast('Pick the project this is for','bad');return}if(project&&!P(project)){toast('Project not found','bad');return}
@@ -5659,7 +5675,7 @@ Object.assign(FORM,{
   const f={project,room,want,purpose:block?'Blocked':g('purpose')||RM_PURP[0],ep:g('ep'),op:g('op')||meId,note:g('note'),block};
   const mgrIds=rmMgrIds(),pn=block?'the studio':project?P(project).name:'the studio';
   if(old){const moved=old.start!==list[0][0]||old.end!==list[0][1]||old.room!==room||old.want!==want;Object.assign(old,f,{start:list[0][0],end:list[0][1]});if(!mgr&&old.status==='confirmed')old.status='requested';
-   if(moved){notify(mgr?[old.by,old.op]:mgrIds,`${me().name} ${mgr?'moved':'changed'} a booking: ${roomText(old)} · ${fmtDay(old.start)} ${tHM(old.start)}–${tHM(old.end)} (${pn})`,{v:'rooms',p:String(day0(old.start))})}
+   if(moved){notify(mgr?[old.by,old.op]:mgrIds,`${me().name} ${mgr?'moved':'changed'} a booking: ${roomText(old)} · ${fmtDay(old.start)} ${tHM(old.start)}–${tHM(old.end)} (${pn})`,{v:'rooms',p:String(day0(old.start)),i:old.id})}
    save();closeModal();render();toast('Saved','ok');return}
   const status=mgr&&room?'confirmed':'requested',series=days>1?uid('sr'):'';
   list.forEach(([s,e])=>BK().push(Object.assign({id:uid('bk'),by:meId,status,ts:Date.now(),series,start:s,end:e},f)));
@@ -6027,7 +6043,7 @@ const kcNorm=normT;
 kcNames=function(p,k){const out=[];const lab=(KC.find(x=>x[0]===k)||[])[1]||'';
  const add=(u,name)=>{let n=String(name||'').trim();if(u){if(u.removed)return;n=u.name+(u.role==='client'&&u.company?' · '+u.company:'')}if(n&&!out.some(x=>x.toLowerCase()===n.toLowerCase()))out.push(n)};
  ((p.credits||{})[k]||[]).forEach(x=>{const u=x.id&&U(x.id);if(x.id&&!u)return;add(u,x.name)});
- const same=t=>{const a=kcNorm(t),b=kcNorm(lab);return a===b||(k==='exec'&&(a==='exec producer'||a==='executive producer'))||(k==='dop'&&a==='director of photography')||(k==='editor'&&(a==='main editor'||a==='editor'))};
+ const same=t=>{const a=kcNorm(t),b=kcNorm(lab);return a===b||(k==='exec'&&(a==='exec producer'||a==='executive producer'))||(k==='dop'&&a==='director of photography')||(k==='editor'&&(a==='main editor'||a==='lead editor'||a==='editor'))};
  if(k==='director')(p.director||[]).forEach(x=>add(x.id&&U(x.id),x.name));
  (p.attn||[]).forEach(x=>{if(same(x.title))add(x.id&&U(x.id),x.name)});
  (p.clientCrew||[]).forEach(c=>{if(U(c.id)&&same(c.title))add(U(c.id))});
@@ -6710,7 +6726,7 @@ ACT.pdSvcX=function(){const i=document.getElementById('pd-svcx-in'),b=document.g
  if(String(e.svc).startsWith('x:')){const nm=String(e.svc).slice(2);p.svcX=(p.svcX||[]).filter(x=>x!==nm)}else{p.services=pSvc(p).filter(k=>k!==e.svc)}save();render()}})();
 
 /* ===== Team: In-house and Outsourced groups (freelancers and partner studios) ===== */
-function teamLineHTML(p,u,team){return `<div class="crline"><label><input type="checkbox" name="crew" value="${u.id}" ${team.has(u.id)?'checked':''}><span><b>${esc(u.name)}</b><i>${esc(u.title||'')}</i></span></label><select name="role_${u.id}" data-change="roleAdd" data-arg="${p.id}"><option value="">Crew</option>${Object.entries(PROJ_ROLES).filter(([k])=>k!=='crew').map(([k,l])=>`<option value="${k}" ${pRole(p,u.id)===k?'selected':''}>${esc(l)}</option>`).join('')}<option value="__add">＋ Add new…</option></select></div>`}
+function teamLineHTML(p,u,team){return `<div class="crline"><label><input type="checkbox" name="crew" value="${u.id}" ${team.has(u.id)?'checked':''}><span><b>${esc(u.name)}</b><i>${esc(u.title||'')}</i></span></label>${pRole(p,u.id)&&PROJ_ROLES[pRole(p,u.id)]?`<span class="chip">${esc(PROJ_ROLES[pRole(p,u.id)])}</span>`:''}</div>`}
 function teamBodyHTML(p,crew,team){const inH=crew.filter(u=>inhouse(u)),out=crew.filter(u=>!inhouse(u));const studios=S.users.filter(u=>u.role==='partner'&&!u.removed&&!u.suspended);const ps=new Set(p.partners||[]);
  return `<input type="hidden" name="team_marker" value="1"><div class="tgrp"><div class="tgh">In-house</div><div class="crgrid">${inH.map(u=>teamLineHTML(p,u,team)).join('')||'<div class="tiny faint">No in-house people yet.</div>'}</div></div>
  <div class="tgrp"><div class="tgh">Outsourced</div><div class="tiny faint" style="margin-bottom:6px">Freelancers are paid per cost agreed. Partner studios are counted as one row.</div><div class="crgrid">${out.map(u=>teamLineHTML(p,u,team)).join('')}${studios.map(c=>`<div class="crline"><label><input type="checkbox" name="partner" value="${c.id}" ${ps.has(c.id)?'checked':''}><span><b>${esc(c.company||c.name)}</b><i>Partner studio</i></span></label></div>`).join('')}</div></div>`}
@@ -6779,7 +6795,8 @@ const dwSec=v=>{const s=String(v||'').trim();if(!s)return 0;if(s.includes(':')){
 const dwPeople=(p,kind)=>{const team=(p.team||[]).filter(Boolean);if(kind==='main')return team.filter(id=>pRole(p,id)==='main');if(kind==='post')return [...new Set([...prods(p),...team.filter(id=>{const u=U(id);return u&&/post/i.test(u.title||'')})].filter(Boolean))];return team.filter(id=>EDIT_ROLES[pRole(p,id)])};
 const dwAll=p=>[...new Set([...dwPeople(p,'post'),...dwPeople(p,'edit')])];
 const dwLink=p=>({v:'project',p:p.id,tab:'breakdown'});
-const dwSay=(p,ids,lines)=>window.__notifyL((ids||[]).filter(i=>wfOk(p,i)),`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:dwLink(p)})));
+const dwDay=(p,t)=>{const m=/^Day ?(\d+)\b/.exec(String(t));const d=m&&(p.days||[]).find(x=>+x.n===+m[1]);return d?{d:d.id}:{}};
+const dwSay=(p,ids,lines)=>window.__notifyL((ids||[]).filter(i=>wfOk(p,i)),`${me().name} ${lines.join(' · ')} — ${p.name}`,dwLink(p),lines.map(t=>({t,l:Object.assign(dwLink(p),dwDay(p,t))})));
 const dwNm=k=>k==='copy'?'Copy':'Convert';
 const dwTM=(sec)=>{sec=Math.max(0,Math.min(99*86400+23*3600+59*60,Math.round(sec||0)));return{d:Math.floor(sec/86400),h:Math.floor(sec/3600)%24,m:Math.floor(sec/60)%60}};
 const dwPick=(sec)=>{const{d,h,m}=dwTM(sec);const q=n=>String(n).padStart(2,'0');const U=(u,v,l,st)=>`<div class="u"><a data-act="dwAdj" data-arg="${st}">▲</a><b data-u="${u}">${q(v)}</b><a data-act="dwAdj" data-arg="-${st}">▼</a><small>${l}</small></div>`;return`<div class="dwt"><div class="dwbig">${U('d',d,'days',86400)}<span class="sep">:</span>${U('h',h,'hrs',3600)}<span class="sep">:</span>${U('m',m,'min',60)}</div><input type="hidden" name="ct" value="${sec?tmHms(sec):''}"></div>`};
@@ -6789,14 +6806,16 @@ const dwAsk=(p,d,k)=>{const sg=dwSuggest(p,d,k);modal(dwNm(k)+' · DAY '+pad2(d.
 const dwStart=(p,d,sec,k,as)=>{d.tm=d.tm||{};if(d.tm[k]&&d.tm[k].s)return;const ppl=dwAll(p);d.tm[k]={s:Date.now(),x:sec||0,by:meId};
  /* a task exists only when someone is chosen for it; otherwise the run is just a line in the project log (the update the team gets) */
  if(as&&U(as)){const tk={id:uid('t'),project:p.id,title:dwNm(k)+' · DAY '+pad2(d.n),assignee:as,assignees:[as],stage:0,status:'doing',prio:'',timer:{start:Date.now(),dur:sec||0,dayId:d.id,st:k},brief:dwNm(k)+' counter for DAY '+pad2(d.n)+'. It closes when the step is done.'};S.tasks.push(tk);if(as!==meId)notify([as],`${me().name} assigned you "${tk.title}"`,{v:'project',p:p.id,tab:'tasks',k:tk.id})}
- dwSay(p,ppl,['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);dwReg(p,d,k);save()};
+ dwSay(p,dwTo(p),['Day'+d.n+' · '+k+' started'+(sec?' · '+tmHms(sec)+' set':'')]);dwReg(p,d,k);save()};
 const dwFind=(p,id)=>p&&pDays(p).find(x=>x.id===id);
 /* server-side alert: one row in hub_alerts per timer; the database delivers it on time even when no Hub is open */
 const dwRef=(p,d,k)=>'tm:'+p.id+':'+d.id+':'+k;
 const dwTo=p=>[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
-const dwReg=(p,d,k)=>{const t=d.tm&&d.tm[k];if(!LIVE||PREVIEW||!sb||!t||!t.x||!meId)return;
+const dwReg=(p,d,k,tries)=>{const t=d.tm&&d.tm[k];if(!LIVE||PREVIEW||!sb||!t||!t.x||!meId)return;tries=tries||0;
+ /* never silent: retry, then tell the starter loudly; the database also re-creates a missing alert on its own every minute */
+ const fail=m=>{console.warn('[hub] alert reg',m);if(tries<4)setTimeout(()=>dwReg(p,d,k,tries+1),2000*(tries+1)*(tries+1));else toast('Timer alert not saved — the team may not be told. Reopen the Hub and check.','bad')};
  sb.from('hub_alerts').upsert({ref:dwRef(p,d,k),at:new Date(t.s+t.x*1000).toISOString(),to_users:dwTo(p),by_user:meId,project_id:p.id,label:dwNm(k)+' Day'+d.n+' ready'},{onConflict:'ref'})
-  .then(({error})=>{if(error){console.warn('[hub] alert reg',error.message);return}t.sv=1;save()}).catch(()=>{})};
+  .then(({error})=>{if(error){fail(error.message);return}t.sv=1;save()}).catch(e=>fail(String(e&&e.message||e)))};
 const dwUnreg=(p,d,k)=>{if(!LIVE||PREVIEW||!sb||!p||!d)return;sb.from('hub_alerts').delete().eq('ref',dwRef(p,d,k)).is('sent_at',null).then(()=>{}).catch(()=>{})};
 FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.get('did')));const k=String(fd.get('st')||'convert');if(!d)return;const raw=String(fd.get('ct')||'').trim();const sec=dwSec(raw);if(raw&&!sec){toast('Use hh:mm:ss, or press Skip','bad');return}
  dwStart(p,d,sec,k,String(fd.get('as')||''));closeModal();render()};
@@ -6804,7 +6823,7 @@ FORM.dwConvert=fd=>{const p=P(String(fd.get('pid')));const d=dwFind(p,String(fd.
 setInterval(()=>{try{const u=me();if(!u||PREVIEW)return;const now=Date.now();let ch=false;
  (S.projects||[]).forEach(p=>(p.days||[]).forEach(d=>Object.keys(d.tm||{}).forEach(k=>{const t=d.tm[k];
   if(!t||!t.s||t.e||!t.x||t.al||now<t.s+t.x*1000)return;
-  if(LIVE&&sb&&!PREVIEW){/* the database delivers this alert once, from whoever started the timer: no Hub sends it itself */if(t.sv){t.al=1;ch=true;return}if(t.by===meId&&!t.rg){t.rg=1;dwReg(p,d,k)}return}
+  if(LIVE&&sb&&!PREVIEW){/* the database delivers this alert once, from whoever started the timer: no Hub sends it itself */if(t.sv){t.al=1;ch=true;return}if(t.by===meId&&(!t.rg||now-t.rg>60000)){t.rg=now;dwReg(p,d,k)}return}
   dwUnreg(p,d,k);
   const to=[...new Set([...dwAll(p),...S.users.filter(x=>!x.suspended&&(x.role==='owner'||x.role==='manager')).map(x=>x.id)])].filter(i=>wfOk(p,i));
   if(!to.includes(u.id)&&!isOwner())return;
@@ -6816,9 +6835,9 @@ const dwReady=(a)=>{const[id,k]=String(a).split('|');const p=bkPrep();const d=dw
 Object.assign(ACT,{
  dwSkip:a=>{const[pid,did,k]=String(a).split('|');const p=P(pid);const d=dwFind(p,did);if(!d)return;dwStart(p,d,0,k);closeModal();render()},
  dayStart:a=>{const x=dwReady(a);if(x&&dayEn(x.d,x.k))dwAsk(x.p,x.d,x.k)},
- dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;
+ dayEnd:a=>{const x=dwReady(a);if(!x)return;const{p,d,k}=x;const t=d.tm&&d.tm[k];if(!t||!t.s||t.e)return;t.e=Date.now();d[k]=true;dwUnreg(p,d,k);
   const tk=S.tasks.find(q=>q.timer&&q.timer.dayId===d.id&&q.timer.st===k&&q.status==='doing');if(tk){tk.status='done';tk.timer.stopped=t.e}
-  dwSay(p,dwAll(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
+  dwSay(p,dwTo(p),['Day'+d.n+' · '+k+' done · '+tmHms((t.e-t.s)/1000)+' hrs']);dwPop('Thank you !');save();render()},
  dayTmReset:a=>{const x=dwReady(a);if(!x)return;const{d,k}=x;[k,...(DAYDOWN[k]||[])].forEach(q=>{d[q]=false;if(d.tm)delete d.tm[q]});
   S.tasks.forEach(q=>{if(q.timer&&q.timer.dayId===d.id&&q.status==='doing')q.status='done'});save();render()}});
 const _dwBase=CHG.dayF;
@@ -7855,7 +7874,7 @@ Object.assign(ACT,{msgDel:id=>{if(!isOwner())return;const m=S.msgs.find(x=>x.id=
  const inApp=el=>!!el.closest('#app')&&!el.closest('#modal');
  const wants=el=>inApp(el)?(el.hasAttribute('data-change')||!!el.closest('form')||long(el)):long(el);
  const view=el=>{let v=el.nextElementSibling;return v&&v.classList&&v.classList.contains('lkv')?v:null};
- const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;tx.textContent=t||el.placeholder||'';v.classList.toggle('ph',!t)};
+ const paint=(el,v)=>{const t=el.value;const tx=v.querySelector('.lkt')||v;const w=t||el.placeholder||'';if(tx.textContent!==w)tx.textContent=w;v.classList.toggle('ph',!t)};
  const lock=el=>{if(!String(el.value).trim())return;let v=view(el);if(!v){v=document.createElement('div');v.className='lkv';v.tabIndex=-1;if(inApp(el)){v.classList.add('lkpen');v.innerHTML='<span class="lkt"></span><a class="lkp" role="button" tabindex="0" title="Edit" aria-label="Edit">'+PEN+'</a>'}else v.tabIndex=0;el.insertAdjacentElement('afterend',v)}paint(el,v);el.classList.add('lk-h');v.style.display=''};
  const unlock=(el,focus)=>{const v=view(el);if(v)v.style.display='none';el.classList.remove('lk-h');if(focus){el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}};
  const decorate=()=>{document.querySelectorAll('.lkv').forEach(v=>{const i=v.previousElementSibling;if(!(i&&i.dataset&&i.dataset.lk))v.remove()});document.querySelectorAll('#app '+SEL_APP.split(',').join(',#app ')+',#modal '+SEL.split(',').join(',#modal ')).forEach(el=>{if(el.dataset.lk){const v=view(el);if(v&&v.style.display!=='none'&&el.classList.contains('lk-h'))paint(el,v);return}if(skip(el)||!wants(el))return;el.dataset.lk='1';lock(el)})};
@@ -9157,7 +9176,18 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
 {const _bl=bellListHTML;bellListHTML=function(u){nMigSoon();const h=_bl(u);const t=document.createElement('template');t.innerHTML=h;
   t.content.querySelectorAll('.n[data-arg]').forEach(el=>{const n=S.notifs.find(x=>x.id===el.dataset.arg);const g=el.querySelector('.grow');const d=g&&g.firstElementChild;if(!n||!d)return;d.className='nbody';d.innerHTML=nBody(n)});return t.innerHTML};
  if(!document.getElementById('sd-nfmt')){const st=document.createElement('style');st.id='sd-nfmt';st.textContent='.n .nhd{line-height:1.3;margin-bottom:4px}.n .nhd .nname{font-weight:700}.n .nsep{opacity:.45}.n .nwh{color:var(--gold,#d6a03d);font-weight:600}.n .nl{list-style:none;margin:0;padding:0;text-align:left}.n .nl li{position:relative;padding:3px 0 3px 11px;font-size:11.5px;font-weight:300;letter-spacing:.01em;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}.n .nl li::before{content:"-";position:absolute;left:1px;top:3px;opacity:.6}.n .nl li i{opacity:.6;font-style:normal;font-size:10.5px}.n .nl li:active{opacity:.65}.n .nl .nmore{cursor:default;opacity:.55}.n .nl .nmore::before{content:""}';document.head.appendChild(st)}
- Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=x.l||n.link||{};goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
+ {const _n0=ACT.notif;ACT.notif=function(id){const n=S.notifs.find(x=>x.id===id);if(n&&n.lines&&n.lines.length===1&&n.lines[0].l&&ACT.nline)return ACT.nline(id+'|0');return _n0.apply(this,arguments)}}
+ Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=nlResolve(x.l||n.link||{},x.t);goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
+/* a notice sent from a device that has not updated yet carries no exact target: work it out here from the words (scene label, Day number, task name) so every notice still leads to its part */
+function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p||l.s||l.d||l.k||l.m||l.i)return l;const p=P(l.p);if(!p)return l;t=String(t||'');
+ const sm=/\b(EP\w+?_(?:SC|SEG)[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>((TYPES[p.type]||{}).unit==='Segment'?epL(e.n)+'_SEG'+x.n:epL(e.n)+'_SC'+(/^\d+$/.test(String(x.n))?pad2(x.n):x.n))===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
+ const dm=/\bDay ?(\d+)\b/.exec(t);if(dm){const d=(p.days||[]).find(x=>+x.n===+dm[1]);if(d){l.d=d.id;return l}}
+ const tm=/[“"]([^”"]{3,120})[”"]/.exec(t);if(tm){const k=(S.tasks||[]).find(x=>x.project===p.id&&x.title===tm[1]);if(k){l.k=k.id;l.tab='tasks';return l}}
+ const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){console.warn("[hub] nlResolve",x)}return l}
+/* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
+{const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
+ if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
+ if(!document.getElementById('sd-nfl')){const st=document.createElement('style');st.id='sd-nfl';st.textContent='@keyframes nflp{0%,80%{background:color-mix(in srgb,var(--gold,#d6b25e) 30%,transparent)}100%{background:transparent}}tr.nflash>td,.item.nflash,.ep-row.nflash,.ep.nflash,.card.nflash,.rmb.nflash{animation:nflp 4s ease-out;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold,#d6b25e) 55%,transparent)}tr.nflash>td:first-child,.item.nflash{box-shadow:inset 3px 0 0 var(--gold,#d6b25e)}';document.head.appendChild(st)}}
 /* scene header: episode and shooting day together */
 const _scRowDay=scRow;scRow=function(p,e,s,ctx,d){let h=_scRowDay(p,e,s,ctx,d);try{const dd=s.day&&pDays(p).find(x=>x.id===s.day);
  if(dd)h=h.replace(/(<span class="sce">[^<]*<\/span>)/,`$1<span class="sce">${esc(dayN(dd))}</span>`)}catch(x){}return h};
@@ -11019,7 +11049,7 @@ ACT.teamCtl=a=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if(!p||!
  const ttl=isMain?mcT(p,x):c?((c&&c.title)||x.title||''):teamTitle(x);
  const dealChk=dealOn(p,x);
  if(!ed){modal(esc(x.name)+' · '+esc(p.name),`<div class="formgrid"><div class="full"><div class="eyebrow">Job title</div><div style="margin-top:4px"><b style="font-weight:500">${esc(ttl||'—')}</b></div></div><div class="full"><span class="chip">${isCl?'Client':'Crew'}</span> <span class="chip">${esc(PROJ_ROLES[r]||'No project role')}</span></div></div>`);return}
- const roleSel=(!isCl&&!isProd(p,id))?`<label class="full ctpick">Role on this project<div style="margin-top:6px">${combo({src:'role',name:'role_in',value:PROJ_ROLES[r]||'',ph:'Pick a role or type a new one'})}</div></label>`:'';
+ const roleSel=(!isCl)?`<label class="full ctpick">Role on this project<div style="margin-top:6px">${combo({src:'role',name:'role_in',value:PROJ_ROLES[r]||'',ph:'Pick a role or type a new one'})}</div></label>`:'';
  const sided=isStaff(x)&&x.role!=='owner'&&x.role!=='manager'&&!isMain&&!isProd(p,id);const inT=(p.team||[]).includes(id);const staffM=isStaff(x)&&(!sided||inT);const e=attnOf(p,id);const pm=c?(c.perms||{}):isMain?Object.assign({},MAIN_DEF,p.mainPerms||{}):((p.memberPerms&&p.memberPerms[id])||accPerms((e&&e.access)||'credit'));
  const tpm=withTeam(pm);
  const curA=(p.memberAllow&&Array.isArray(p.memberAllow[id]))?p.memberAllow[id]:roleAllow(p,r);const roleNm=PROJ_ROLES[r]||teamTitle(x)||'Team member';
@@ -11060,7 +11090,7 @@ FORM.teamCtl=(fd,a)=>{const[pid,id]=a.split('|');const p=P(pid);const x=U(id);if
   if(p.alsoCrew)delete p.alsoCrew[id]}
  const staffM=isStaff(x)&&(!sided||toT);
  p.dealAcc=Object.assign({},p.dealAcc||{});p.dealAcc[id]=fd.has('dealpick');
- if(!isProd(p,id)&&fd.has('role_in')&&(!sided||toT)){const lb=String(fd.get('role_in')||'').trim().replace(/\s+/g,' ');window.__PPL.role(p.id,id,lb?(Object.keys(PROJ_ROLES).find(z=>PROJ_ROLES[z].toLowerCase()===lb.toLowerCase())||addRole(p,lb)):'')}
+ if(fd.has('role_in')&&(!sided||toT)){const lb=String(fd.get('role_in')||'').trim().replace(/\s+/g,' ');window.__PPL.role(p.id,id,lb?(Object.keys(PROJ_ROLES).find(z=>PROJ_ROLES[z].toLowerCase()===lb.toLowerCase())||addRole(p,lb)):'')}
  p.clientCrew=p.clientCrew||[];p.asCrew=Object.assign({},p.asCrew||{});const wantCl=!isStaff(x)&&fd.has('client');const ex=p.clientCrew.find(z=>z.id===id);
  if(sided&&!toT){/* client side only: nothing from the team side to store */}
  else if(staffM){p.alsoCrew=Object.assign({},p.alsoCrew||{});if(fd.has('alsocrew'))p.alsoCrew[id]=true;else delete p.alsoCrew[id];
