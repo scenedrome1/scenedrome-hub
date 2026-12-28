@@ -2749,10 +2749,14 @@ const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigat
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 /* the tab a notice must open: a scene added to a day -> Footage, any other scene/episode edit -> Edit, a day -> Footage (picked here, so the page changes once and lands right) */
-function nTabFor(l){try{if(l.s&&l.p){const P0=P(l.p),E0=P0&&allEps(P0).find(x=>x.n===+l.e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0)return l.w==='day'&&onDay(P0,S0)?'footage':'edit'}if(l.d&&l.p&&!l.s)return'footage';if(l.e&&l.p&&!l.s&&/^(overview|breakdown)?$/.test(l.tab||''))return'edit'}catch(x){}return l.tab}
+/* the scene a notice points at, if it still exists */
+const scOf=l=>{try{const P0=P(l.p);if(!P0||!l.s)return null;for(const e of allEps(P0)){const s=(e.scenes||[]).find(x=>x.id===l.s);if(s)return{P0,e,s}}}catch(x){}return null};
+function nTabFor(l){try{if(l.s&&l.p){const r=scOf(l);if(r)return l.w==='day'&&onDay(r.P0,r.s)?'footage':'edit'}if(l.d&&l.p&&!l.s)return'footage';if(l.e&&l.p&&(!l.s||!scOf(l))&&/^(overview|breakdown)?$/.test(l.tab||''))return'edit'}catch(x){}return l.tab}
 function goLink(l){if(!me())return;l=l||{};if(l.v==='project')go('project',l.p,nTabFor(l),l.ch);else go(l.v||'home',l.p);if(l.m||l.k||l.i||l.s||l.d||(l.e&&l.p))locateAt(l);if(l.rv&&window.__rvGo)setTimeout(()=>window.__rvGo(l),450);if(l.th&&window.__thGo)setTimeout(()=>window.__thGo(l),450)}
 /* after a notification opens the right page, jump to the exact thing that changed: a task opens, a message is scrolled to and lit */
 function locateAt(l,tries){tries=tries||0;
+ /* the scene was deleted or renumbered since the notice: the episode named in it is the target */
+ if(l.s&&l.p&&!scOf(l)){l=Object.assign({},l);delete l.s;delete l.i;delete l.w}
  if(l.s&&l.p){const p=l.p,e=l.e;V.open[p+'-'+e]=true;V.open['sc'+p+e]=true;V.open['sn'+l.s]=true;
   /* adding a scene belongs to its day (Footage); editing a scene or its versions belongs to the episode (Edit) */
   try{const P0=P(p),E0=P0&&(typeof allEps==='function'?allEps(P0):P0.episodes||[]).find(x=>x.n===+e),S0=E0&&(E0.scenes||[]).find(x=>x.id===l.s);if(S0){if(l.w==='day'&&typeof onDay==='function'&&onDay(P0,S0)){V.open['dy'+S0.day]=true;go('project',p,'footage')}else go('project',p,'edit')}}catch(x){}
@@ -9204,11 +9208,11 @@ const _notifyBatch=notify;notify=function(ids,text,link){const n0=S.notifs.lengt
  {const _n0=ACT.notif;ACT.notif=function(id){const n=S.notifs.find(x=>x.id===id);if(n&&n.lines&&n.lines.length===1&&n.lines[0].l&&ACT.nline)return ACT.nline(id+'|0');return _n0.apply(this,arguments)}}
  Object.assign(ACT,{nline:a=>{const[id,i]=String(a).split('|');const n=S.notifs.find(x=>x.id===id);const x=n&&nLinesOf(n)[+i];if(!x)return;n.read=true;save();V.bellOpen=false;const b=document.getElementById('bellpanel');if(b)b.classList.remove('open');const l=nlResolve(x.l||n.link||{},x.t);goLink(Object.assign({},l,{rv:null,pl:null}));if(l.rv&&window.__rvGo)window.__rvGo(l)}})}
 /* a notice sent from a device that has not updated yet carries no exact target: work it out here from the words (scene label, Day number, task name) so every notice still leads to its part */
-function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p||l.s||l.d||l.k||l.m||l.i)return l;const p=P(l.p);if(!p)return l;t=String(t||'');
+function nlResolve(l,t){try{l=Object.assign({},l);if(l.v!=='project'||!l.p)return l;const p=P(l.p);if(!p)return l;if(scOf(l)||l.d||l.k||l.m||(l.i&&!l.s))return l;if(l.s){delete l.s;delete l.i;delete l.w}t=String(t||'');
  const sm=/\b(EP\w+?_(?:SC|SEG)[\w.-]+)/.exec(t);if(sm){const eps=typeof allEps==='function'?allEps(p):(p.episodes||[]);for(const e of eps){const s=(e.scenes||[]).find(x=>((TYPES[p.type]||{}).unit==='Segment'?epL(e.n)+'_SEG'+x.n:epL(e.n)+'_SC'+(/^\d+$/.test(String(x.n))?pad2(x.n):x.n))===sm[1]);if(s){l.e=e.n;l.s=s.id;if(/\b(added|taken off)\b/i.test(t)&&!/^new version/i.test(t))l.w='day';if(/^new version/i.test(t)&&(s.versions||[]).length)l.i=s.versions[s.versions.length-1].id;return l}}}
  const dm=/\bDay ?(\d+)\b/.exec(t);if(dm){const d=(p.days||[]).find(x=>+x.n===+dm[1]);if(d){l.d=d.id;return l}}
  const tm=/[“"]([^”"]{3,120})[”"]/.exec(t);if(tm){const k=(S.tasks||[]).find(x=>x.project===p.id&&x.title===tm[1]);if(k){l.k=k.id;l.tab='tasks';return l}}
- const em=/\bEP(\d{1,3})\b/.exec(t);if(em){l.e=+em[1];return l}}catch(x){console.warn("[hub] nlResolve",x)}return l}
+ const em=/\bEP(\d{1,3})(?!\d)/.exec(t);if(em){l.e=+em[1];return l}}catch(x){console.warn("[hub] nlResolve",x)}return l}
 /* every amend notice leads to its exact part: scenes carry data-sid so a click can open the lists and light the row for 4 seconds */
 {const tag=(fn,idx)=>function(){const h=fn.apply(this,arguments),sc=arguments[idx];return sc&&sc.id?String(h).replace('<tr','<tr data-sid="'+sc.id+'"'):h};
  if(typeof scRow==='function')scRow=tag(scRow,2);if(typeof sceneRow==='function')sceneRow=tag(sceneRow,2);
