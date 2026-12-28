@@ -1801,7 +1801,11 @@ if(!LIVE){try{const b=localStorage.getItem(KEY+'-brand');if(b)BRAND=Object.assig
 applyBrand();
 function load(){try{const r=localStorage.getItem(KEY);if(!r)return null;const s=JSON.parse(r);return s&&s.v===3?s:null}catch(e){return null}}
 let warned=false;
-function save(){if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Demo storage is full — new uploads won’t survive a reload','bad')}}}
+/* days, episodes and scenes always stay in order by their number/name (4, 4A, 11, 11_Reshoot, 14 …), so a number added or renamed later drops straight into place */
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+function ordFix(){try{(S.projects||[]).forEach(p=>{if(!p||!canEditFlow(p))return;const so=(arr,f)=>{if(!Array.isArray(arr)||arr.length<2)return;const t=arr.map((x,i)=>[x,i]).sort((a,b)=>f(a[0],b[0])||a[1]-b[1]);if(t.some((q,i)=>q[0]!==arr[i]))t.forEach((q,i)=>{arr[i]=q[0]})};
+ so(p.days,(a,b)=>(+a.n||0)-(+b.n||0));so(p.episodes,(a,b)=>(+a.n||0)-(+b.n||0));(p.episodes||[]).forEach(e=>so(e.scenes,(a,b)=>natCmp(a.n,b.n)))})}catch(e){}}
+function save(){ordFix();if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Demo storage is full — new uploads won’t survive a reload','bad')}}}
 let meId=null;if(!LIVE){try{meId=sessionStorage.getItem(KEY+'-me')}catch(e){}}
 const U=id=>S.users.find(u=>u.id===id);const P=id=>S.projects.find(p=>p.id===id)||custP(id);
 function custP(id){const s=String(id||'');if(!s.startsWith('cust:'))return undefined;let label='';try{label=decodeURIComponent(s.slice(5))}catch(e){label=s.slice(5)}return{id:s,name:label,type:'branding',status:'active',team:[],partners:[],producer:'',client:'',stage:0,custom:true,roles:{},expect:{},partnersList:[]}}
@@ -11433,11 +11437,11 @@ function scLbl(p,e,s,pre){pre=pre||'';const m=scMem(p,e,s);if(!m.length||s.mdur=
 /* sorting */
 const SCSORT={};
 ACT.scSort=a=>{const[n,k]=a.split('|');const c=SCSORT[n];if(!c||c.k!==k)SCSORT[n]={k,d:1};else if(c.d===1)SCSORT[n]={k,d:-1};else delete SCSORT[n];render()};
-function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!so)return a;const dn=s=>{const d=pDays(p).find(x=>x.id===s.day);return d?+d.n||0:1e9};const du=s=>s.mdur!=null?+s.mdur:(+s.dur||0);
+function scSorted(p,e){const so=SCSORT[e.n];const a=(e.scenes||[]).slice();if(!so)return a.sort((x,y)=>natCmp(x.n,y.n));const dn=s=>{const d=pDays(p).find(x=>x.id===s.day);return d?+d.n||0:1e9};const du=s=>s.mdur!=null?+s.mdur:(+s.dur||0);
  const nn=(x,y)=>String(x.n).localeCompare(String(y.n),undefined,{numeric:true});
  const f={n:nn,day:(x,y)=>dn(x)-dn(y)||nn(x,y),dur:(x,y)=>du(x)-du(y)||nn(x,y),loc:(x,y)=>{const l=s=>String(s.loc||'').replace(/^—$/,'').toLowerCase();return(l(x)===''?1:0)-(l(y)===''?1:0)||l(x).localeCompare(l(y))||nn(x,y)}}[so.k]||nn;
  return a.sort((x,y)=>so.d*f(x,y))}
-{const _es=epSceneSec;epSceneSec=function(p,e,ce,mg){const so=SCSORT[e.n];const orig=e.scenes;let h;try{if(so&&orig)e.scenes=scSorted(p,e);h=_es(p,e,ce,mg)}finally{e.scenes=orig}
+{const _es=epSceneSec;epSceneSec=function(p,e,ce,mg){const so=SCSORT[e.n];const orig=e.scenes;let h;try{if(orig)e.scenes=scSorted(p,e);h=_es(p,e,ce,mg)}finally{e.scenes=orig}
  if((orig||[]).length<2||!hasDays(p))return h;const K=[['n','Scene'],['day','Day'],['dur','Duration'],['loc','Location']];
  const chips=`<div class="row wrap" style="gap:6px;margin:0 0 8px;align-items:center"><span class="tiny faint">Sort</span>${K.map(([k,l])=>{const on=!!so&&so.k===k;return`<a class="chip ${on?'gold':''}" style="cursor:pointer" data-act="scSort" data-arg="${e.n}|${k}">${l}${on&&so?(so.d>0?' ↑':' ↓'):''}</a>`}).join('')}</div>`;
  const i=h.indexOf('<div class="tablewrap');return i<0?h:h.slice(0,i)+chips+h.slice(i)}}
