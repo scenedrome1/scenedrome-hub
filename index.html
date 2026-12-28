@@ -1663,12 +1663,37 @@ function finTotals(){const rows=S.fin.rows;return{collected:rows.reduce((a,r)=>a
 function currentRows(){const out={};TB.forEach(([k,tb,to])=>{out[tb]=new Map((S[k]||[]).map(x=>{const r=to(x);return[r.id,r]}))});
 if(isOwner()&&FIN_READY){out.fin_rows=new Map(finRowsOut().map(r=>[r.id,r]));out.fin_private=new Map([['salaries',{id:'salaries',data:{salaries:S.fin.salaries||[]}}]]);out.fin_meta=new Map([['main',{id:'main',data:{source:S.fin.source,pulledAt:S.fin.pulledAt,totals:finTotals()}}]])}
 if(isOwner())out.settings=new Map([['brand',{id:'brand',data:odDeref(BRAND)}]]);return out}
+/* ===== safe project saves: a project is one record, so a device that was asleep could save its old copy over what others added meanwhile.
+   Now every project save is a three-way merge (what I loaded · what I changed · what the server has now) and is written only if the server row is still the one it merged with ===== */
+const mjEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const mjKey=x=>x&&typeof x==='object'&&!Array.isArray(x)?(x.id!==undefined?'i:'+x.id:(x.n!==undefined?'n:'+x.n:undefined)):undefined;
+function merge3(b,m,t){
+ if(mjEq(m,b))return t;if(mjEq(t,b)||mjEq(m,t))return m;
+ const isO=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ if(isO(m)&&isO(t)){const bo=isO(b)?b:{},out={};new Set([...Object.keys(bo),...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=merge3(bo[k],m[k],t[k]);if(v!==undefined)out[k]=v});return out}
+ if(Array.isArray(m)&&Array.isArray(t)){const ba=Array.isArray(b)?b:[];
+  if([...m,...t].every(x=>mjKey(x)!==undefined)){const mp=new Map(m.map(x=>[mjKey(x),x])),tp=new Map(t.map(x=>[mjKey(x),x])),bp=new Map(ba.map(x=>[mjKey(x),x]));const out=[],seen=new Set();
+   t.forEach(x=>{const k=mjKey(x);seen.add(k);if(mp.has(k))out.push(merge3(bp.get(k),mp.get(k),x));else if(bp.has(k)){if(!mjEq(bp.get(k),x))out.push(x)}else out.push(x)});
+   let prev=-1;m.forEach(x=>{const k=mjKey(x);if(seen.has(k)){prev=out.findIndex(y=>mjKey(y)===k);return}seen.add(k);if(bp.has(k)&&!tp.has(k)){if(mjEq(bp.get(k),x))return;}out.splice(prev+1,0,x);prev++});return out}
+  if([...m,...t,...ba].every(x=>x===null||typeof x!=='object')){const bs=new Set(ba.map(x=>JSON.stringify(x))),ms=new Set(m.map(x=>JSON.stringify(x))),out=t.filter(x=>!(bs.has(JSON.stringify(x))&&!ms.has(JSON.stringify(x))));m.forEach(x=>{if(!out.some(y=>mjEq(y,x)))out.push(x)});return out}}
+ return m}
+async function pjMergeSave(id,mine,baseJs){
+ let base=null;try{base=JSON.parse(baseJs)}catch(e){}
+ for(let i=0;i<5;i++){
+  const{data:cur,error:e1}=await sb.from('projects').select('*').eq('id',id).maybeSingle();if(e1)return{error:e1};
+  const r=Object.assign({},mine);delete r.id;let out=r,merged=false;
+  if(cur&&base){const th={producer:cur.producer,client:cur.client,members:cur.members,data:cur.data},bs={producer:base.producer,client:base.client,members:base.members,data:base.data},ms={producer:mine.producer,client:mine.client,members:mine.members,data:mine.data};
+   if(!mjEq(th,bs)){const mg=merge3(bs,ms,th);if(!mjEq(mg,ms)){out=Object.assign({},r,mg);merged=true}}}
+  const q=sb.from('projects').update(out).eq('id',id);const{data:rows,error}=await(cur&&cur.updated_at?q.eq('updated_at',cur.updated_at):q).select('id');
+  if(error)return{error};if(rows&&rows.length){if(merged)console.warn('[hub] merged a project save with newer changes from others',id);return{error:null,merged:merged?out:null}}
+ }
+ return{error:{message:'The project kept changing while saving — try again'}}}
 function liveSave(){if(!LIVE||!booted||!me())return;const cur=currentRows();const ops=[];
-Object.entries(cur).forEach(([tb,m])=>{const prev=SYNCED[tb]||(SYNCED[tb]=new Map());m.forEach((row,id)=>{const js=JSON.stringify(row);if(!prev.has(id))ops.push(['insert',tb,row,id,js]);else if(prev.get(id)!==js)ops.push(['update',tb,row,id,js])});
+Object.entries(cur).forEach(([tb,m])=>{const prev=SYNCED[tb]||(SYNCED[tb]=new Map());m.forEach((row,id)=>{const js=JSON.stringify(row);if(!prev.has(id))ops.push(['insert',tb,row,id,js]);else if(prev.get(id)!==js)ops.push(['update',tb,row,id,js,prev.get(id)])});
  if(tb!=='settings'&&tb!=='fin_private'&&tb!=='fin_meta'&&tb!=='project_money'&&tb!=='project_costs'&&tb!=='fin_books')prev.forEach((js,id)=>{if(m.has(id))return;/* a notification you delete stays deleted on every device: only your own rows are removed on the server */if(tb==='notifications'){let o=null;try{o=JSON.parse(js)}catch(e){}if(!o||o.to_user!==meId)return}ops.push(['delete',tb,null,id,null])})});
 ops.forEach(o=>{const[op,tb,row,id,js]=o;if(op==='delete')SYNCED[tb].delete(id);else SYNCED[tb].set(id,js);if(tb==='settings'&&id==='brand'&&op!=='delete'){try{localStorage.setItem('sd-brand-c',JSON.stringify({t:Date.now(),d:odDeref(BRAND)}))}catch(e){}}});
-if(!ops.length)return;syncChain=syncChain.then(async()=>{for(const[op,tb,row,id]of ops){const key=tb==='cashflow_docs'?'path':'id';let q;const rowO=op==='delete'?row:await odOffload(tb,row).catch(e=>{console.warn('[hub] files',e.message);return row});
- if(op==='insert'){q=sb.from(tb).insert(rowO)}else if(op==='update'){const r=Object.assign({},rowO);delete r.id;q=sb.from(tb).update(r).eq(key,id)}else q=sb.from(tb).delete().eq(key,id);
+if(!ops.length)return;syncChain=syncChain.then(async()=>{for(const[op,tb,row,id,js0,bs0]of ops){const key=tb==='cashflow_docs'?'path':'id';let q;const rowO=op==='delete'?row:await odOffload(tb,row).catch(e=>{console.warn('[hub] files',e.message);return row});
+ if(op==='insert'){q=sb.from(tb).insert(rowO)}else if(op==='update'&&tb==='projects'&&bs0){q=pjMergeSave(id,rowO,bs0).then(res=>{if(!res.error&&res.merged){try{const mg=res.merged,cu=S.projects.find(x=>x.id===id),d0=TB.find(x=>x[0]==='projects');if(cu&&JSON.stringify(d0[2](cu))===js0){const rec=fromRow('projects',{id,data:mg.data});const i=S.projects.findIndex(x=>x.id===id);S.projects[i]=rec;SYNCED.projects.set(id,JSON.stringify(d0[2](rec)));softRender()}}catch(e){console.warn(e)}}return res})}else if(op==='update'){const r=Object.assign({},rowO);delete r.id;q=sb.from(tb).update(r).eq(key,id)}else q=sb.from(tb).delete().eq(key,id);
  const{error}=await q;if(error){console.warn('[hub] save',tb,op,error);if(error.code==='42501'){(window.__hubDenied=window.__hubDenied||[]).push([tb,op,id,Date.now()]);const now=Date.now(),k=tb+'|'+op+'|'+id;window.__hubDT=window.__hubDT||{};if(!window.__hubDT[k]&&now-(window.__hubDL||0)>20000){window.__hubDL=now;toast('Some of that wasn’t saved — your account can’t change it ('+tb.replace(/_/g,' ')+' · '+op+')','bad')}window.__hubDT[k]=1}else if(error.code==='23505'&&op==='insert'){/* the row already exists (e.g. a notification made on another device): treat it as saved */if(tb!=='notifications'){const r2=Object.assign({},rowO);delete r2.id;await sb.from(tb).update(r2).eq(key,id)}}else{SYNCED[tb]&&SYNCED[tb].delete(id);toast('Couldn’t save: '+error.message,'bad')}}}}).catch(e=>console.warn(e))}
 async function fetchAll(tb){if(tb==='notifications'){const{data,error}=await sb.from(tb).select('*').gte('created_at',new Date(Date.now()-3*864e5).toISOString()).order('created_at',{ascending:false}).limit(300);if(error)throw error;return data||[]}let all=[],from=0;for(;;){const{data,error}=await sb.from(tb).select('*').range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return all}
 /* ===== device cache: every synced table is kept on this device (IndexedDB). A refresh asks only for rows changed since the last sync, and a head-count to spot deletions; the full table is re-read once a day as a safety net ===== */
