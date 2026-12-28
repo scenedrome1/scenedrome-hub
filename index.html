@@ -1798,7 +1798,11 @@ if(!LIVE){try{const b=localStorage.getItem(KEY+'-brand');if(b)BRAND=Object.assig
 applyBrand();
 function load(){try{const r=localStorage.getItem(KEY);if(!r)return null;const s=JSON.parse(r);return s&&s.v===3?s:null}catch(e){return null}}
 let warned=false;
-function save(){if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Demo storage is full — new uploads won’t survive a reload','bad')}}}
+/* days, episodes and scenes always stay in order by their number/name (4, 4A, 11, 11_Reshoot, 14 …), so a number added or renamed later drops straight into place */
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+function ordFix(){try{(S.projects||[]).forEach(p=>{if(!p||!canEditFlow(p))return;const so=(arr,f)=>{if(!Array.isArray(arr)||arr.length<2)return;const t=arr.map((x,i)=>[x,i]).sort((a,b)=>f(a[0],b[0])||a[1]-b[1]);if(t.some((q,i)=>q[0]!==arr[i]))t.forEach((q,i)=>{arr[i]=q[0]})};
+ so(p.days,(a,b)=>(+a.n||0)-(+b.n||0));so(p.episodes,(a,b)=>(+a.n||0)-(+b.n||0));(p.episodes||[]).forEach(e=>so(e.scenes,(a,b)=>natCmp(a.n,b.n)))})}catch(e){}}
+function save(){ordFix();if(LIVE){liveSave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Demo storage is full — new uploads won’t survive a reload','bad')}}}
 let meId=null;if(!LIVE){try{meId=sessionStorage.getItem(KEY+'-me')}catch(e){}}
 const U=id=>S.users.find(u=>u.id===id);const P=id=>S.projects.find(p=>p.id===id)||custP(id);
 function custP(id){const s=String(id||'');if(!s.startsWith('cust:'))return undefined;let label='';try{label=decodeURIComponent(s.slice(5))}catch(e){label=s.slice(5)}return{id:s,name:label,type:'branding',status:'active',team:[],partners:[],producer:'',client:'',stage:0,custom:true,roles:{},expect:{},partnersList:[]}}
