@@ -1,0 +1,18 @@
+name: Save guard check
+# Fails any change that removes the project write stamp, so the overwrite protection cannot be lost by accident.
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project saves must carry the write stamp
+        run: |
+          f=index.html
+          grep -q "const pjWt=" $f || { echo "pjWt (write stamp) missing"; exit 1; }
+          grep -q "out=pjWt(out," $f || { echo "merge save no longer stamps"; exit 1; }
+          grep -q "pjWt(rowO,0)" $f || { echo "plain project update no longer stamps"; exit 1; }
+          grep -q "STALE_CLIENT" $f || { echo "stale-page notice missing"; exit 1; }
+          n=$(grep -c "from('projects').update" $f); [ "$n" -le 1 ] || { echo "new direct project update found: route it through pjMergeSave"; exit 1; }
