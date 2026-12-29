@@ -6165,7 +6165,7 @@ const _vpB2=VIEWS.project;VIEWS.project=()=>{const h=_vpB2();const p=P(V.p);if(!
  const rest=ch.filter(x=>![ovs,tiles,main,stor,...head].includes(x));
  const crewc=col?[...col.children].filter(x=>x.classList.contains('crewc')):[];const other=col?[...col.children].filter(x=>!x.classList.contains('crewc')):[];
  flow.classList.remove('span2');flowFix(p,flow);if(ovs&&p.episodes&&(TYPES[p.type]||{}).episodic)badgeFix(p,ovs);
- const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),(()=>{try{if(isStaff()&&!rest.some(x=>x.classList&&x.classList.contains('sec-title')&&/Previews|Review/.test(x.textContent)))return previewsHTML(p)||''}catch(e){console.error('[hub] review card',e)}return''})(),deliveryHTML(p)].join('');
+ const out=[...head.map(x=>hdFix(p,x)).map(x=>x.outerHTML),flow.outerHTML,ovs?ovs.outerHTML:sharedProjectSummary(p),tiles?tiles.outerHTML:'',stor?stor.outerHTML:'',crewc.length?`<div class="grid g2 ovteam">${crewc.map(x=>crFix(x).outerHTML).join('')}</div>`:'',other.map(x=>x.outerHTML).join(''),...prevWrap(rest),(()=>{try{if(isStaff()&&!rest.some(x=>x.classList&&x.classList.contains('sec-title')&&/Previews|Review/.test(x.textContent)))return previewsHTML(p)||''}catch(e){console.error('[hub] review card',e)}return''})()].join('');
  return p.episodes&&(TYPES[p.type]||{}).episodic?out.replace(/(>)Status report(<)/g,'$1'+EPL(p)+' Report$2'):out};
 
 /* ---------- round 4: episodes ---------- */
@@ -6585,10 +6585,6 @@ CHG.dlvSet=(a,el)=>{const[id,key]=String(a).split('|');const p=P(id);if(!p||!can
  if(el.type==='checkbox'){const val=String(a).split('|')[2];const f={prev:'formats',mast:'masters',soc:'social'}[key];const tgt=key==='prev'?d.previews:d;const s=new Set(tgt[f]||[]);if(el.checked)s.add(val);else s.delete(val);tgt[f]=[...s]}
  else if(key==='mark'||key==='note'||key==='nmFont')d.previews[key]=el.value;else if(key==='nmSize'||key==='nmOp')d.previews[key]=+el.value;else if(key==='lang')d.languages=el.value;else if(key==='other')d.other=el.value;
  save();if(!document.querySelector('#modal form'))render()};
-function deliveryHTML(p){if(!isStaff())return'';const d=p.delivery||{};const pv=d.previews||{};const lab=(L,arr)=>(arr||[]).map(v=>(L.find(x=>x[0]===v)||[0,v])[1]);
- const chips=[...lab(DLV_PREV,pv.formats).map(x=>'Preview · '+x),...(pv.mark&&pv.mark!=='none'?['Watermark · '+(pv.mark==='person'?'person':'company')]:[]),...lab(DLV_MAST,d.masters),...(d.languages?['Language · '+d.languages]:[]),...(p.airing||[]).map(a=>'Airing · '+((AIR.find(x=>x[0]===a)||[0,a])[1])),...lab(DLV_SOC,d.social).map(x=>'Social · '+x)];
- const n=chips.length;
- return`<details class="card full ukdlv" style="margin-top:14px;padding:0;overflow:hidden"><summary class="ukdlvh"><b>Delivery settings</b><span class="tiny faint">${n?esc(chips.slice(0,3).join(' · '))+(n>3?' · +'+(n-3):''):'Not set yet — open ⋯ → Project settings'}</span><span class="pcaret">▾</span></summary><div style="padding:12px 16px 14px"><div class="row wrap" style="gap:6px">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div><div class="tiny faint" style="margin-top:8px">Set in ⋯ → Project settings.</div></div></details>`}
 function psRefresh(pid){const m=document.getElementById('modal');if(!m||!/^\s*Project settings/.test(m.textContent))return;if(P(pid))ACT.projSettings(pid)}
 function psWrap(obj,k){const f=obj&&obj[k];if(typeof f!=='function')return;obj[k]=function(a,el,e){const r=f.call(this,a,el,e);psRefresh(String(a).split('|')[0]);return r}}
 ['projAir','projFmt','dlvSet'].forEach(k=>{psWrap(CHG,k)});['projFmt','psTypical','psNone','custAdd','custDel'].forEach(k=>{psWrap(ACT,k)});
