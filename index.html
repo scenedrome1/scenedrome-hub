@@ -6303,9 +6303,8 @@ function flowFix(p,flow){const eps=p.episodes||[];const k=[...flow.children];
  const st=(PST55.find(x=>x[0]===(p.status||'active'))||PST55[0]);const mg=canManage(p);
  const head=`<div class="row flowhd" style="gap:10px;margin-bottom:14px"><h3 style="margin:0">Overview</h3><span class="grow"></span><a class="chip ${st[2]||''} pstbtn" ${mg?`data-act="pstOpen" data-arg="${p.id}" title="Change the project status"`:''}><span class="dot"></span>${esc(st[1])}${mg?'<span class="pcaret">▾</span>':''}</a></div>`;
  if(!eps.length){const title=k.find(x=>x.matches&&x.matches('h3')&&/^\s*Flow\s*$/.test(x.textContent));if(title)title.remove();flow.insertAdjacentHTML('afterbegin',head);return}
- const grid=eps.length?`<div class="flowgrid">${eps.map(e=>{const pc=Math.round(epProg(p,e));const c=progCol(pc);const sts=(e.statuses||[]).filter(x=>x!=='blank').map(x=>(EPST[x]||[])[1]).filter(Boolean).join(' · ');return`<a class="fsq" data-act="flowGo" data-arg="${p.id}|${e.n}" style="--c:${c}" title="EP${String(e.n).padStart(2,'0')}${sts?' · '+esc(sts):''} · ${pc}%"><u style="height:${Math.max(pc,4)}%"></u><b>${String(e.n).padStart(2,'0')}</b><i>${pc}%</i></a>`}).join('')}</div>`:'';
  k[0].remove();if(k[1]&&!k[1].classList.contains('xflow'))k[1].remove();
- flow.insertAdjacentHTML('afterbegin',head+grid);
+ flow.insertAdjacentHTML('afterbegin',head);
  const br=[...flow.children].find(x=>/^\s*Brief/.test(x.textContent));if(br){const txt=br.textContent.replace(/^\s*Brief/,'').trim();if(!txt)br.remove()}
  }
 ACT.flowGo=a=>{const[pid,n]=a.split('|');const p=P(pid);if(!p)return;const on=pSvc(p);const t=SVC_ORDER.find(k=>on.includes(k))||'edit';V.v='project';V.p=pid;V.tab=t;V.open[pid+'-'+n]=true;render();setTimeout(()=>{const el=document.querySelector('.ep.open,.ep-row');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},120)};
