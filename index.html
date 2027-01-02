@@ -9066,7 +9066,7 @@ ACT.clView=a=>{const[pid,vid]=String(a).split('|');const p=P(pid);const v=p&&(p.
   if(l&&l.pl&&l.pl.length&&PH()&&window.__fbp){try{const p=P(l.p);if(p){const mkAll=()=>l.pl.map(id=>{const v=(p.previews||[]).find(x=>x.id===id);return v&&v.gid?grp(l.p,v.gid,v.label):null}).filter(Boolean);
     let items=mkAll();for(let i=0;!items.length&&i<25;i++){if(i===0&&typeof mlLoad==='function')try{mlLoad(l.p)}catch(e){}await new Promise(r=>setTimeout(r,200));items=mkAll()}
     if(items.length){window.__fbp.open(items,0,deps);return}}}catch(e){console.warn('[hub] player',e)}}
-  if(l&&l.rv&&PH()&&window.__fbp){try{const p=P(l.p),pv=p&&(p.previews||[]).find(x=>x.id===l.rv.v);if(pv&&pv.gid&&!rvOn(p,pv.gid)){const mk1=()=>grp(l.p,pv.gid,pv.label);let it=mk1();for(let i=0;!it&&i<25;i++){if(i===0&&typeof mlLoad==='function')try{mlLoad(l.p)}catch(e){}await new Promise(r=>setTimeout(r,200));it=mk1()}
+  if(l&&l.rv&&PH()&&window.__fbp){try{const p=P(l.p),pv=p&&(p.previews||[]).find(x=>x.id===l.rv.v);if(pv&&pv.gid&&!rvOn(p,pv.gid)){let it=grp(l.p,pv.gid,pv.label);if(!it){const vs=(pv.vers||[]).filter(x=>x.fid&&(!x.kind||x.kind==='video'));if(vs.length)it={pid:l.p,gid:pv.gid,title:pv.label,vers:vs.map(x=>({id:x.fid,label:x.label,fid:x.fid}))}}
     if(it){let vi=-1;if(l.rv.ver)it.vers.forEach((x,k)=>{if(deps.verOf(it,x)===l.rv.ver)vi=k});deps.beta=true;window.__fbp.open([it],0,deps,{vi,c:l.rv.c});return}}}catch(e){console.warn('[hub] player',e)}}
   return og.apply(this,arguments)}}
  /* cinematic image viewer: opens image previews full screen, with the reveal style + title + description set in the image menu */
